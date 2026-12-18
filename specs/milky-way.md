@@ -26,7 +26,6 @@ stay in front of it.
   over the horizon are baked in.
 - **Small on purpose** the validator charges a texture read by the texture's size. At 2048 by 1024
   the drone view fell from 0.70 to 0.61, at 416 by 256 it reads 0.68.
-- **Grain** a fine noise drawn each frame breaks up the glow, since the texture is too coarse for it.
 - **Glow** a disk that thins away from the core, plus a bulge at the core, times a cloud noise.
 - **Dust** a rift along the middle of the band and torn side lanes. Dust takes out blue more
   than red, so the edges of a lane turn warm.

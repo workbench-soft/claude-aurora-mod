@@ -64,7 +64,7 @@ vec3 milkyWay(vec3 rd){
   if(NIGHT<=0.)return vec3(0.);
   vec2 g=vec2(atan(dot(rd,MW_ALONG),dot(rd,MW_CORE)),dot(rd,MW_POLE));
   vec2 uv=(g-MW_FROM)/MW_SPAN;
-  vec4 m=uv==clamp(uv,0.,1.)?galaxyRead(uv)*(.85+.3*noise2(g*420.)):vec4(0.);
+  vec4 m=uv==clamp(uv,0.,1.)?galaxyRead(uv):vec4(0.);
   // Far from the band its grid stretches, so the stars stop there.
   vec3 stars=(bandStars(g,200.,m.a)+.6*bandStars(g,340.,m.a))*clamp(2.5-4.*abs(g.y),0.,1.);
   float dim=NIGHT*NIGHT*(1.-.7*mf*(1.-.8*ec*smoothstep(.8,.95,mf)*smoothstep(.1,.03,min(ph,1.-ph))))*(1.-.6*smoothstep(.5,.85,cl))*(1.-.8*sr);
@@ -122,16 +122,18 @@ void main(){
   float glow=NIGHT*ah*P.y;
   vec3 lights=NIGHT>0.?aur(point):vec3(0);col+=lights*1.15*glow;
   col+=milkyWay(rd);
-  float mm=dot(rd,MSKY);float ecl=ec*smoothstep(.8,.95,mf)*smoothstep(.1,.03,min(ph,1.-ph));
-  vec3 moR=normalize(vec3(MSKY.z,0.,-MSKY.x));vec3 moU=vec3(MSKY.y*moR.z,MSKY.z*moR.x-MSKY.x*moR.z,-MSKY.y*moR.x);
-  vec2 moP=vec2(dot(rd,moR),dot(rd,moU))/.0245;float moD=dot(moP,moP);
-  if(moD<1.&&mm>0.){vec3 moN=vec3(moP,sqrt(1.-moD));float th=3.14159*(1.-mf);
-    float moL=smoothstep(-.05,.12,dot(moN,vec3(sin(th),0.,cos(th))));
-    float alb=mix(.58,1.,smoothstep(.38,.62,fbm2(moP*1.6+vec2(3.,7.))))*(.72+.28*moN.z);
-    vec3 face=mix(vec3(.02,.025,.04),vec3(.92,.94,.98),moL)*alb;
-    face=mix(face,vec3(.62,.2,.09)*alb*(.5+.22*moP.x),ecl);
-    col=mix(col,face,smoothstep(1.,.9,moD)*NIGHT);}
-  col+=vec3(.85,.88,.95)*(pow(max(mm,0.),80.)*.05+pow(max(mm,0.),1500.)*.12)*mf*(1.-.8*ecl)*NIGHT;
+  float ecl=ec*smoothstep(.8,.95,mf)*smoothstep(.1,.03,min(ph,1.-ph));
+  // The moon is measured on the screen, so its disc stays round away from the middle.
+  vec3 moA=vec3(0.,0.,1.);vec3 moS=vec3(moA.z,0.,-moA.x);float moZ=dot(MSKY,moA);
+  if(moZ>.05){vec2 moP=(vec2(dot(rd,moS),rd.y)/dot(rd,moA)-vec2(dot(MSKY,moS),MSKY.y)/moZ)/.0245;float moD=dot(moP,moP);
+    if(moD<1.1){vec3 moN=vec3(moP,sqrt(max(1.-moD,0.)));float th=3.14159*(1.-mf);
+      float moL=smoothstep(-.12,.3,dot(moN,vec3(sin(th),0.,cos(th))));
+      float alb=mix(.6,1.,smoothstep(.34,.68,fbm2(moP*1.6+vec2(3.,7.))))*(.78+.22*moN.z);
+      // The dark side is the sky and the aurora in front of it, with a trace of earthshine, so it melts into the night.
+      vec3 face=mix(base+lights*1.15*glow+vec3(.03,.035,.05)*alb*(1.-mf),vec3(.96,.95,.91)*alb,moL);
+      face=mix(face,vec3(.62,.2,.09)*alb*(.5+.22*moP.x),ecl);
+      col=mix(col,face,smoothstep(1.08,.74,moD)*NIGHT);}
+    col+=vec3(.8,.86,1.)*.2/(1.+.3*moD)*mf*(2.-mf)*(1.-.8*ecl)*NIGHT;}
   col+=SC*(smoothstep(.99935,.9997,mu)*6.+pow(max(mu,0.),300.)*1.2)*smoothstep(-.06,0.,E)+ring;
   vec3 CL=vec3(1.)*WD+vec3(.95,.5,.33)*WT*1.2*fi+vec3(.03,.04,.08)*NIGHT;
   if(rd.y>.02){vec2 at=rd.xz/(rd.y+.15);vec2 al=vec2(at.x*.8+at.y*.6,at.y*.8-at.x*.6);float st=fbm2(vec2(al.x*.35+tm*.002,al.y*2.6))*.7+fbm2(vec2(al.x*1.2,al.y*7.))*.3;

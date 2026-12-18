@@ -11,7 +11,7 @@ import { aurora } from './aurora'
 import { fleet } from './boats'
 import { NIGHT } from './daylight'
 import { fireflies } from './fireflies'
-import { heading, lens, PAN, pose, summits } from './flight'
+import { AHEAD, heading, lens, PAN, pose, summits } from './flight'
 import { banks, fogTint, groundMist } from './fog'
 import { land, lay } from './land'
 import { shadeLand } from './landlight'
@@ -45,7 +45,7 @@ const sky = picture(p => {
   if (Y > 0.35) {
     col = vec3(base + stars(X + PAN, Y) * vec3(0.85, 0.9, 1) * NIGHT + lights.rgb * 1.15 * glow)
     col = vec3(col + meteors(X, Y, W) * NIGHT + milkyWay(rd))
-    col = vec3(veiled(vec3(moon(rd, col) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
+    col = vec3(veiled(vec3(moon(rd, col, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
     col = vec3(rainbow(col, rd))
   }
   const tint = fogTint(haze)

@@ -36,6 +36,7 @@ vec4 boat(vec2 p,float e){
 let m = main
 m = rep(m, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));vec3 ro=vec3(sw.x,1.7+sw.y,0);vec3 rd=normalize(vec3(q.x,q.y+.21,1.5));',
   'vec3 ro=cam;vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;vec3 rd=normalize(rdu);float Xs=X+1.5*yaw;vec2 uv=point/size;')
+m = rep(m, 'vec3 moA=vec3(0.,0.,1.);', 'vec3 moA=fw;')
 m = rep(m, 'vec2 cell=floor(vec2(X,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(X,Y)*90.)', 'vec2 cell=floor(vec2(Xs,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(Xs,Y)*90.)')
 m = rep(m, '(ridge1(X*(1.7+.3*float(k))+float(k)*11.3)-.3)', '(ridge1(Xs*(1.7+.3*float(k))+float(k)*11.3)-.3)')
 m = rep(m, 'col=fogBand(col,Y,X,sk-.004,float(k));', 'col=fogBand(col,Y,Xs,sk-.004,float(k));')

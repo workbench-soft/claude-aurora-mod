@@ -35,7 +35,7 @@ const sky = picture(p => {
   const lights = vec4(aurora.sample(p.uv))
   let col = vec3(base + stars(X, Y) * vec3(0.85, 0.9, 1) * NIGHT + lights.rgb * 1.15 * glow)
   col = vec3(col + meteors(X, Y, W) * NIGHT + milkyWay(rd))
-  col = vec3(clouds(rd, cirrus(rd, vec3(moon(rd, col) + sunDisc(rd) + ring))))
+  col = vec3(clouds(rd, cirrus(rd, vec3(moon(rd, col, vec3(base + lights.rgb * 1.15 * glow), vec3(0, 0, 1)) + sunDisc(rd) + ring))))
   col = vec3(rainbow(vec3(stormDeck(rd, col, haze)), rd))
   const tint = fogTint(haze)
   col = vec3(farRanges(col, haze, tint, X, Y))

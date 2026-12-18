@@ -258,33 +258,36 @@ const sunDisc = (rd: vec3) => {
   return vec3(SUN_COLOR * (smoothstep(0.99935, 0.9997, mu) * 6 + pow(max(mu, 0), 300) * 1.2) * smoothstep(-0.06, 0, ELEV))
 }
 
-/** The moon's radius in the sky, in radians. */
+/** The moon's radius: in radians at the middle of the screen. */
 const MOON_RADIUS = 0.0245
 
 /**
  * The moon: a ball of grey rock with dark seas, lit from the side by its phase, so it runs from
  * a thin crescent to full and back to new. An eclipse turns the whole face copper red.
- * It hides the stars behind it.
+ * It is measured on the screen, facing `ahead`, so its disc stays round away from the middle.
+ * Its dark side is `sky`, the sky with the aurora in front of it, plus a trace of earthshine. Its glow spreads wide at night.
  */
-const moon = (rd: vec3, under: vec3) => {
-  const mu = max(dot(rd, MOON_SKY), 0)
-  const dim = MOON_FULL * (1 - 0.8 * ECLIPSE) * NIGHT
-  const halo = vec3(vec3(0.85, 0.88, 0.95) * (pow(mu, 80) * 0.05 + pow(mu, 1500) * 0.12) * dim)
-  const right = vec3(normalize(vec3(MOON_SKY.z, 0, -MOON_SKY.x)))
-  const up = vec3(MOON_SKY.y * right.z, MOON_SKY.z * right.x - MOON_SKY.x * right.z, -MOON_SKY.y * right.x)
-  const p = vec2(dot(rd, right) / MOON_RADIUS, dot(rd, up) / MOON_RADIUS)
+const moon = (rd: vec3, under: vec3, sky: vec3, ahead: vec3) => {
+  const side = vec3(ahead.z, 0, -ahead.x)
+  const near = dot(MOON_SKY, ahead)
+  if (near < 0.05) {
+    return under
+  }
+  const p = vec2((vec2(dot(rd, side), rd.y) / dot(rd, ahead) - vec2(dot(MOON_SKY, side), MOON_SKY.y) / near) / MOON_RADIUS)
   const d = dot(p, p)
-  if (d > 1 || mu <= 0) {
+  const dim = MOON_FULL * (2 - MOON_FULL) * (1 - 0.8 * ECLIPSE) * NIGHT
+  const halo = vec3(vec3(0.8, 0.86, 1) * (0.2 / (1 + 0.3 * d)) * dim)
+  if (d > 1.1) {
     return vec3(under + halo)
   }
-  const n = vec3(p.x, p.y, sqrt(1 - d))
+  const n = vec3(p.x, p.y, sqrt(max(1 - d, 0)))
   const turn = 3.14159 * (1 - MOON_FULL)
-  const lit = smoothstep(-0.05, 0.12, dot(n, vec3(sin(turn) * MOON_SIDE, 0, cos(turn))))
-  const rock = mix(0.58, 1, smoothstep(0.38, 0.62, fbm2(vec2(p * 1.6 + vec2(3, 7))))) * (0.72 + 0.28 * n.z)
-  const face = vec3(mix(vec3(0.02, 0.025, 0.04), vec3(0.92, 0.94, 0.98), lit) * rock)
+  const lit = smoothstep(-0.12, 0.3, dot(n, vec3(sin(turn) * MOON_SIDE, 0, cos(turn))))
+  const rock = mix(0.6, 1, smoothstep(0.34, 0.68, fbm2(vec2(p * 1.6 + vec2(3, 7))))) * (0.78 + 0.22 * n.z)
+  const face = vec3(mix(sky + vec3(0.03, 0.035, 0.05) * rock * (1 - MOON_FULL), vec3(0.96, 0.95, 0.91) * rock, lit))
   const red = vec3(vec3(0.62, 0.2, 0.09) * rock * (0.5 + 0.22 * p.x))
 
-  return vec3(mix(under, mix(face, red, ECLIPSE), smoothstep(1, 0.9, d) * NIGHT) + halo)
+  return vec3(mix(under, mix(face, red, ECLIPSE), smoothstep(1.08, 0.74, d) * NIGHT) + halo)
 }
 
 /** Clouds on a high layer, drifting with the day's wind, colored by the hour. */
@@ -731,13 +734,13 @@ const bandStars = (g: vec2, n: number, thick: number) => {
   return vec3(mix(vec3(1, 0.85, 0.7), vec3(0.75, 0.85, 1), fract(k * 311.1)) * star)
 }
 
-/** The Milky Way along a ray: out at night, dimmer under a bright moon, cloud or storm. A fine grain breaks up the glow. */
+/** The Milky Way along a ray: out at night, dimmer under a bright moon, cloud or storm. */
 const milkyWay = (rd: vec3) => {
   if (NIGHT <= 0) {
     return vec3(0)
   }
   const g = vec2(atan(dot(rd, MW_ALONG), dot(rd, MW_CORE)), dot(rd, MW_POLE))
-  const m = vec4(galaxy.sample(vec2((g - MW_FROM) / MW_SPAN)) * (0.85 + 0.3 * noise2(vec2(g * 420))))
+  const m = vec4(galaxy.sample(vec2((g - MW_FROM) / MW_SPAN)))
   // Far from the band its grid stretches, so the stars stop there.
   const points = vec3((bandStars(g, 200, m.a) + bandStars(g, 340, m.a) * 0.6) * clamp(2.5 - 4 * abs(g.y), 0, 1))
   const dim = NIGHT * NIGHT * (1 - 0.7 * MOON_FULL * (1 - 0.8 * ECLIPSE)) * (1 - 0.6 * smoothstep(0.5, 0.85, CLOUDS)) * (1 - 0.8 * STORM)
@@ -1048,7 +1051,7 @@ const sky = picture(p => {
   const lights = vec4(aurora.sample(p.uv))
   let col = vec3(base + stars(X, Y) * vec3(0.85, 0.9, 1) * NIGHT + lights.rgb * 1.15 * glow)
   col = vec3(col + meteors(X, Y, W) * NIGHT + milkyWay(rd))
-  col = vec3(clouds(rd, cirrus(rd, vec3(moon(rd, col) + sunDisc(rd) + ring))))
+  col = vec3(clouds(rd, cirrus(rd, vec3(moon(rd, col, vec3(base + lights.rgb * 1.15 * glow), vec3(0, 0, 1)) + sunDisc(rd) + ring))))
   col = vec3(rainbow(vec3(stormDeck(rd, col, haze)), rd))
   const tint = fogTint(haze)
   col = vec3(farRanges(col, haze, tint, X, Y))

@@ -37,33 +37,36 @@ export const sunDisc = (rd: vec3) => {
   return vec3(SUN_COLOR * (smoothstep(0.99935, 0.9997, mu) * 6 + pow(max(mu, 0), 300) * 1.2) * smoothstep(-0.06, 0, ELEV))
 }
 
-/** The moon's radius in the sky, in radians. */
+/** The moon's radius: in radians at the middle of the screen. */
 const MOON_RADIUS = 0.0245
 
 /**
  * The moon: a ball of grey rock with dark seas, lit from the side by its phase, so it runs from
  * a thin crescent to full and back to new. An eclipse turns the whole face copper red.
- * It hides the stars behind it.
+ * It is measured on the screen, facing `ahead`, so its disc stays round away from the middle.
+ * Its dark side is `sky`, the sky with the aurora in front of it, plus a trace of earthshine. Its glow spreads wide at night.
  */
-export const moon = (rd: vec3, under: vec3) => {
-  const mu = max(dot(rd, MOON_SKY), 0)
-  const dim = MOON_FULL * (1 - 0.8 * ECLIPSE) * NIGHT
-  const halo = vec3(vec3(0.85, 0.88, 0.95) * (pow(mu, 80) * 0.05 + pow(mu, 1500) * 0.12) * dim)
-  const right = vec3(normalize(vec3(MOON_SKY.z, 0, -MOON_SKY.x)))
-  const up = vec3(MOON_SKY.y * right.z, MOON_SKY.z * right.x - MOON_SKY.x * right.z, -MOON_SKY.y * right.x)
-  const p = vec2(dot(rd, right) / MOON_RADIUS, dot(rd, up) / MOON_RADIUS)
+export const moon = (rd: vec3, under: vec3, sky: vec3, ahead: vec3) => {
+  const side = vec3(ahead.z, 0, -ahead.x)
+  const near = dot(MOON_SKY, ahead)
+  if (near < 0.05) {
+    return under
+  }
+  const p = vec2((vec2(dot(rd, side), rd.y) / dot(rd, ahead) - vec2(dot(MOON_SKY, side), MOON_SKY.y) / near) / MOON_RADIUS)
   const d = dot(p, p)
-  if (d > 1 || mu <= 0) {
+  const dim = MOON_FULL * (2 - MOON_FULL) * (1 - 0.8 * ECLIPSE) * NIGHT
+  const halo = vec3(vec3(0.8, 0.86, 1) * (0.2 / (1 + 0.3 * d)) * dim)
+  if (d > 1.1) {
     return vec3(under + halo)
   }
-  const n = vec3(p.x, p.y, sqrt(1 - d))
+  const n = vec3(p.x, p.y, sqrt(max(1 - d, 0)))
   const turn = 3.14159 * (1 - MOON_FULL)
-  const lit = smoothstep(-0.05, 0.12, dot(n, vec3(sin(turn) * MOON_SIDE, 0, cos(turn))))
-  const rock = mix(0.58, 1, smoothstep(0.38, 0.62, fbm2(vec2(p * 1.6 + vec2(3, 7))))) * (0.72 + 0.28 * n.z)
-  const face = vec3(mix(vec3(0.02, 0.025, 0.04), vec3(0.92, 0.94, 0.98), lit) * rock)
+  const lit = smoothstep(-0.12, 0.3, dot(n, vec3(sin(turn) * MOON_SIDE, 0, cos(turn))))
+  const rock = mix(0.6, 1, smoothstep(0.34, 0.68, fbm2(vec2(p * 1.6 + vec2(3, 7))))) * (0.78 + 0.22 * n.z)
+  const face = vec3(mix(sky + vec3(0.03, 0.035, 0.05) * rock * (1 - MOON_FULL), vec3(0.96, 0.95, 0.91) * rock, lit))
   const red = vec3(vec3(0.62, 0.2, 0.09) * rock * (0.5 + 0.22 * p.x))
 
-  return vec3(mix(under, mix(face, red, ECLIPSE), smoothstep(1, 0.9, d) * NIGHT) + halo)
+  return vec3(mix(under, mix(face, red, ECLIPSE), smoothstep(1.08, 0.74, d) * NIGHT) + halo)
 }
 
 /** Clouds on a high layer, drifting with the day's wind, colored by the hour. */
