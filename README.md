@@ -24,7 +24,8 @@ living mountain scene behind the chat and adds a session dashboard.
 2. Open a new session in Claude Code or in the Code tab of the Claude desktop
    app. In a session that is already open, type `/reload-plugins`.
 
-The backdrop then shows behind the chat. `/flight` switches the view. To turn
+The backdrop then shows the sharp fixed view behind the chat. `/flight` turns
+the drone flight on and off. To turn
 it off, run `claude plugin disable aurora@aurora-local`, and `enable` to turn
 it back on.
 
@@ -32,7 +33,7 @@ it back on.
 
 | Command   | What it does                                          |
 | --------- | ----------------------------------------------------- |
-| `/flight` | Switch between the drone flight and the fixed view    |
+| `/flight` | Turn the drone flight on or off. Off shows the fixed view |
 | `/aurora` | Open the session dashboard pane                       |
 | `/band`   | Show or hide the last turn band                       |
 

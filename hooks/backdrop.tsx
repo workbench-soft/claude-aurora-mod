@@ -1,17 +1,17 @@
-// The backdrop: the drone flight, or the sharper fixed view, picked by /flight.
+// The backdrop: the sharp fixed view, or the drone flight once /flight turns it on.
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import { SCENE } from './scene'
 
-const isFixedView = atom({ plugin: 'aurora', key: 'isFixedView' } as const, false)
+const isFlying = atom({ plugin: 'aurora', key: 'isFlying' } as const, false)
 const ALT = 'An aurora borealis over snowy mountains at night'
 
 export function registerBackdrop(on: Parameters<Register>[0]) {
   on('command.run', { command: 'flight' }, async $ => {
-    await update($, isFixedView, fixed => !fixed)
+    await update($, isFlying, flying => !flying)
 
-    return { text: (await read($, isFixedView)) ? 'Backdrop: sharp fixed view.' : 'Backdrop: drone flight.' }
+    return { text: (await read($, isFlying)) ? 'Backdrop: drone flight.' : 'Backdrop: sharp fixed view.' }
   })
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
@@ -25,10 +25,10 @@ export function registerBackdrop(on: Parameters<Register>[0]) {
     const still = <Svg source={SCENE} alt={ALT} isInteractive />
 
     // Each module path stays a literal, so the engine finds both shaders.
-    return (await read($, isFixedView)) ? (
-      <Shader module="./fixed.ts">{still}</Shader>
-    ) : (
+    return (await read($, isFlying)) ? (
       <Shader module="./sky.ts">{still}</Shader>
+    ) : (
+      <Shader module="./fixed.ts">{still}</Shader>
     )
   })
 }
