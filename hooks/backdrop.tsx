@@ -26,9 +26,9 @@ export function registerBackdrop(on: Parameters<Register>[0]) {
 
     // Each module path stays a literal, so the engine finds both shaders.
     return (await read($, isFixedView)) ? (
-      <Shader key="fixed" module="./fixed.ts">{still}</Shader>
+      <Shader module="./fixed.ts">{still}</Shader>
     ) : (
-      <Shader key="flight" module="./sky.ts">{still}</Shader>
+      <Shader module="./sky.ts">{still}</Shader>
     )
   })
 }

@@ -51,5 +51,5 @@ export const STYLE: ThemeSetArgs['style'] = {
 
 export const BACKDROP: ThemeSetArgs['backdrop'] = {
   scene: 'aurora',
-  glass: { blur: 6, opacity: 0.2 },
+  glass: { blur: 2, opacity: 0.2 },
 }
