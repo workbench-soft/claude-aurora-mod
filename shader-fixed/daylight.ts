@@ -9,9 +9,11 @@ export const DAY_NO = floor(T / DAY + 0.02)
 export const PHASE = fract(T / DAY + 0.02)
 
 const A = 6.2832 * (PHASE - 0.25)
-const HIGH = clamp(sin(A), 0, 1)
 /** It rises over the range on the right, swings round to light the faces at noon, and sets on the left. */
-export const SUN = vec3(normalize(vec3(cos(A) * mix(0.3, 0.75, clamp(sin(A) * 2, 0, 1)), sin(A) * 0.62, mix(0.8, -0.05, HIGH))))
+export const sunAt = (a: number) => vec3(normalize(vec3(cos(a) * mix(0.3, 0.75, clamp(sin(a) * 2, 0, 1)), sin(a) * 0.62, mix(0.8, -0.05, clamp(sin(a), 0, 1)))))
+export const SUN = sunAt(A)
+/** How far the sun is along its arc: 0 at sunrise, 1 at sunset. */
+export const ARC = clamp(2 * PHASE - 0.5, 0, 1)
 export const MOON = vec3(normalize(vec3(-0.8, 0.35, 0.45)))
 /** Where the moon's disc hangs in the sky, opposite the sun. */
 export const MOON_SKY = vec3(normalize(vec3(-cos(A) * 0.35, 0.12 - sin(A) * 0.5, 0.8)))

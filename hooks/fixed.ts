@@ -183,9 +183,11 @@ const DAY_NO = floor(T / DAY + 0.02)
 const PHASE = fract(T / DAY + 0.02)
 
 const A = 6.2832 * (PHASE - 0.25)
-const HIGH = clamp(sin(A), 0, 1)
 /** It rises over the range on the right, swings round to light the faces at noon, and sets on the left. */
-const SUN = vec3(normalize(vec3(cos(A) * mix(0.3, 0.75, clamp(sin(A) * 2, 0, 1)), sin(A) * 0.62, mix(0.8, -0.05, HIGH))))
+const sunAt = (a: number) => vec3(normalize(vec3(cos(a) * mix(0.3, 0.75, clamp(sin(a) * 2, 0, 1)), sin(a) * 0.62, mix(0.8, -0.05, clamp(sin(a), 0, 1)))))
+const SUN = sunAt(A)
+/** How far the sun is along its arc: 0 at sunrise, 1 at sunset. */
+const ARC = clamp(2 * PHASE - 0.5, 0, 1)
 const MOON = vec3(normalize(vec3(-0.8, 0.35, 0.45)))
 /** Where the moon's disc hangs in the sky, opposite the sun. */
 const MOON_SKY = vec3(normalize(vec3(-cos(A) * 0.35, 0.12 - sin(A) * 0.5, 0.8)))
@@ -340,6 +342,13 @@ const moon = (rd: vec3, under: vec3, sky: vec3, ahead: vec3) => {
   return vec3(mix(under, mix(face, red, ECLIPSE), smoothstep(1.08, 0.74, d) * NIGHT) + halo)
 }
 
+/** How thick the cloud is at a point of its layer. A second, finer noise pushes the first about, so the banks tear into wisps. */
+const bank = (at: vec2) => {
+  const torn = vec2(at + (vec2(cloud2(vec2(at * 2.3 + 7)), cloud2(vec2(at * 2.3 + 19))) - 0.5) * 0.7)
+
+  return cloud2(vec2(torn * 1.4)) * 0.6 + cloud2(vec2(torn * 4.3)) * 0.28 + cloud2(vec2(at * 11)) * 0.12
+}
+
 /** Clouds on a high layer, drifting with the day's wind, colored by the hour. */
 const clouds = (rd: vec3, under: vec3) => {
   if (rd.y < 0.004) {
@@ -347,16 +356,17 @@ const clouds = (rd: vec3, under: vec3) => {
   }
   const drift = vec2(vec2(cos(WIND), sin(WIND)) * T * 0.002)
   const at = vec2(rd.xz / (rd.y + 0.08) * 0.7 + vec2(3, 1) + drift)
-  // A second, finer noise pushes the first about, so the banks tear into wisps and do not sit in flat sheets.
-  const torn = vec2(at + (vec2(cloud2(vec2(at * 2.3 + 7)), cloud2(vec2(at * 2.3 + 19))) - 0.5) * 0.7)
-  const d = cloud2(vec2(torn * 1.4)) * 0.6 + cloud2(vec2(torn * 4.3)) * 0.28 + cloud2(vec2(at * 11)) * 0.12
+  const d = bank(at)
   // The edge thins out over a wide band: a cloud fades into the air.
   const cover = pow(smoothstep(0.93 - CLOUDS, 1.42 - CLOUDS, d), 1.4) * smoothstep(0.004, 0.12, rd.y) * mix(1, 0.45, NIGHT)
+  // Light and depth: a step toward the sun, or the moon by night, tells how much cloud stands in its way.
+  const toward = vec2(mix(vec2(SUN.xz), vec2(MOON_SKY.xz), NIGHT))
+  const facing = clamp(0.5 + (d - bank(vec2(at + toward * 0.3))) * 3, 0, 1)
   const mu = max(dot(rd, SUN), 0)
   let lit = vec3(vec3(1, 1, 1) * DAYLIGHT * 1.05 + mix(vec3(0.75, 0.35, 0.4), vec3(1, 0.55, 0.3), mu * mu) * TWILIGHT * 1.2 * FIRE)
   lit = vec3(lit + vec3(0.025, 0.035, 0.07) * NIGHT)
-  // Thick hearts are bright on top and grey beneath; thin edges take the sky's color.
-  lit = vec3(mix(lit * 0.62, lit * 1.12, smoothstep(0.45, 0.95, d)))
+  // The side toward the light glows, the far side and the thick underside turn grey-blue.
+  lit = vec3(mix(lit * vec3(0.42, 0.46, 0.56), lit * 1.18, facing * mix(1, 0.7, smoothstep(0.6, 1, d))))
 
   return vec3(mix(under, vec3(mix(under * 0.5 + lit * 0.5, lit, cover)), cover * 0.9))
 }
@@ -879,10 +889,14 @@ const heightAt = (xz: vec2) => {
 // ---- shader-fixed/relief.ts
 // Finds the land under every pixel once, at start and on resize, at full size, and keeps what lighting needs
 // in two buffers, so the sun can move every frame without looking again.
-//   relief: x distance, y how much of the pixel the land covers, z canopy, w grain
-//   surface, in 8 bits: x and y the normal's x and z from 0 to 1, w forest cover
+// Both hold 8 bits a lane, a third of the memory of floats, which lets the app draw them sharper.
+//   relief: x and y the distance in two bytes (`depthOf` reads it), z how much of the pixel the land covers, w canopy
+//   surface: x and y the normal's x and z from 0 to 1, z grain, w forest cover
 
-const relief: Buffer = buffer({ once: true, filter: 'linear', float: 16 }, p => {
+/** The distance a relief texel holds: 64 units over two bytes. */
+const depthOf = (r: vec4) => (r.x * 255 + r.y) * (64 / 255)
+
+const relief: Buffer = buffer({ once: true, filter: 'nearest' }, p => {
   const rd = bakedView(p.point)
   const rise = rd.y / rd.z
   const u = 0.5 + (0.5 * rd.x) / (rd.z * ACROSS)
@@ -890,7 +904,7 @@ const relief: Buffer = buffer({ once: true, filter: 'linear', float: 16 }, p => 
   const top = vec4(skyline.sample(vec2(u, 1))).x
   const cover = clamp((top - rise) * 1.5 * size.y * 1.4 + 0.5, 0, 1)
   if (cover <= 0) {
-    return vec4(FAR, 0, 0, 0)
+    return vec4(0)
   }
   // The nearest depth at which the land stands as high as the ray: halve the column ten times.
   const aim = min(rise, top - 0.0002)
@@ -919,40 +933,100 @@ const relief: Buffer = buffer({ once: true, filter: 'linear', float: 16 }, p => 
   const at = 0.5 * (lo + hi)
   const pos = vec3(EYE + rd * at)
 
-  return vec4(at, cover, canopy(pos.xz), fbm2(vec3(pos * 5).xz))
+  const packed = clamp(at / 64, 0, 1) * 255
+
+  return vec4(floor(packed) / 255, fract(packed), cover, canopy(pos.xz))
 })
 
 const surface: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   const r = vec4(relief.sample(p.uv))
-  if (r.y <= 0) {
+  if (r.z <= 0) {
     return vec4(0)
   }
-  const pos = vec3(EYE + bakedView(p.point) * r.x)
-  const e = 0.002 * r.x + 0.001
+  const t = depthOf(r)
+  const pos = vec3(EYE + bakedView(p.point) * t)
+  const e = 0.002 * t + 0.001
   const dx = ground(vec3(pos - vec3(e, 0, 0)).xz, 1) - ground(vec3(pos + vec3(e, 0, 0)).xz, 1)
   const dz = ground(vec3(pos - vec3(0, 0, e)).xz, 1) - ground(vec3(pos + vec3(0, 0, e)).xz, 1)
   const n = vec3(normalize(vec3(dx, 2 * e, dz)))
 
-  return vec4(0.5 + 0.5 * n.x, 0.5 + 0.5 * n.z, 0, forestCover(pos.xz, pos.y, n.y))
+  return vec4(0.5 + 0.5 * n.x, 0.5 + 0.5 * n.z, fbm2(vec3(pos * 5).xz), forestCover(pos.xz, pos.y, n.y))
 })
+
+// ---- shader-fixed/shadows.ts
+// Cast shadows: the peaks shade each other and the valleys as the sun moves.
+// The sun keeps to one arc, so each point of the land has an hour when the sun first clears
+// the ridges around it and an hour when it sinks behind them. Both are worked out once, by
+// looking from the point toward the sun at ten hours of the day, and each frame only asks
+// whether now lies between them.
+//   sunlit: x the hour the sun reaches the point, y the hour it leaves, as parts of the day's arc
+
+const HOURS = 10
+
+/** How deep in shadow a point lies with the sun at `hour` of its arc: above 0 a ridge stands in the way. */
+const blocked = (pos: vec3, hour: number) => {
+  const sun = sunAt(hour * 3.1416)
+  let deep = -1
+  let far = 0.2
+  for (let j = 0; j < 10; j += 1) {
+    const at = vec3(pos + sun * far)
+    deep = max(deep, (heightAt(at.xz) - at.y - 0.03) / far - 0.012)
+    far *= 1.65
+  }
+
+  return deep
+}
+
+const sunlit: Buffer = buffer({ once: true, scale: 0.6, filter: 'linear' }, p => {
+  const r = vec4(relief.sample(p.uv))
+  const pos = vec3(EYE + bakedView(p.point) * depthOf(r))
+  let rise = 1
+  let set = 0
+  let before = 1
+  for (let i = 0; i < HOURS; i += 1) {
+    const hour = 0.03 + (0.94 * i) / (HOURS - 1)
+    const now = blocked(pos, hour)
+    // Where the shade ends between two looks, the hour is read off between them.
+    const cross = hour - (0.94 / (HOURS - 1)) * (now / (now - before + 0.00001))
+    if (now <= 0 && before > 0 && rise >= 1) {
+      rise = i > 0 ? cross : 0
+    }
+    if (now > 0 && before <= 0) {
+      set = cross
+    }
+    if (now <= 0 && i > HOURS - 2) {
+      set = 1
+    }
+    before = now
+  }
+
+  return vec4(rise, set, 0, 1)
+})
+
+/** How much of the sun reaches the land at `uv` now: 0 in a cast shadow, with a soft edge. */
+const sunOn = (uv: vec2) => {
+  const s = vec4(sunlit.sample(uv))
+
+  return mix(0.04, 1, smoothstep(s.x - 0.012, s.x + 0.012, ARC) * smoothstep(s.y + 0.012, s.y - 0.012, ARC))
+}
 
 // ---- shader-fixed/landlight.ts
 // Lights the land every frame from what `relief` stored: the sun by the hour,
 // the moon and the aurora by night, snow and meadows by the season, haze and fog by distance.
 
-const coverAt = (uv: vec2) => vec4(relief.sample(uv)).y
+const coverAt = (uv: vec2) => vec4(relief.sample(uv)).z
 
 /** rgb the lit land, a how much of the pixel it covers. `sky` is the sky behind it, for the haze. */
 const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   const r = vec4(relief.sample(uv))
   const s = vec4(surface.sample(uv))
-  const t = r.x
+  const t = depthOf(r)
   const nx = s.x * 2 - 1
   const nz = s.y * 2 - 1
   const n = vec3(nx, sqrt(max(1 - nx * nx - nz * nz, 0)), nz)
   const pos = vec3(EYE + rd * t)
   const height = pos.y
-  const grain = r.w
+  const grain = s.z
   // Snow above the season's snowline, on the slopes gentle enough to hold it.
   const snow = smoothstep(0.42, 0.66, n.y + 0.22 * (grain - 0.5)) * smoothstep(SNOWLINE, SNOWLINE + 0.6, height + 0.5 * (grain - 0.5))
   const rock = vec3(mix(vec3(0.06, 0.055, 0.05), vec3(0.2, 0.17, 0.15), cloud2(vec2(pos.x * 9, pos.y * 30))) * mix(0.55, 1, smoothstep(0.3, 0.8, n.y)))
@@ -961,14 +1035,13 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   let albedo = vec3(mix(rock, meadow, smoothstep(0.72, 0.88, n.y) * smoothstep(1.7, 1.1, height)))
   // The forest, its crowns fading to an even dark green with distance; larches turn gold in autumn.
   const far = smoothstep(10, 30, t)
-  const crown = r.z
+  const crown = r.w
   const tree = s.w * mix(crown, 0.75, far)
   const pine = vec3(mix(vec3(0.008, 0.022, 0.014), vec3(0.17, 0.08, 0.02), AUTUMN_GOLD * smoothstep(0.55, 0.65, grain)))
   albedo = vec3(mix(albedo, pine, tree) * (1 - 0.45 * s.w * (1 - crown) * (1 - far) * (1 - snow)))
   albedo = vec3(mix(albedo, vec3(0.92, 0.95, 1), snow * (1 - 0.7 * tree * crown)))
-  // A low sun lights only the heights: the line of light climbs down as it rises.
-  const line = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
-  const lit = smoothstep(line, line + 0.9, height) * smoothstep(-0.035, 0.01, ELEV)
+  // The sun reaches a point once it clears the ridges around it: the peaks cast their shadows.
+  const lit = sunOn(uv) * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * clamp(dot(n, SUN), 0, 1) * lit * 3.4 * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   const ambient = vec3(pow(skyAbove, vec3(2.2)) * (0.5 + 0.5 * n.y) * 1.2)
   let col = vec3(albedo * (sun + ambient))
@@ -991,15 +1064,15 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   const d = vec2(0.6 / size.x, 0.6 / size.y)
   const edge = 0.25 * (coverAt(vec2(uv + d)) + coverAt(vec2(uv - d)) + coverAt(vec2(uv + vec2(d.x, -d.y))) + coverAt(vec2(uv + vec2(-d.x, d.y))))
 
-  return vec4(col, mix(r.y, edge, 0.75) * (1 - smoothstep(30, 38, t)) * (1 - low))
+  return vec4(col, mix(r.z, edge, 0.75) * (1 - smoothstep(30, 38, t)) * (1 - low))
 }
 
 // ---- shader-fixed/pines.ts
 // The pines: each one stands on the land at its own spot, so the forest has
 // depth, shrinks with distance and climbs the slopes to a ragged treeline.
-// Drawn once into a buffer, slice by slice from far to near, and lit every frame.
+// Drawn once into a buffer, slice by slice from far to near, and lit every frame by `pinelight`.
 // Kept at full size in 8 bits, which every GPU smooths, so the crowns stay crisp.
-//   pines: x cover, y distance / 32, z shade of the needles / 2, w side (0 left, 1 right)
+//   pines: x cover, y distance / 32, z shade of the needles / 2, w the shade a tree lays on the ground at its foot
 
 const SLICES = 16
 /** The room each tree has, side to side. */
@@ -1008,9 +1081,10 @@ const SPACING = 0.15
 const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   const rd = bakedView(p.point)
   const land = vec4(relief.sample(p.uv))
-  const reach = land.y > 0.5 ? land.x * rd.z : 1000
+  const reach = land.z > 0.5 ? depthOf(land) * rd.z : 1000
   const ax = rd.x / rd.z
   let out = vec4(0)
+  let shade = 0
   for (let j = 0; j < SLICES; j += 1) {
     const k = SLICES - 1 - j
     const slice = 7.5 * pow(1.076, k)
@@ -1028,6 +1102,9 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       const steep = abs(heightAt(vec2(at + vec2(0.2, 0))) - heightAt(vec2(at - vec2(0.2, 0)))) + abs(heightAt(vec2(at + vec2(0, 0.2))) - base)
       const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * a) * smoothstep(0.34, 0.16, steep)
       const tall = (0.3 + 0.3 * b * b + 0.1 * c) * mix(0.45, 1, grows)
+      // The ground at the tree's foot lies in its shade: that is what stands it on the land.
+      const foot = vec2((ax * reach - at.x) / (0.5 * tall), (reach - z) / tall)
+      shade = max(shade, smoothstep(1, 0.15, length(foot)) * step01(grows - 0.15))
       const y = EYE.y + (rd.y / rd.z) * z
       const up = (y - base + 0.02) / tall
       const dx = ax * z - at.x - (c - 0.5) * 0.05 * tall * clamp(up, 0, 1)
@@ -1038,28 +1115,34 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       const tier = fract((up + ((0.55 + 0.5 * a) * abs(dx)) / tall) * tiers + b + 1.4 * slip)
       const bough = 0.8 + 0.4 * noise1(up * tiers + cell * 31 + (dx > 0 ? 17 : 0))
       // The crown narrows again at its foot, so it ends in hanging tips and not in a flat cut.
-      const crown = pow(clamp((1 - up) / 0.88, 0, 1), 0.85) * (0.35 + 0.65 * smoothstep(0.1, 0.3, up + 0.08 * (a - 0.5)))
+      const crown = pow(clamp((1 - up) / 0.88, 0, 1), 1.05) * (0.35 + 0.65 * smoothstep(0.1, 0.3, up + 0.08 * (a - 0.5)))
       // Below the crown stands the bare trunk.
-      const half = up > 0.12 ? tall * ((0.13 + 0.06 * a) * crown * (1 - 0.38 * tier) * bough + 0.008) : tall * 0.014
+      const half = up > 0.12 ? tall * ((0.18 + 0.07 * a) * crown * (1 - 0.45 * tier) * bough + 0.008) : tall * 0.014
       const edge = (2 * z) / (1.5 * size.y)
-      const tree = smoothstep(half + edge, half - edge, abs(dx)) * smoothstep(0, 0.03, up) * step01(1 - up) * step01(grows - 0.15)
+      const shape = smoothstep(half + edge, half - edge, abs(dx)) * smoothstep(0, 0.03, up) * step01(1 - up) * step01(grows - 0.15)
+      // Needles, not a cut-out: the heart is solid and the rim breaks up into sprays with sky between.
+      const spray = smoothstep(0.3, 0.55, noise2(vec2((dx / tall) * 34 + cell * 5, up * 24 + a * 9)) + 1.9 * (1 - abs(dx) / (half + 0.0001)))
+      const tree = shape * mix(1, spray, step01(up - 0.12))
       if (tree > 0) {
         // Each bough is lit on its top and dark where the one above hangs over it.
         const needles = mix(1, 0.86, smoothstep(0.2, 1, tier)) * mix(0.7, 1.05, smoothstep(0.2, 0.95, abs(dx) / (half + 0.0001))) * (0.8 + 0.4 * noise2(vec2(dx * 60 + cell * 7, y * 60))) * mix(0.65, 1.1, clamp(up, 0, 1)) * (0.75 + 0.5 * a)
-        const mine = vec4(1, z / 32, needles * 0.5, 0.5 + 0.5 * clamp(dx / (half + 0.0001), -1, 1))
+        const mine = vec4(1, z / 32, needles * 0.5, 0)
         out = vec4(mix(out, mine, out.x > 0 ? tree : 1))
         out = vec4(max(out.x, tree), out.yzw)
       }
     }
   }
 
-  return out
+  return vec4(out.xyz, shade)
 })
+
+// ---- shader-fixed/pinelight.ts
+// Lights the pines by the hour and lays them over the scene, hazed and fogged by distance.
 
 /** Lights the pines by the hour and lays them over the scene, hazed and fogged by distance. */
 const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, skyAbove: vec3, X: number, Y: number) => {
   const kept = vec4(pines.sample(uv))
-  const tree = vec4(kept.x, 0, kept.z * 2, kept.w * 2 - 1)
+  const tree = vec4(kept.x, 0, kept.z * 2, 0)
   const z = max(kept.y * 32, 7)
   const y = EYE.y + (rd.y / rd.z) * z
   const at = vec2((rd.x / rd.z) * z, z)
@@ -1067,12 +1150,10 @@ const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, sky
   // Larches among the pines turn gold in autumn; snow dusts the branches in winter.
   needle = vec3(mix(needle, vec3(0.2, 0.11, 0.02), AUTUMN_GOLD * step01(noise2(vec2(at * 1.7 + vec2(5, 5))) - 0.55)) * tree.z)
   // The snow lies on the tree itself, in soft patches a branch wide, heavier on the side facing up.
-  const dusted = smoothstep(1.4, 0.8, SNOWLINE) * 0.3 * smoothstep(0.4, 0.85, noise2(vec2(at.x * 5, y * 3.5))) * smoothstep(0.35, 0.9, tree.z)
+  const dusted = smoothstep(1.4, 0.8, SNOWLINE) * 0.2 * smoothstep(0.4, 0.85, noise2(vec2(at.x * 5, y * 3.5))) * smoothstep(0.35, 0.9, tree.z)
   needle = vec3(mix(needle, vec3(0.92, 0.95, 1), dusted))
-  const facing = clamp(0.35 + 0.65 * tree.w * (SUN.x > 0 ? 1 : -1), 0, 1)
-  const line = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
-  const lit = smoothstep(line, line + 0.9, y) * smoothstep(-0.035, 0.01, ELEV)
-  const sun = vec3(SUN_COLOR * facing * 3 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
+  const lit = sunOn(uv) * smoothstep(-0.035, 0.01, ELEV)
+  const sun = vec3(SUN_COLOR * 2.2 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // Mist between the trees: even the near ones sit in the air, the far ones melt into it.
@@ -1110,8 +1191,7 @@ const fireflies = (X: number, Y: number) => {
 // is soft, so it is drawn at half size, and so are the veils in front: summit clouds, mist, rain and snow.
 // That leaves the frame's time for the land, its pines and the stars, drawn as sharp as the screen.
 // The camera turns slowly (`pan`): the land's layer slides, and the sky half as far.
-// Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines,
-// forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
+// Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines, forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
 
 /** The sky and all that stands in it: rgb, and in a how clearly the stars show through. */
 const heavens: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
@@ -1159,9 +1239,11 @@ const landscape: Buffer = buffer({ filter: 'linear' }, p => {
   const land = vec4(shadeLand(p.uv, rd, haze, above))
   const glow = vec3(vec4(aurora.sample(p.uv)).rgb * NIGHT * AURORA_POWER * AURORA_SEASON)
   const lit = vec3(land.rgb + glow * smoothstep(0.35, 0.8, dot(land.rgb, vec3(0.3, 0.5, 0.2))) * 0.35)
-  const front = shadePines(vec3(lit * land.a), p.uv, rd, haze, fogTint(haze), above, 0, 0)
+  // Each tree lays a shade on the ground at its foot, lighter by night.
+  const wood = vec4(pines.sample(p.uv))
+  const front = shadePines(vec3(lit * land.a * (1 - 0.5 * wood.w * (1 - 0.5 * NIGHT))), p.uv, rd, haze, fogTint(haze), above, 0, 0)
 
-  return vec4(front, 1 - (1 - land.a) * (1 - vec4(pines.sample(p.uv)).x))
+  return vec4(front, 1 - (1 - land.a) * (1 - wood.x))
 })
 
 const sky = picture(p => {
@@ -1178,4 +1260,4 @@ const sky = picture(p => {
   return vec4(col * veil.a + veil.rgb, 1)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, pines, aurora, galaxy, heavens, veils, landscape, sky] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, aurora, galaxy, heavens, veils, landscape, sky] })

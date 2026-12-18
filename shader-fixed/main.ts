@@ -2,8 +2,7 @@
 // is soft, so it is drawn at half size, and so are the veils in front: summit clouds, mist, rain and snow.
 // That leaves the frame's time for the land, its pines and the stars, drawn as sharp as the screen.
 // The camera turns slowly (`pan`): the land's layer slides, and the sky half as far.
-// Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines,
-// forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
+// Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines, forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
 import { buffer, dot, length, mix, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { clouds, halo, moon, skyColor, sunDisc } from './atmosphere'
@@ -18,11 +17,13 @@ import { galaxy, milkyWay } from './milkyway'
 import { meteors, stars } from './night'
 import { PAN, PAN_FAR } from './pan'
 import { fbmTile } from './noisetex'
-import { pines, shadePines } from './pines'
+import { shadePines } from './pinelight'
+import { pines } from './pines'
 import { farRanges } from './ranges'
 import { rainbow } from './rainbow'
 import { relief, surface } from './relief'
 import { AURORA_SEASON } from './seasons'
+import { sunlit } from './shadows'
 import { snowfall } from './snow'
 import { rainAndLightning, stormDeck } from './storm'
 import { summitClouds } from './summitclouds'
@@ -75,9 +76,11 @@ const landscape: Buffer = buffer({ filter: 'linear' }, p => {
   const land = vec4(shadeLand(p.uv, rd, haze, above))
   const glow = vec3(vec4(aurora.sample(p.uv)).rgb * NIGHT * AURORA_POWER * AURORA_SEASON)
   const lit = vec3(land.rgb + glow * smoothstep(0.35, 0.8, dot(land.rgb, vec3(0.3, 0.5, 0.2))) * 0.35)
-  const front = shadePines(vec3(lit * land.a), p.uv, rd, haze, fogTint(haze), above, 0, 0)
+  // Each tree lays a shade on the ground at its foot, lighter by night.
+  const wood = vec4(pines.sample(p.uv))
+  const front = shadePines(vec3(lit * land.a * (1 - 0.5 * wood.w * (1 - 0.5 * NIGHT))), p.uv, rd, haze, fogTint(haze), above, 0, 0)
 
-  return vec4(front, 1 - (1 - land.a) * (1 - vec4(pines.sample(p.uv)).x))
+  return vec4(front, 1 - (1 - land.a) * (1 - wood.x))
 })
 
 const sky = picture(p => {
@@ -94,4 +97,4 @@ const sky = picture(p => {
   return vec4(col * veil.a + veil.rgb, 1)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, pines, aurora, galaxy, heavens, veils, landscape, sky] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, aurora, galaxy, heavens, veils, landscape, sky] })
