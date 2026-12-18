@@ -71,12 +71,16 @@ export const clouds = (rd: vec3, under: vec3) => {
   }
   const drift = vec2(vec2(cos(WIND), sin(WIND)) * T * 0.002)
   const at = vec2(rd.xz / (rd.y + 0.08) * 0.7 + vec2(3, 1) + drift)
-  const d = cloud2(vec2(at * 1.4)) * 0.65 + cloud2(vec2(at * 4.3)) * 0.35
-  const cover = smoothstep(1.05 - CLOUDS, 1.27 - CLOUDS, d) * smoothstep(0.004, 0.12, rd.y) * mix(1, 0.45, NIGHT)
+  // A second, finer noise pushes the first about, so the banks tear into wisps and do not sit in flat sheets.
+  const torn = vec2(at + (vec2(cloud2(vec2(at * 2.3 + 7)), cloud2(vec2(at * 2.3 + 19))) - 0.5) * 0.7)
+  const d = cloud2(vec2(torn * 1.4)) * 0.6 + cloud2(vec2(torn * 4.3)) * 0.28 + cloud2(vec2(at * 11)) * 0.12
+  // The edge thins out over a wide band: a cloud fades into the air.
+  const cover = pow(smoothstep(0.93 - CLOUDS, 1.42 - CLOUDS, d), 1.4) * smoothstep(0.004, 0.12, rd.y) * mix(1, 0.45, NIGHT)
   const mu = max(dot(rd, SUN), 0)
   let lit = vec3(vec3(1, 1, 1) * DAYLIGHT * 1.05 + mix(vec3(0.75, 0.35, 0.4), vec3(1, 0.55, 0.3), mu * mu) * TWILIGHT * 1.2 * FIRE)
   lit = vec3(lit + vec3(0.025, 0.035, 0.07) * NIGHT)
-  lit = vec3(mix(lit * 0.7, lit * 1.15, smoothstep(0.55, 0.85, d)))
+  // Thick hearts are bright on top and grey beneath; thin edges take the sky's color.
+  lit = vec3(mix(lit * 0.62, lit * 1.12, smoothstep(0.45, 0.95, d)))
 
-  return vec3(mix(under, lit, cover * 0.85))
+  return vec3(mix(under, vec3(mix(under * 0.5 + lit * 0.5, lit, cover)), cover * 0.9))
 }

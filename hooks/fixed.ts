@@ -149,6 +149,11 @@ const SUMMIT_RIGHT = vec2(0.154, 0.535)
 const view = (point: vec2) =>
   vec3(normalize(vec3((point.x - size.x * 0.5) / size.y, point.y / size.y - 0.5 + 0.21, 1.5)))
 
+/** The land is drawn once this much wider than the window, so a turned camera still finds land at the edges. */
+const MARGIN = 1.06
+/** The ray through a point of that wider drawing. */
+const bakedView = (point: vec2) => view(vec2(size.x * 0.5 + (point.x - size.x * 0.5) * MARGIN, point.y))
+
 /** Low near the camera, full height in the middle distance, gone past it: the far ranges are `ranges`. */
 const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
 
@@ -191,6 +196,17 @@ const DAYLIGHT = smoothstep(0.02, 0.3, ELEV)
 const TWILIGHT = exp(-pow((ELEV + 0.02) / 0.14, 2))
 /** Red at the horizon, white by midday. */
 const SUN_COLOR = vec3(mix(vec3(1, 0.38, 0.1), vec3(1, 0.94, 0.84), smoothstep(0, 0.28, ELEV)))
+
+// ---- shader-fixed/pan.ts
+// The camera turns: a slow look to one side and back, about two minutes there and back.
+// The land and the pines are drawn once, a little wider than the window, lit into one layer
+// each frame, and that layer slides. The sky and the far ranges slide half as far, so the
+// land moves against them as near things do against far ones.
+
+/** How far the land has slid, in screen heights. */
+const PAN = 0.02 * sin(T * 0.05)
+/** How far the sky and the far ranges have slid. */
+const PAN_FAR = PAN * 0.5
 
 // ---- shader-fixed/weather.ts
 // Each day draws its own weather, so no two days and nights look alike. Every
@@ -331,14 +347,18 @@ const clouds = (rd: vec3, under: vec3) => {
   }
   const drift = vec2(vec2(cos(WIND), sin(WIND)) * T * 0.002)
   const at = vec2(rd.xz / (rd.y + 0.08) * 0.7 + vec2(3, 1) + drift)
-  const d = cloud2(vec2(at * 1.4)) * 0.65 + cloud2(vec2(at * 4.3)) * 0.35
-  const cover = smoothstep(1.05 - CLOUDS, 1.27 - CLOUDS, d) * smoothstep(0.004, 0.12, rd.y) * mix(1, 0.45, NIGHT)
+  // A second, finer noise pushes the first about, so the banks tear into wisps and do not sit in flat sheets.
+  const torn = vec2(at + (vec2(cloud2(vec2(at * 2.3 + 7)), cloud2(vec2(at * 2.3 + 19))) - 0.5) * 0.7)
+  const d = cloud2(vec2(torn * 1.4)) * 0.6 + cloud2(vec2(torn * 4.3)) * 0.28 + cloud2(vec2(at * 11)) * 0.12
+  // The edge thins out over a wide band: a cloud fades into the air.
+  const cover = pow(smoothstep(0.93 - CLOUDS, 1.42 - CLOUDS, d), 1.4) * smoothstep(0.004, 0.12, rd.y) * mix(1, 0.45, NIGHT)
   const mu = max(dot(rd, SUN), 0)
   let lit = vec3(vec3(1, 1, 1) * DAYLIGHT * 1.05 + mix(vec3(0.75, 0.35, 0.4), vec3(1, 0.55, 0.3), mu * mu) * TWILIGHT * 1.2 * FIRE)
   lit = vec3(lit + vec3(0.025, 0.035, 0.07) * NIGHT)
-  lit = vec3(mix(lit * 0.7, lit * 1.15, smoothstep(0.55, 0.85, d)))
+  // Thick hearts are bright on top and grey beneath; thin edges take the sky's color.
+  lit = vec3(mix(lit * 0.62, lit * 1.12, smoothstep(0.45, 0.95, d)))
 
-  return vec3(mix(under, lit, cover * 0.85))
+  return vec3(mix(under, vec3(mix(under * 0.5 + lit * 0.5, lit, cover)), cover * 0.9))
 }
 
 // ---- shader-fixed/highclouds.ts
@@ -863,7 +883,7 @@ const heightAt = (xz: vec2) => {
 //   surface, in 8 bits: x and y the normal's x and z from 0 to 1, w forest cover
 
 const relief: Buffer = buffer({ once: true, filter: 'linear', float: 16 }, p => {
-  const rd = view(p.point)
+  const rd = bakedView(p.point)
   const rise = rd.y / rd.z
   const u = 0.5 + (0.5 * rd.x) / (rd.z * ACROSS)
   // The ridgeline over this column: a ray above it sees sky, one within a pixel of it a soft edge.
@@ -907,7 +927,7 @@ const surface: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   if (r.y <= 0) {
     return vec4(0)
   }
-  const pos = vec3(EYE + view(p.point) * r.x)
+  const pos = vec3(EYE + bakedView(p.point) * r.x)
   const e = 0.002 * r.x + 0.001
   const dx = ground(vec3(pos - vec3(e, 0, 0)).xz, 1) - ground(vec3(pos + vec3(e, 0, 0)).xz, 1)
   const dz = ground(vec3(pos - vec3(0, 0, e)).xz, 1) - ground(vec3(pos + vec3(0, 0, e)).xz, 1)
@@ -986,7 +1006,7 @@ const SLICES = 16
 const SPACING = 0.15
 
 const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
-  const rd = view(p.point)
+  const rd = bakedView(p.point)
   const land = vec4(relief.sample(p.uv))
   const reach = land.y > 0.5 ? land.x * rd.z : 1000
   const ax = rd.x / rd.z
@@ -1004,7 +1024,9 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       const at = vec2(((cell + 0.5 + (b - 0.5) * 0.5) * SPACING * z) / slice, z)
       const base = heightAt(at)
       const treeline = 1.75 + 0.8 * (noise2(vec2(at * 0.45)) - 0.5)
-      const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * a)
+      // No tree holds on a steep face: the forest keeps to ground it can stand on.
+      const steep = abs(heightAt(vec2(at + vec2(0.2, 0))) - heightAt(vec2(at - vec2(0.2, 0)))) + abs(heightAt(vec2(at + vec2(0, 0.2))) - base)
+      const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * a) * smoothstep(0.34, 0.16, steep)
       const tall = (0.3 + 0.3 * b * b + 0.1 * c) * mix(0.45, 1, grows)
       const y = EYE.y + (rd.y / rd.z) * z
       const up = (y - base + 0.02) / tall
@@ -1015,14 +1037,15 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       const slip = noise2(vec2(up * tiers * 0.6 + cell * 3, dx > 0 ? 3 : 9)) - 0.5
       const tier = fract((up + ((0.55 + 0.5 * a) * abs(dx)) / tall) * tiers + b + 1.4 * slip)
       const bough = 0.8 + 0.4 * noise1(up * tiers + cell * 31 + (dx > 0 ? 17 : 0))
-      const crown = pow(clamp((1 - up) / 0.88, 0, 1), 0.85)
+      // The crown narrows again at its foot, so it ends in hanging tips and not in a flat cut.
+      const crown = pow(clamp((1 - up) / 0.88, 0, 1), 0.85) * (0.35 + 0.65 * smoothstep(0.1, 0.3, up + 0.08 * (a - 0.5)))
       // Below the crown stands the bare trunk.
       const half = up > 0.12 ? tall * ((0.13 + 0.06 * a) * crown * (1 - 0.38 * tier) * bough + 0.008) : tall * 0.014
       const edge = (2 * z) / (1.5 * size.y)
       const tree = smoothstep(half + edge, half - edge, abs(dx)) * smoothstep(0, 0.03, up) * step01(1 - up) * step01(grows - 0.15)
       if (tree > 0) {
         // Each bough is lit on its top and dark where the one above hangs over it.
-        const needles = mix(1, 0.62, smoothstep(0.2, 1, tier)) * (0.8 + 0.4 * noise2(vec2(dx * 60 + cell * 7, y * 60))) * mix(0.65, 1.1, clamp(up, 0, 1)) * (0.75 + 0.5 * a)
+        const needles = mix(1, 0.86, smoothstep(0.2, 1, tier)) * mix(0.7, 1.05, smoothstep(0.2, 0.95, abs(dx) / (half + 0.0001))) * (0.8 + 0.4 * noise2(vec2(dx * 60 + cell * 7, y * 60))) * mix(0.65, 1.1, clamp(up, 0, 1)) * (0.75 + 0.5 * a)
         const mine = vec4(1, z / 32, needles * 0.5, 0.5 + 0.5 * clamp(dx / (half + 0.0001), -1, 1))
         out = vec4(mix(out, mine, out.x > 0 ? tree : 1))
         out = vec4(max(out.x, tree), out.yzw)
@@ -1040,17 +1063,17 @@ const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, sky
   const z = max(kept.y * 32, 7)
   const y = EYE.y + (rd.y / rd.z) * z
   const at = vec2((rd.x / rd.z) * z, z)
-  let needle = vec3(mix(vec3(0.008, 0.036, 0.02), vec3(0.026, 0.075, 0.03), noise2(vec2(at * 2))))
+  let needle = vec3(mix(vec3(0.01, 0.045, 0.024), vec3(0.03, 0.09, 0.036), noise2(vec2(at * 2))))
   // Larches among the pines turn gold in autumn; snow dusts the branches in winter.
   needle = vec3(mix(needle, vec3(0.2, 0.11, 0.02), AUTUMN_GOLD * step01(noise2(vec2(at * 1.7 + vec2(5, 5))) - 0.55)) * tree.z)
   // The snow lies on the tree itself, in soft patches a branch wide, heavier on the side facing up.
-  const dusted = smoothstep(1.4, 0.8, SNOWLINE) * 0.45 * smoothstep(0.35, 0.8, noise2(vec2(at.x * 9, y * 6))) * smoothstep(0.5, 1, tree.z)
+  const dusted = smoothstep(1.4, 0.8, SNOWLINE) * 0.3 * smoothstep(0.4, 0.85, noise2(vec2(at.x * 5, y * 3.5))) * smoothstep(0.35, 0.9, tree.z)
   needle = vec3(mix(needle, vec3(0.92, 0.95, 1), dusted))
   const facing = clamp(0.35 + 0.65 * tree.w * (SUN.x > 0 ? 1 : -1), 0, 1)
   const line = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
   const lit = smoothstep(line, line + 0.9, y) * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * facing * 3 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
-  let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.62, 0.7, 0.92) * 0.3 * NIGHT))
+  let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // Mist between the trees: even the near ones sit in the air, the far ones melt into it.
   col = vec3(mix(col, vec3(haze * 0.8), 0.04 + 0.7 * (1 - exp(-0.025 * z))))
@@ -1086,6 +1109,7 @@ const fireflies = (X: number, Y: number) => {
 // The picture, put together each frame in three steps. The sky with its lights, clouds and far ranges
 // is soft, so it is drawn at half size, and so are the veils in front: summit clouds, mist, rain and snow.
 // That leaves the frame's time for the land, its pines and the stars, drawn as sharp as the screen.
+// The camera turns slowly (`pan`): the land's layer slides, and the sky half as far.
 // Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines,
 // forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
 
@@ -1093,7 +1117,7 @@ const fireflies = (X: number, Y: number) => {
 const heavens: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
   const X = p.point.x / size.y
   const Y = p.point.y / size.y
-  const rd = view(p.point)
+  const rd = view(vec2(p.point.x + PAN_FAR * size.y, p.point.y))
   const base = skyColor(rd)
   const ring = halo(rd)
   const haze = vec3(base + ring * 0.5)
@@ -1101,14 +1125,14 @@ const heavens: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p =>
   const open = vec3(base + lights + milkyWay(rd))
   let col = vec3(clouds(rd, cirrus(rd, vec3(moon(rd, open, vec3(base + lights), vec3(0, 0, 1)) + sunDisc(rd) + ring))))
   col = vec3(rainbow(vec3(stormDeck(rd, col, haze)), rd))
-  col = vec3(farRanges(col, haze, fogTint(haze), X, Y))
+  col = vec3(farRanges(col, haze, fogTint(haze), X + PAN_FAR, Y))
 
   return vec4(col, 1 - smoothstep(0.02, 0.12, length(vec3(col - open))))
 })
 
 /** What hangs in front of the land, laid over `under`: summit and lens clouds, mist, rain, snow, fireflies. */
 const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number) => {
-  let col = vec3(lensClouds(vec3(summitClouds(under, haze, X - W * 0.5, Y)), haze, X - W * 0.5, Y))
+  let col = vec3(lensClouds(vec3(summitClouds(under, haze, X - W * 0.5 + PAN, Y)), haze, X - W * 0.5 + PAN, Y))
   col = vec3(rainAndLightning(vec3(groundMist(col, fogTint(haze), X, Y)), haze, X, Y, W))
 
   return vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
@@ -1127,23 +1151,31 @@ const veils: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
   return vec4(dark, dot(vec3(light - dark), vec3(0.3333)))
 })
 
-const sky = picture(p => {
-  const W = size.x / size.y
-  const X = p.point.x / size.y
-  const Y = p.point.y / size.y
-  const rd = view(p.point)
-  const far = vec4(heavens.sample(p.uv))
+/** The lit land and its pines as the standing camera drew them: rgb over black, a their cover. */
+const landscape: Buffer = buffer({ filter: 'linear' }, p => {
+  const rd = bakedView(p.point)
   const haze = vec3(skyColor(rd) + halo(rd) * 0.5)
-  let col = vec3(far.rgb + (stars(X, Y) * vec3(0.85, 0.9, 1) + meteors(X, Y, W)) * NIGHT * far.a)
-  // The camera stands still, so the land and the pines hold their place from frame to frame.
   const above = skyColor(vec3(0, 1, 0))
   const land = vec4(shadeLand(p.uv, rd, haze, above))
   const glow = vec3(vec4(aurora.sample(p.uv)).rgb * NIGHT * AURORA_POWER * AURORA_SEASON)
   const lit = vec3(land.rgb + glow * smoothstep(0.35, 0.8, dot(land.rgb, vec3(0.3, 0.5, 0.2))) * 0.35)
-  col = vec3(shadePines(vec3(mix(col, lit, land.a)), p.uv, rd, haze, fogTint(haze), above, X, Y))
+  const front = shadePines(vec3(lit * land.a), p.uv, rd, haze, fogTint(haze), above, 0, 0)
+
+  return vec4(front, 1 - (1 - land.a) * (1 - vec4(pines.sample(p.uv)).x))
+})
+
+const sky = picture(p => {
+  const W = size.x / size.y
+  const X = p.point.x / size.y
+  const Y = p.point.y / size.y
+  const far = vec4(heavens.sample(p.uv))
+  let col = vec3(far.rgb + (stars(X + PAN_FAR, Y) * vec3(0.85, 0.9, 1) + meteors(X, Y, W)) * NIGHT * far.a)
+  // The land's layer slides as the camera turns; the smooth read keeps the slide free of crawl.
+  const land = vec4(landscape.sample(vec2(0.5 + (p.uv.x - 0.5 + PAN / W) / MARGIN, p.uv.y)))
+  col = vec3(col * (1 - land.a) + land.rgb)
   const veil = vec4(veils.sample(p.uv))
 
   return vec4(col * veil.a + veil.rgb, 1)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, pines, aurora, galaxy, heavens, veils, sky] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, pines, aurora, galaxy, heavens, veils, landscape, sky] })

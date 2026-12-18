@@ -16,6 +16,11 @@ export const SUMMIT_RIGHT = vec2(0.154, 0.535)
 export const view = (point: vec2) =>
   vec3(normalize(vec3((point.x - size.x * 0.5) / size.y, point.y / size.y - 0.5 + 0.21, 1.5)))
 
+/** The land is drawn once this much wider than the window, so a turned camera still finds land at the edges. */
+export const MARGIN = 1.06
+/** The ray through a point of that wider drawing. */
+export const bakedView = (point: vec2) => view(vec2(size.x * 0.5 + (point.x - size.x * 0.5) * MARGIN, point.y))
+
 /** Low near the camera, full height in the middle distance, gone past it: the far ranges are `ranges`. */
 const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
 

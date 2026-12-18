@@ -7,10 +7,10 @@ import type { Buffer } from 'claude-code/shader'
 import { forestCover, canopy } from './forest'
 import { ACROSS, DEPTHS, NEAREST, skyline } from './heightmap'
 import { fbm2 } from './noise'
-import { EYE, FAR, ground, view } from './terrain'
+import { bakedView, EYE, FAR, ground } from './terrain'
 
 export const relief: Buffer = buffer({ once: true, filter: 'linear', float: 16 }, p => {
-  const rd = view(p.point)
+  const rd = bakedView(p.point)
   const rise = rd.y / rd.z
   const u = 0.5 + (0.5 * rd.x) / (rd.z * ACROSS)
   // The ridgeline over this column: a ray above it sees sky, one within a pixel of it a soft edge.
@@ -54,7 +54,7 @@ export const surface: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   if (r.y <= 0) {
     return vec4(0)
   }
-  const pos = vec3(EYE + view(p.point) * r.x)
+  const pos = vec3(EYE + bakedView(p.point) * r.x)
   const e = 0.002 * r.x + 0.001
   const dx = ground(vec3(pos - vec3(e, 0, 0)).xz, 1) - ground(vec3(pos + vec3(e, 0, 0)).xz, 1)
   const dz = ground(vec3(pos - vec3(0, 0, e)).xz, 1) - ground(vec3(pos + vec3(0, 0, e)).xz, 1)
