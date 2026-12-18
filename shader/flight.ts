@@ -1,6 +1,6 @@
-// The flight: the camera flies a figure of eight like a drone. North through the saddle between the two
-// summits, right round the right summit, through the saddle again, left round the left one, then back
-// out to the home view. It keeps facing the range, so the heading stays within a quarter turn of north.
+// The flight: the camera flies like a drone, a new route each lap, picked by the lap's number. Every route
+// leaves home and comes back the same way, so laps join smoothly. Between, it rounds a summit, drops
+// through the saddle, skims the lake or runs low up the river. It keeps facing the range.
 // The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
 import { buffer, cos, dot, floor, fract, sin, size, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
@@ -8,14 +8,34 @@ import type { Buffer } from 'claude-code/shader'
 /** Seconds a lap takes. */
 const LAP = 210
 const STOPS = 19
-/** Each waypoint: x, height, z, and the heading in radians, 0 facing north along z. */
+/** Four routes of 19 waypoints: x, height, z, and the heading in radians, 0 facing north along z. */
 const WAY = table([
+  // The figure of eight round both summits.
   [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-0.8, 2.3, 9, 0], [-1, 2.95, 13.4, 0.05], [-1.3, 2.4, 16.6, 0.45],
   [0.8, 3, 17.7, 0.5], [3, 3.6, 17.8, -0.2], [6.1, 2.5, 15.2, -0.9], [7.9, 1.9, 11, -1.35], [6.2, 1.6, 7, -0.9],
   [2.6, 1.6, 5, -0.35], [-0.6, 1.9, 7.5, -0.05], [-1, 2.95, 13, 0], [-1.9, 2.8, 15.9, -0.6], [-4.9, 3.5, 15, -1.2],
   [-7.6, 2.3, 12.6, -0.3], [-8.4, 1.9, 8.6, 0.75], [-6, 1.7, 4.6, 0.55], [-2.5, 1.7, 1.2, 0.25],
+  // Round the left summit the other way, back through the saddle, a dive to the lake and a low run up the river.
+  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-3.2, 1.8, 4.4, 0.35], [-6, 1.7, 4.6, 0.55], [-8.4, 1.9, 8.6, 0.75],
+  [-7.6, 2.3, 12.6, -0.3], [-4.9, 3.5, 15, -1.2], [-1.9, 2.8, 15.9, -0.6], [-1, 2.95, 13.2, 0], [-1.4, 1.5, 10.9, 0.15],
+  [-2.2, 0.8, 9.4, 0.3], [-0.2, 0.75, 9.45, 0.95], [2.4, 0.8, 9.6, 1.2], [4.8, 1.3, 9.4, 0.6], [6, 1.8, 7.4, -0.4],
+  [3.6, 1.7, 5, -0.6], [0.8, 2.3, 3.6, -0.2], [-1.2, 2.3, 2.4, 0.1], [-2.5, 1.7, 1.2, 0.25],
+  // Round the right summit the other way, down through the saddle, then a skim over the lake.
+  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [2.6, 1.6, 5, -0.35], [6.2, 1.6, 7, -0.9], [7.9, 1.9, 11, -1.35],
+  [6.1, 2.5, 15.2, -0.9], [3, 3.6, 17.8, -0.2], [0.8, 3, 17.7, 0.5], [-1.3, 2.4, 16.6, 0.45], [-1, 2.95, 13.4, 0.05],
+  [-2.4, 2, 11.6, 0.6], [-3.6, 0.9, 9.9, 0.9], [-1.6, 0.7, 9.5, 0.6], [0.2, 1, 8.9, -0.1], [0.4, 1.9, 7, -0.4],
+  [-0.6, 2.5, 5, -0.2], [-1.6, 2.4, 3.4, 0], [-2.2, 2, 2.2, 0.15], [-2.5, 1.7, 1.2, 0.25],
+  // Out to the right, down into the river valley and west along the water, then up round the left summit and home through the saddle.
+  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [1.8, 1.8, 6, 0.3], [4.6, 1.6, 7.6, 0.1], [6.4, 1.2, 9.2, -0.7],
+  [4.6, 0.85, 9.6, -1.25], [2, 0.75, 9.6, -1.3], [-0.6, 0.7, 9.4, -1.2], [-3, 0.7, 9.8, -0.9], [-5.4, 1.1, 10.6, -0.4],
+  [-7.4, 2.2, 12.4, -0.3], [-4.9, 3.5, 15, -1.2], [-1.9, 2.8, 15.9, -0.6], [-1, 2.95, 13.2, 0], [-0.9, 2.4, 10.5, 0],
+  [-0.8, 2.1, 7.6, 0], [-1.4, 1.9, 5, 0.05], [-2, 1.8, 3, 0.15], [-2.5, 1.7, 1.2, 0.25],
 ])
-const way = (k: number) => vec4(WAY.at(k % STOPS))
+/** The route a lap flies: a draw from its number, moved on by one when the lap before drew the same. The first lap is the figure of eight. */
+const draw = (lap: number) => floor(fract(sin(lap * 127.1) * 43758.5453) * 4)
+const LAP_NO = floor(time / LAP)
+const ROUTE = draw(LAP_NO) === draw(LAP_NO - 1) ? (draw(LAP_NO) + 1) % 4 : draw(LAP_NO)
+const way = (k: number) => vec4(WAY.at(ROUTE * STOPS + (k % STOPS)))
 
 /** Where a world point shows for a camera: x from the middle plus the pan, y from the bottom, in screen heights. Off screen when behind. */
 const seen = (world: vec3, cam: vec4) => {
@@ -66,3 +86,5 @@ export const lens = (point: vec2) =>
 /** The two highest summits on the screen, for the clouds that sit on them. */
 export const SUMMIT_LEFT = vec2(SUMMITS.xy)
 export const SUMMIT_RIGHT = vec2(SUMMITS.zw)
+/** How far ahead of the camera each of the two stands. */
+export const SUMMIT_REACH = vec2(dot(vec3(vec3(-3.31, 3.93, 13.69) - EYE), AHEAD), dot(vec3(vec3(1.31, 3.63, 12.31) - EYE), AHEAD))

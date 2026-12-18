@@ -35,7 +35,7 @@ const folds = (start: vec2) => {
 const tint = (i: number) =>
   vec3(sin(vec3(1 - 2.15 + AURORA_HUE * 0.9, 1 + 0.5, 1 - 1.2 - AURORA_HUE * 0.6) + i * mix(0.06, 0.11, AURORA_HUE)) * 0.5 + 0.5)
 
-export const aurora: Buffer = buffer({ scale: 0.32, filter: 'linear' }, p => {
+export const aurora: Buffer = buffer({ scale: 0.25, filter: 'linear' }, p => {
   const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y - 0.2)
   const aim = vec3(normalize(vec3(q.x, q.y + 0.1, 0.8)))
   // The curtains hang in the world, so they turn as the camera does.

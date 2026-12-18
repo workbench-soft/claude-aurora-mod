@@ -25,7 +25,7 @@ import { snowfall } from './snow'
 import { waters } from './water'
 import { rainAndLightning } from './storm'
 import { runs, skyline, strata } from './strata'
-import { backVeil, capVeil, veiled } from './veil'
+import { backVeil, capShows, capVeil, veiled } from './veil'
 import { AURORA_POWER } from './weather'
 
 const sky = picture(p => {
@@ -54,7 +54,7 @@ const sky = picture(p => {
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv))))
+  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, X - 0.5 * W + PAN))))
   col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
   col = vec3(rainAndLightning(vec3(groundMist(col, tint, X, Y)), haze, X, Y, W))
   col = vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))

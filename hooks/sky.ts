@@ -229,22 +229,42 @@ const GREEN = SEASON.w
 const COLD = smoothstep(1.4, 0.8, SNOWLINE)
 
 // ---- shader/flight.ts
-// The flight: the camera flies a figure of eight like a drone. North through the saddle between the two
-// summits, right round the right summit, through the saddle again, left round the left one, then back
-// out to the home view. It keeps facing the range, so the heading stays within a quarter turn of north.
+// The flight: the camera flies like a drone, a new route each lap, picked by the lap's number. Every route
+// leaves home and comes back the same way, so laps join smoothly. Between, it rounds a summit, drops
+// through the saddle, skims the lake or runs low up the river. It keeps facing the range.
 // The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
 
 /** Seconds a lap takes. */
 const LAP = 210
 const STOPS = 19
-/** Each waypoint: x, height, z, and the heading in radians, 0 facing north along z. */
+/** Four routes of 19 waypoints: x, height, z, and the heading in radians, 0 facing north along z. */
 const WAY = table([
+  // The figure of eight round both summits.
   [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-0.8, 2.3, 9, 0], [-1, 2.95, 13.4, 0.05], [-1.3, 2.4, 16.6, 0.45],
   [0.8, 3, 17.7, 0.5], [3, 3.6, 17.8, -0.2], [6.1, 2.5, 15.2, -0.9], [7.9, 1.9, 11, -1.35], [6.2, 1.6, 7, -0.9],
   [2.6, 1.6, 5, -0.35], [-0.6, 1.9, 7.5, -0.05], [-1, 2.95, 13, 0], [-1.9, 2.8, 15.9, -0.6], [-4.9, 3.5, 15, -1.2],
   [-7.6, 2.3, 12.6, -0.3], [-8.4, 1.9, 8.6, 0.75], [-6, 1.7, 4.6, 0.55], [-2.5, 1.7, 1.2, 0.25],
+  // Round the left summit the other way, back through the saddle, a dive to the lake and a low run up the river.
+  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-3.2, 1.8, 4.4, 0.35], [-6, 1.7, 4.6, 0.55], [-8.4, 1.9, 8.6, 0.75],
+  [-7.6, 2.3, 12.6, -0.3], [-4.9, 3.5, 15, -1.2], [-1.9, 2.8, 15.9, -0.6], [-1, 2.95, 13.2, 0], [-1.4, 1.5, 10.9, 0.15],
+  [-2.2, 0.8, 9.4, 0.3], [-0.2, 0.75, 9.45, 0.95], [2.4, 0.8, 9.6, 1.2], [4.8, 1.3, 9.4, 0.6], [6, 1.8, 7.4, -0.4],
+  [3.6, 1.7, 5, -0.6], [0.8, 2.3, 3.6, -0.2], [-1.2, 2.3, 2.4, 0.1], [-2.5, 1.7, 1.2, 0.25],
+  // Round the right summit the other way, down through the saddle, then a skim over the lake.
+  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [2.6, 1.6, 5, -0.35], [6.2, 1.6, 7, -0.9], [7.9, 1.9, 11, -1.35],
+  [6.1, 2.5, 15.2, -0.9], [3, 3.6, 17.8, -0.2], [0.8, 3, 17.7, 0.5], [-1.3, 2.4, 16.6, 0.45], [-1, 2.95, 13.4, 0.05],
+  [-2.4, 2, 11.6, 0.6], [-3.6, 0.9, 9.9, 0.9], [-1.6, 0.7, 9.5, 0.6], [0.2, 1, 8.9, -0.1], [0.4, 1.9, 7, -0.4],
+  [-0.6, 2.5, 5, -0.2], [-1.6, 2.4, 3.4, 0], [-2.2, 2, 2.2, 0.15], [-2.5, 1.7, 1.2, 0.25],
+  // Out to the right, down into the river valley and west along the water, then up round the left summit and home through the saddle.
+  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [1.8, 1.8, 6, 0.3], [4.6, 1.6, 7.6, 0.1], [6.4, 1.2, 9.2, -0.7],
+  [4.6, 0.85, 9.6, -1.25], [2, 0.75, 9.6, -1.3], [-0.6, 0.7, 9.4, -1.2], [-3, 0.7, 9.8, -0.9], [-5.4, 1.1, 10.6, -0.4],
+  [-7.4, 2.2, 12.4, -0.3], [-4.9, 3.5, 15, -1.2], [-1.9, 2.8, 15.9, -0.6], [-1, 2.95, 13.2, 0], [-0.9, 2.4, 10.5, 0],
+  [-0.8, 2.1, 7.6, 0], [-1.4, 1.9, 5, 0.05], [-2, 1.8, 3, 0.15], [-2.5, 1.7, 1.2, 0.25],
 ])
-const way = (k: number) => vec4(WAY.at(k % STOPS))
+/** The route a lap flies: a draw from its number, moved on by one when the lap before drew the same. The first lap is the figure of eight. */
+const draw = (lap: number) => floor(fract(sin(lap * 127.1) * 43758.5453) * 4)
+const LAP_NO = floor(time / LAP)
+const ROUTE = draw(LAP_NO) === draw(LAP_NO - 1) ? (draw(LAP_NO) + 1) % 4 : draw(LAP_NO)
+const way = (k: number) => vec4(WAY.at(ROUTE * STOPS + (k % STOPS)))
 
 /** Where a world point shows for a camera: x from the middle plus the pan, y from the bottom, in screen heights. Off screen when behind. */
 const seen = (world: vec3, cam: vec4) => {
@@ -295,6 +315,8 @@ const lens = (point: vec2) =>
 /** The two highest summits on the screen, for the clouds that sit on them. */
 const SUMMIT_LEFT = vec2(SUMMITS.xy)
 const SUMMIT_RIGHT = vec2(SUMMITS.zw)
+/** How far ahead of the camera each of the two stands. */
+const SUMMIT_REACH = vec2(dot(vec3(vec3(-3.31, 3.93, 13.69) - EYE), AHEAD), dot(vec3(vec3(1.31, 3.63, 12.31) - EYE), AHEAD))
 
 // ---- shader/atmosphere.ts
 // The sky by time of day: night, the burning bands of dawn and dusk, the blue of
@@ -527,37 +549,6 @@ const rainAndLightning = (under: vec3, haze: vec3, X: number, Y: number, W: numb
   return vec3(wet + vec3(0.75, 0.8, 1) * flash * (bolt * 3 + 0.15 + 0.3 * exp(-abs(X - at) * 2.5)))
 }
 
-// ---- shader/veil.ts
-// The soft clouds, drawn small and stretched over the picture: they have no hard edges, so they lose no detail.
-// `backVeil` holds the high clouds, the cirrus and the storm deck behind the land, `capVeil` the clouds on the summits.
-
-/** The high clouds are the softest, so they are drawn the smallest. The heaps on the summits keep more detail. */
-const WISPS = { scale: 0.3, float: 16, filter: 'linear' } as const
-const HEAPS = { scale: 0.42, float: 16, filter: 'linear' } as const
-const hazeAt = (rd: vec3) => vec3(skyColor(rd) + halo(rd) * 0.5)
-
-/** Color times cover in rgb, cover in a. */
-const backVeil: Buffer = buffer(WISPS, p => {
-  // Below this line the far ranges hide the sky.
-  if (p.uv.y < 0.34) {
-    return vec4(0)
-  }
-  const rd = vec3(normalize(lens(p.point)))
-
-  return vec4(stormDeck(rd, vec4(clouds(rd, vec4(cirrus(rd, vec4(0))))), hazeAt(rd)))
-})
-
-const capVeil: Buffer = buffer(HEAPS, p => {
-  const haze = hazeAt(vec3(normalize(lens(p.point))))
-  const x = (p.point.x - size.x * 0.5) / size.y + PAN
-  const Y = p.point.y / size.y
-
-  return vec4(lensClouds(vec4(summitClouds(vec4(0), haze, x, Y)), haze, x, Y))
-})
-
-/** Lays a veil over a color. */
-const veiled = (under: vec3, veil: vec4) => vec3(under * (1 - veil.a) + veil.rgb)
-
 // ---- shader/rainbow.ts
 // A rainbow on a rainy day while the sun is up: a bright bow, red outside, and a faint second
 // bow with its colors turned round. It hangs in a fixed direction of the world, so it holds
@@ -664,11 +655,18 @@ const COLUMNS = 448
 const PLANES = 768
 /** Planes come in runs of 8; `skyline` has one texel a run. */
 const RUNS = 96
-/** The planes stand this far apart, at fixed places in the world, so ridges hold still as the camera moves on. */
-const PLANE_GAP = 0.05
-const ALONG = dot(vec2(EYE.xz), vec2(AHEAD.xz)) / PLANE_GAP
-/** How far ahead of the camera a plane stands. */
-const depthOf = (plane: number) => (floor(ALONG) + 6 - ALONG + plane) * PLANE_GAP
+/** The planes stand in four blocks, each twice as far apart as the one before: close to the camera a coarse
+ * gap shows as teeth on the ridges that change every frame. Each block stands on its own fixed grid in the
+ * world, so ridges hold still as the camera moves on. */
+const FINE = 0.0125
+const START = dot(vec2(EYE.xz), vec2(AHEAD.xz))
+const NEAR = floor(START / FINE) + 24
+const MIDDLE = floor((NEAR + 193) / 2)
+const FAR = floor((MIDDLE + 193) / 2)
+const LAST = floor((FAR + 257) / 2)
+/** How far ahead of the camera a plane stands: 192 planes 0.0125 apart, 192 at 0.025, 256 at 0.05, 128 at 0.1, out to about 33. */
+const depthOf = (plane: number) =>
+  (plane < 192 ? NEAR + plane : plane < 384 ? (MIDDLE + plane - 192) * 2 : plane < 640 ? (FAR + plane - 384) * 4 : (LAST + plane - 640) * 8) * FINE - START
 
 /** x height, y the slope from the eye up to it, z the plane's number. */
 const strata: Buffer = buffer({ size: [COLUMNS, PLANES], float: 32, filter: 'linear' }, p => {
@@ -707,7 +705,7 @@ const skyline: Buffer = buffer({ size: [COLUMNS, RUNS], float: 32, filter: 'line
 // planes the ray dips under, a scan of that run, and the crossing between two planes.
 //   land: x depth ahead of the camera, y how much of the pixel the land covers
 //   lay: the ground there, looked up in the atlas once here: a lookup at a worked out place is dear in the picture.
-//        Half size is still finer than the atlas out to the summits.
+//        Under half size it is still finer than the atlas out to the summits.
 
 const land: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 }, p => {
   const slope = (p.uv.y - 0.29) / 1.5
@@ -758,9 +756,49 @@ const land: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 }, p => {
 })
 
 /** xz the ground's slope east and north, y how far it faces up, w its forest cover. */
-const lay: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p =>
+const lay: Buffer = buffer({ scale: 0.44, filter: 'linear', float: 16 }, p =>
   atlasAt(vec2(EYE.xz + lens(p.point).xz * (land.at(p.cell).x / 1.5))),
 )
+
+// ---- shader/veil.ts
+// The soft clouds, drawn small and stretched over the picture: they have no hard edges, so they lose no detail.
+// `backVeil` holds the high clouds, the cirrus and the storm deck behind the land, `capVeil` the clouds on the summits.
+
+/** The high clouds are the softest, so they are drawn the smallest. The heaps on the summits keep more detail. */
+const WISPS = { scale: 0.3, float: 16, filter: 'linear' } as const
+const HEAPS = { scale: 0.42, float: 16, filter: 'linear' } as const
+const hazeAt = (rd: vec3) => vec3(skyColor(rd) + halo(rd) * 0.5)
+
+/** Color times cover in rgb, cover in a. */
+const backVeil: Buffer = buffer(WISPS, p => {
+  // Below this line the far ranges hide the sky.
+  if (p.uv.y < 0.34) {
+    return vec4(0)
+  }
+  const rd = vec3(normalize(lens(p.point)))
+
+  return vec4(stormDeck(rd, vec4(clouds(rd, vec4(cirrus(rd, vec4(0))))), hazeAt(rd)))
+})
+
+const capVeil: Buffer = buffer(HEAPS, p => {
+  const haze = hazeAt(vec3(normalize(lens(p.point))))
+  const x = (p.point.x - size.x * 0.5) / size.y + PAN
+  const Y = p.point.y / size.y
+
+  return vec4(lensClouds(vec4(summitClouds(vec4(0), haze, x, Y)), haze, x, Y))
+})
+
+/** Lays a veil over a color. */
+const veiled = (under: vec3, veil: vec4) => vec3(under * (1 - veil.a) + veil.rgb)
+
+/** How much of the summit clouds shows at a pixel. They hang at the summits' depth: land nearer than that hides them, and a summit stands half inside its own cloud. `x` runs from the middle of the screen plus the pan. */
+const capShows = (uv: vec2, x: number) => {
+  const found = vec4(land.sample(uv))
+  const between = mix(SUMMIT_REACH.x, SUMMIT_REACH.y, clamp((x - SUMMIT_LEFT.x) / (SUMMIT_RIGHT.x - SUMMIT_LEFT.x + 0.0001), 0, 1))
+  const reach = SUMMIT_LEFT.x > 50 ? (SUMMIT_RIGHT.x > 50 ? 12 : SUMMIT_REACH.y) : SUMMIT_RIGHT.x > 50 ? SUMMIT_REACH.x : between
+
+  return mix(1, smoothstep(reach - 0.6, reach + 0.6, found.x), found.y)
+}
 
 // ---- shader/fog.ts
 // Fog: it pools in the valleys on some days, thickest at dawn and dusk, and
@@ -899,7 +937,7 @@ const folds = (start: vec2) => {
 const tint = (i: number) =>
   vec3(sin(vec3(1 - 2.15 + AURORA_HUE * 0.9, 1 + 0.5, 1 - 1.2 - AURORA_HUE * 0.6) + i * mix(0.06, 0.11, AURORA_HUE)) * 0.5 + 0.5)
 
-const aurora: Buffer = buffer({ scale: 0.32, filter: 'linear' }, p => {
+const aurora: Buffer = buffer({ scale: 0.25, filter: 'linear' }, p => {
   const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y - 0.2)
   const aim = vec3(normalize(vec3(q.x, q.y + 0.1, 0.8)))
   // The curtains hang in the world, so they turn as the camera does.
@@ -1049,7 +1087,7 @@ const fallsOver = (under: vec4, pos: vec3, n: vec3, grain: number) => {
 // and worked out here it costs the picture one lookup.
 //   waters: rgb the water's color times a, a how much of the ground it covers
 
-const waters: Buffer = buffer({ scale: 0.5, filter: 'linear' }, p => {
+const waters: Buffer = buffer({ scale: 0.4, filter: 'linear' }, p => {
   const found = vec4(land.sample(p.uv, 0))
   if (found.y <= 0) {
     return vec4(0)
@@ -1067,7 +1105,7 @@ const waters: Buffer = buffer({ scale: 0.5, filter: 'linear' }, p => {
     wet = vec4(lakeAt(pos, (found.x * length(ray)) / 1.5, rd, vec3(skyColor(rd)), depth, p.point.x / size.y + PAN) * cover, cover)
   }
 
-  return vec4(fallsOver(wet, pos, vec3(ground.x, ground.z, ground.y), found.x / (0.75 * size.y)))
+  return vec4(fallsOver(wet, pos, vec3(ground.x, ground.z, ground.y), found.x / (0.6 * size.y)))
 })
 
 /** The land with its water laid over it. */
@@ -1136,70 +1174,117 @@ const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
 }
 
 // ---- shader/treeshape.ts
-// The outline of one tree inside its card. Three kinds: the spruce, a narrow dark cone of drooping tiers,
-// the pine, a bare trunk under a crown of flat pads of needles, and the larch, an airy cone that is bare in winter.
+// The outline of one tree inside its card. Six kinds: the spruce, a narrow dark cone of drooping tiers, the pine,
+// a bare trunk under pads of needles, the larch, an airy cone, the slim birch, the wide broadleaf, and the dead snag.
 
-/** `a` is x across the card, y up it, z the tree's height, w its depth. `b` is three draws and the tree's number plus 5000 times its kind. */
+/** `a4` is x across the card, y up it, z the tree's height, w its depth. `b4` is x a draw, w the tree's number plus 5000 times its kind. */
 const drawTree = (a4: vec4, b4: vec4) => {
   const up = a4.y
   const tall = a4.z
   const z = a4.w
-  const a = b4.x
-  const b = b4.y
-  const c = b4.z
+  const b = b4.x
   const kind = floor(b4.w / 5000 + 0.1)
   const cell = b4.w - kind * 5000
+  const a = hash1(cell * 0.731 + 3.1)
+  const c = hash1(cell * 1.37 + 7.7)
   const pine = kind > 0.5 && kind < 1.5 ? 1 : 0
-  const larch = kind > 1.5 ? 1 : 0
+  const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
+  const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
+  const leafy = birch + broad
+  // A birch or a broadleaf without its leaves is drawn as a cone of twigs, like the larch and the snag.
+  const larch = (kind > 1.5 && kind < 2.5) || kind > 4.5 ? 1 : leafy * COLD
+  const bare = kind > 4.5 ? 1 : kind > 1.5 ? COLD : 0
+  const pads = pine + leafy * (1 - COLD)
   const dx = a4.x - (c - 0.5) * 0.06 * tall * clamp(up, 0, 1)
   const edge = (2.5 * z) / (1.5 * size.y)
   // Spruce and larch: a cone of tiers. The larch is wider, with fine ragged twigs.
   const tier = fract(up * mix(5 + 9 * c, 8 + 8 * c, larch) + b + 0.35 * noise1(up * 3 + cell))
   const side = dx > 0 ? 17 : 0
-  const branch = mix(0.75 + 0.5 * noise1(up * (9 + 8 * a) + cell * 31 + side), 0.68 + 0.6 * noise1(up * (24 + 12 * a) + cell * 31 + side), larch)
+  const branch = mix(0.75, 0.68, larch) + mix(0.5, 0.6, larch) * noise1(up * mix(9 + 8 * a, 24 + 12 * a, larch) + cell * 31 + side)
   const taper = pow(clamp(1 - up, 0, 1), mix(0.75 + 0.5 * b, 0.95 + 0.3 * b, larch))
   const cone = tall * mix(0.16 + 0.08 * a, 0.19 + 0.07 * a, larch) * taper * mix(0.7, 0.8, larch) * (1 + mix(0.43, 0.25, larch) * pow(1 - tier, 1.5)) * branch + tall * 0.012
-  // Pine: the nearest of four pads, each with its own place and size, so no two crowns match.
-  const bare = 0.26 + 0.18 * b
+  // Pine, birch and broadleaf: the nearest of four pads, each with its own place and size. The birch is slim, the broadleaf round.
+  const trunk0 = mix(0.26 + 0.18 * b, 0.16 + 0.12 * b, leafy)
+  const reach = 0.2 + 0.14 * broad - 0.09 * birch
   let best = 9
   let lift = 0
   for (let i = 0; i < 4; i += 1) {
     const h = hash1(cell * 0.37 + i * 7.31)
     const k = fract(h * 37.7)
     const q = vec2(
-      (dx - tall * 0.2 * (k - 0.5) * (1.3 - 0.27 * i)) / (tall * (0.15 + 0.1 * h) * (1 - 0.15 * i)),
-      (up - bare - (1 - bare) * (0.17 + 0.225 * i + 0.1 * (h - 0.5))) / ((1 - bare) * (0.15 + 0.06 * k)),
+      (dx - tall * reach * (k - 0.5) * (1.3 - 0.27 * i)) / (tall * (0.15 + 0.1 * h) * (1 - 0.15 * i) * (1 + 0.6 * broad - 0.35 * birch)),
+      (up - trunk0 - (1 - trunk0) * (mix(0.17, 0.3, broad) + mix(0.225, 0.15, broad) * i + 0.1 * (h - 0.5))) / ((1 - trunk0) * (0.15 + 0.06 * k) * (1 + 0.35 * birch + 0.7 * broad)),
     )
     if (dot(q, q) < best) {
       best = dot(q, q)
       lift = q.y
     }
   }
-  best += (noise2(vec2((dx / tall) * 15 + cell, up * 15 + cell * 0.3)) - 0.5) * 1.3
+  const rag = noise2(vec2((dx / tall) * 15 + cell, up * 15 + cell * 0.3))
+  best += (rag - 0.5) * mix(1.3, 1.5, broad)
   const soft = (8 * edge) / tall
-  const half = mix(cone, tall * 0.24, pine)
-  // A larch is airy, and in winter only its trunk and twigs are left.
-  const airy = 0.7 + 0.3 * smoothstep(0.25, 0.6, noise2(vec2(dx * 70 + cell, up * tall * 70)))
-  const twigs = 0.75 * smoothstep(0.2, 0.06, tier) * smoothstep(0.3, 0.7, noise1(up * 60 + cell))
-  const crown = mix(smoothstep(cone + edge, cone - edge, abs(dx)), smoothstep(1 + soft, 1 - soft, best), pine) * mix(1, mix(airy, twigs, COLD), larch)
-  const trunk = tall * (0.011 + 0.006 * pine) * (1 - 0.5 * up)
-  const stem = smoothstep(trunk + edge, trunk - edge, abs(dx)) * (pine + larch * COLD)
+  const half = mix(cone, tall * (0.24 + 0.1 * broad - 0.07 * birch), pads)
+  // A larch is airy. A bare tree keeps only its trunk and twigs.
+  const fine = noise2(vec2(dx * 60 + cell * 7, up * tall * 60 + cell))
+  const airy = 0.7 + 0.3 * smoothstep(0.25, 0.6, fine)
+  const twigs = 0.7 * smoothstep(0.2, 0.06, tier) * smoothstep(0.3, 0.7, noise1(up * 60 + cell))
+  const crown = mix(smoothstep(cone + edge, cone - edge, abs(dx)), smoothstep(1 + soft, 1 - soft, best), pads) * mix(kind > 1.5 && kind < 2.5 ? airy : 1, twigs, bare)
+  const trunk = tall * (0.011 + 0.006 * pine + 0.004 * broad) * (1 - 0.5 * up)
+  const stem = smoothstep(trunk + edge, trunk - edge, abs(dx)) * min(pads + larch, 1) * (kind < 0.5 ? 0 : 1)
   const cover = clamp(crown + stem * (1 - crown), 0, 1) * step01(up) * step01(1 - up)
-  const shade = mix(mix(1, 0.84, tier), 0.84 + 0.16 * clamp(lift, -1, 1), pine) * mix(1, 0.5, stem * (1 - crown))
-  const needles = shade * (0.8 + 0.4 * noise2(vec2(dx * 60 + cell * 7, up * tall * 60 + cell))) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.75 + 0.5 * a)
+  const shade = mix(mix(1.08, 0.62, tier), (0.8 + 0.3 * clamp(lift, -1, 1)) * mix(1, 0.55 + 0.9 * rag, leafy), pads) * mix(1, 0.5, stem * (1 - crown))
+  const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a)
   // Snow lies on the top of each tier or pad in the cold months.
-  const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pine)
-  const snow = COLD * 0.55 * smoothstep(0.4, 0.7, noise2(vec2(dx * 45 + cell, up * tall * 28 + cell))) * ledge * crown
+  const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pads) * (1 - 0.6 * bare)
+  const snow = COLD * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge * crown
+
+  // A birch trunk is white with dark marks: it goes half way down the snow lane.
+  const bark = birch * stem * (1 - crown) * (fine > 0.4 ? 1 : 0)
 
   // x depth, y the needles' shade, pushed past 1.4 under snow, z which side of the tree and its kind, all times cover.
-  return vec4(vec4(z, needles * (1 - snow) + 8 * snow, (clamp(dx / (half + 0.0001), -1, 1) * 0.5 + 0.5) * 0.3 + kind * 0.35, 1) * cover)
+  return vec4(vec4(z, mix(needles * (1 - snow) + 8 * snow, 4.6, bark), (clamp(dx / (half + 0.0001), -1, 1) * 0.5 + 0.5) * 0.3 + kind * 0.35, 1) * cover)
+}
+
+// ---- shader/treeshadow.ts
+// The shadow a tree throws on the ground. It is drawn in the tree's own card, which `pines` stretches to hold it,
+// so it costs no pass of its own: it lies down the slope, away from the sun, long at dawn and short at noon.
+
+const FLAT = length(vec2(SUN.xz))
+const AWAY = vec2(vec2(SUN.xz) * (-1 / max(FLAT, 0.001)))
+/** Which way a shadow falls, across the view and into it, and how many tree heights long it is. */
+const SHADOW_WAY = vec2(dot(AWAY, vec2(RIGHT.xz)), dot(AWAY, vec2(AHEAD.xz)))
+const SHADOW_RUN = min(FLAT / max(ELEV, 0.05), 2.2)
+const SUNLIT = smoothstep(-0.01, 0.06, ELEV) * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV))
+const SHADE_LINE = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
+
+/** How dark the ground is at this spot of the card. `found` is the land behind it, `high` how far up the screen the spot is. */
+const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
+  const tall = a4.z
+  const z = a4.w
+  const kind = floor(b4.w / 5000 + 0.1)
+  const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
+  const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
+  const pads = kind > 0.5 && kind < 1.5 ? 1 : (birch + broad) * (1 - COLD)
+  const bare = kind > 4.5 ? 1 : kind > 1.5 ? COLD : 0
+  // This spot's place on the ground around the foot of the tree: b4.y is the slope across the view, b4.z the rise into it.
+  const deep = (a4.y * tall - b4.y * a4.x) / b4.z
+  const along = (a4.x * SHADOW_WAY.x + deep * SHADOW_WAY.y) / (tall * SHADOW_RUN)
+  const across = abs(a4.x * SHADOW_WAY.y - deep * SHADOW_WAY.x)
+  const wide = tall * mix(0.02, 0.2 + 0.1 * broad - 0.06 * birch, smoothstep(0.04, 0.3, along) * mix(1 - along, 1 - along * along, pads))
+  const blur = ((2.5 * z) / (1.5 * size.y)) * (0.5 + 0.5 / b4.z) + 0.05 * tall * along
+  const shape = smoothstep(wide + blur, wide - blur, across) * smoothstep(-0.03, 0, along) * smoothstep(1, 0.9, along)
+  // It lies only on sunlit ground at the depth it reaches, and stays off the water.
+  const height = EYE.y + ((high - 0.29) * found.x) / 1.5
+  const ground = (found.y > 0.5 ? 1 : 0) * smoothstep(0.25, 0.1, abs(found.x - z - deep)) * smoothstep(WATER, WATER + 0.03, height)
+
+  return shape * ground * 0.5 * SUNLIT * smoothstep(SHADE_LINE, SHADE_LINE + 0.9, height) * mix(1, 0.45, bare) * exp(-0.05 * z)
 }
 
 // ---- shader/pines.ts
 // The pines: each one stands on the land at its own spot in the world, so the forest has depth,
 // shrinks with distance and climbs the slopes to a ragged treeline. `grove` plants them once.
 // Every frame each tree is drawn as one upright card facing the camera, the far ones first.
-// `treeshape` paints its outline, one of three kinds. The boats in `boats` are drawn into the same picture first.
+// `treeshape` paints its outline, one of six kinds, and `treeshadow` its shadow on the ground. The boats in `boats` are drawn into the same picture first.
 //   pines: x distance, y shade of the needles (8 on snow), z its side and kind, all times w, the cover
 
 /** Trees across and in depth, the gap between them, and the grove's corner in the world. */
@@ -1208,7 +1293,7 @@ const DEEP = 71
 const TREE_GAP = 56 / ACROSS
 const GROVE_CORNER = vec2(-28, 6.4)
 
-/** x the ground under the tree, y how well it grows there plus twice its kind, zw where it stands. */
+/** x the ground under the tree, y how well it grows there plus twice its kind, zw how the ground slopes east and north. */
 const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 32, filter: 'nearest' }, p => {
   const a = hash2(vec2(p.cell + vec2(1.37, 17.3)))
   const b = hash2(vec2(p.cell + vec2(2.91, 5.1)))
@@ -1218,11 +1303,17 @@ const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 32, filt
   const clump = smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * a)
   const belt = smoothstep(6.4, 7.6, at.y) * (1 - smoothstep(22.2, 23.4, at.y))
 
-  // Three kinds, gathered in patches: spruce deep in the range and near the treeline, larch in the low patches, pine between.
-  const patch = noise2(vec2(at * 0.33 + vec2(9.1, 4.3))) + 0.22 * smoothstep(9, 19, at.y) + 0.12 * (hash2(vec2(p.cell + vec2(4.73, 9.7))) - 0.5)
-  const kind = patch > 0.66 || base > treeline - 0.7 ? 0 : patch < 0.42 ? 2 : 1
+  // Six kinds, gathered in patches: spruce deep in the range and near the treeline, larch in the low patches, pine between,
+  // birch and broadleaf groves on the low ground by the water, and now and then a dead snag.
+  const c = hash2(vec2(p.cell + vec2(4.73, 9.7)))
+  const patch = noise2(vec2(at * 0.33 + vec2(9.1, 4.3))) + 0.22 * smoothstep(9, 19, at.y) + 0.12 * (c - 0.5)
+  const conifer = patch > 0.66 || base > treeline - 0.7 ? 0 : patch < 0.42 ? 2 : 1
+  const low = noise2(vec2(at * 0.55 + vec2(31, 7))) + 0.5 * smoothstep(1, 0.45, base) + 0.25 * (a - 0.5)
+  const leaf = base < treeline - 0.75 && (low > 0.84 || fract(c * 37) > 0.95) ? (fract(b * 53) < 0.55 ? 3 : 4) : conifer
+  const kind = fract(a * 91) < 0.022 ? 5 : leaf
+  const slope = vec2(ground(vec2(at + vec2(0.04, 0)), 0) - ground(vec2(at - vec2(0.04, 0)), 0), ground(vec2(at + vec2(0, 0.04)), 0) - ground(vec2(at - vec2(0, 0.04)), 0))
 
-  return vec4(base, smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) + 2 * kind, at)
+  return vec4(base, smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) + 2 * kind, slope / 0.08)
 })
 
 const pines: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 })
@@ -1238,29 +1329,34 @@ const cards = shapes(
     const tree = vec4(grove.at(cell))
     const kind = floor(tree.y / 2)
     const grows = tree.y - 2 * kind
-    // Three draws per tree: no two share a height, a width, a lean or a branch count.
+    // Three draws per tree: no two share a height, a width or a place.
     const a = hash2(vec2(cell + vec2(1.37, 17.3)))
     const b = hash2(vec2(cell + vec2(2.91, 5.1)))
     const c = hash2(vec2(cell + vec2(4.73, 9.7)))
-    const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows)
-    const side = (vertex % 2) * 2 - 1
-    const up = floor(vertex / 2) * 1.04
-    const wide = 0.42 * tall + 0.006 * max(dot(vec2(tree.zw - EYE.xz), vec2(AHEAD.xz)), 0)
-    const to = vec2(tree.zw + RIGHT.xz * side * wide - EYE.xz)
-    const depth = dot(to, vec2(AHEAD.xz))
-    const y = tree.x - 0.02 + up * tall
+    const at = vec2(GROVE_CORNER + (cell + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
+    const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1)
+    const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
+    const wide = 0.5 * tall + 0.006 * max(depth, 0)
+    // The card is stretched to hold the shadow: its tip falls down the slope, as the camera sees the ground there.
+    const across = dot(vec2(tree.zw), vec2(RIGHT.xz))
+    const rise = max(dot(vec2(tree.zw), vec2(AHEAD.xz)) + (EYE.y - tree.x) / max(depth, 0.05), 0.03)
+    const tip = vec2(vec2(SHADOW_WAY.x, across * SHADOW_WAY.x + rise * SHADOW_WAY.y) * (SHADOW_RUN * tall))
+    const x = vertex % 2 < 0.5 ? min(-wide, tip.x - 0.3 * tall) : max(wide, tip.x + 0.3 * tall)
+    const y = mix(min(-0.02, tip.y) - 0.3 * tall * min(1, abs(across) + rise), tall * 1.04, floor(vertex / 2))
 
     return {
-      at: vec4((dot(to, vec2(RIGHT.xz)) * 3 * size.y) / size.x, ((y - EYE.y) * 1.5 - 0.21 * depth) * 2, 0, depth),
-      a: vec4(side * wide, up, tall, depth),
-      b: vec4(a, b, c, cell.x + cell.y * 57 + 5000 * kind),
+      at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - 0.21 * depth) * 2, 0, depth),
+      a: vec4(x, y / tall, tall, depth),
+      b: vec4(b, across, rise, cell.x + cell.y * 57 + 5000 * kind),
       hide: grows < 0.15 || depth < 0.05,
     }
   },
   spot => {
     const behind = vec4(land.sample(spot.uv, 0))
+    const drawn = vec4(behind.y > 0.5 && spot.a.w > behind.x + 0.3 ? vec4(0) : vec4(drawTree(spot.a, spot.b)))
+    const dark = shadowOf(spot.a, spot.b, behind, spot.uv.y) * (1 - drawn.w)
 
-    return behind.y > 0.5 && spot.a.w > behind.x + 0.3 ? vec4(0) : vec4(drawTree(spot.a, spot.b))
+    return vec4(drawn + vec4(spot.a.w, 0, 0.15 + floor(spot.b.w / 5000 + 0.1) * 0.35, 1) * dark)
   },
 )
 
@@ -1313,7 +1409,7 @@ const fleet = shapes(
     // The mirror image lies on water nearer than the boat, and fades away from the hull.
     const clear = behind.y < 0.5 || behind.x > depth - 0.2 - 0.12 * depth * below ? 1 : 0
 
-    return vec4(vec4(depth, boat.x * mix(1, 0.5, below), 1.2, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
+    return vec4(vec4(depth, boat.x * mix(1, 0.5, below), 2.25, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
   },
 )
 
@@ -1330,20 +1426,22 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
   const shade = drawn.y / drawn.w
   const pos = vec3(EYE + ray * (z / 1.5))
   const snowy = shade > 1.4 ? clamp((shade - 0.9) / 7.1, 0, 1) : 0
-  // The card packs the tree's kind above its side: 0 spruce, 1 pine, 2 larch, 3 a boat.
+  // The card packs the tree's kind above its side: 0 spruce, 1 pine, 2 larch, 3 birch, 4 broadleaf, 5 snag, 6 a boat.
   const packed = drawn.z / drawn.w
   const kind = floor(packed / 0.35 + 0.02)
   const side = clamp((packed - kind * 0.35) / 0.3, 0, 1) * 2 - 1
   const grain = noise2(vec2(pos.xz * 2))
-  let needle = vec3(mix(vec3(0.012, 0.035, 0.022), vec3(0.03, 0.06, 0.03), grain))
-  needle = vec3(mix(needle, mix(vec3(0.024, 0.04, 0.014), vec3(0.055, 0.072, 0.026), grain), kind > 0.5 && kind < 1.5 ? 1 : 0))
-  // A larch is a fresh green, gold in autumn, and grey twigs in winter; snow dusts the branches.
-  const larch = vec3(mix(mix(vec3(0.03, 0.065, 0.018), vec3(0.075, 0.115, 0.035), grain), vec3(0.26, 0.15, 0.025) * (0.7 + 0.6 * grain), AUTUMN_GOLD))
-  needle = vec3(mix(needle, mix(larch, vec3(0.07, 0.055, 0.045), COLD), kind > 1.5 ? 1 : 0) * (shade > 1.4 ? 0.9 : shade))
-  needle = vec3(mix(needle, vec3(0.92, 0.95, 1), snowy))
-  // A boat is the fourth kind: its shade runs from the dark hull to the pale sails.
-  needle = vec3(mix(needle, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), shade), kind > 2.5 ? 1 : 0))
-  const facing = clamp(0.35 + (0.65 * side) * (SUN.x > 0 ? 1 : -1), 0, 1)
+  const own = fract(grain * 5.3)
+  const twig = vec3(mix(vec3(0.07, 0.055, 0.045), vec3(0.085, 0.075, 0.068), kind > 4.5 ? 1 : 0))
+  const conifer = vec3(kind < 0.5 ? mix(vec3(0.012, 0.035, 0.022), vec3(0.03, 0.06, 0.03), grain) : mix(vec3(0.024, 0.04, 0.014), vec3(0.055, 0.072, 0.026), grain))
+  // Larch and birch turn gold in autumn, the broadleaf orange and red; all three are grey twigs in winter.
+  const green = vec3(kind < 2.5 ? mix(vec3(0.03, 0.065, 0.018), vec3(0.075, 0.115, 0.035), grain) : kind < 3.5 ? mix(vec3(0.05, 0.1, 0.022), vec3(0.1, 0.16, 0.04), own) : mix(vec3(0.022, 0.058, 0.014), vec3(0.06, 0.105, 0.028), own))
+  const turned = vec3(kind < 2.5 ? vec3(0.26, 0.15, 0.025) * (0.7 + 0.6 * grain) : kind < 3.5 ? vec3(0.42, 0.3, 0.03) * (0.7 + 0.6 * own) : mix(vec3(0.36, 0.09, 0.02), vec3(0.42, 0.21, 0.03), own))
+  let needle = vec3(kind < 1.5 ? conifer : mix(mix(green, turned, AUTUMN_GOLD), twig, kind > 4.5 ? 1 : COLD))
+  needle = vec3(mix(needle * ((shade > 1.4 ? 0.9 : shade)), vec3(0.92, 0.95, 1), snowy))
+  // A boat is the last kind: its shade runs from the dark hull to the pale sails.
+  needle = vec3(mix(needle, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), shade), kind > 5.5 ? 1 : 0))
+  const facing = clamp(0.3 + (0.7 * side) * (SUN.x > 0 ? 1 : -1), 0, 1) * (0.8 + 0.2 * side * side)
   const line = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
   const lit = smoothstep(line, line + 0.9, pos.y) * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * facing * 3 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
@@ -1416,7 +1514,7 @@ const sky = picture(p => {
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv))))
+  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, X - 0.5 * W + PAN))))
   col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
   col = vec3(rainAndLightning(vec3(groundMist(col, tint, X, Y)), haze, X, Y, W))
   col = vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))

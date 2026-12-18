@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** Each view's engines, each engine after the ones it reads. */
 const VIEWS = [
-  { folder: 'shader', target: 'sky.ts', order: ['noise', 'terrain', 'daylight', 'weather', 'seasons', 'flight', 'atmosphere', 'highclouds', 'summitclouds', 'storm', 'veil', 'rainbow', 'snow', 'forest', 'atlas', 'strata', 'land', 'fog', 'ranges', 'aurora', 'night', 'lake', 'falls', 'water', 'landlight', 'treeshape', 'pines', 'boats', 'pinelight', 'fireflies', 'main'] },
+  { folder: 'shader', target: 'sky.ts', order: ['noise', 'terrain', 'daylight', 'weather', 'seasons', 'flight', 'atmosphere', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'forest', 'atlas', 'strata', 'land', 'veil', 'fog', 'ranges', 'aurora', 'night', 'lake', 'falls', 'water', 'landlight', 'treeshape', 'treeshadow', 'pines', 'boats', 'pinelight', 'fireflies', 'main'] },
   { folder: 'shader-fixed', target: 'fixed.ts', order: ['noise', 'terrain', 'daylight', 'weather', 'seasons', 'atmosphere', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'fog', 'ranges', 'aurora', 'night', 'forest', 'relief', 'landlight', 'pines', 'drift', 'fireflies', 'main'] },
 ]
 const IMPORT = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+'([^']+)'\n?/g

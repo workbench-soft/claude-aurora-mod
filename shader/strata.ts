@@ -10,11 +10,18 @@ export const COLUMNS = 448
 export const PLANES = 768
 /** Planes come in runs of 8; `skyline` has one texel a run. */
 export const RUNS = 96
-/** The planes stand this far apart, at fixed places in the world, so ridges hold still as the camera moves on. */
-const PLANE_GAP = 0.05
-const ALONG = dot(vec2(EYE.xz), vec2(AHEAD.xz)) / PLANE_GAP
-/** How far ahead of the camera a plane stands. */
-export const depthOf = (plane: number) => (floor(ALONG) + 6 - ALONG + plane) * PLANE_GAP
+/** The planes stand in four blocks, each twice as far apart as the one before: close to the camera a coarse
+ * gap shows as teeth on the ridges that change every frame. Each block stands on its own fixed grid in the
+ * world, so ridges hold still as the camera moves on. */
+const FINE = 0.0125
+const START = dot(vec2(EYE.xz), vec2(AHEAD.xz))
+const NEAR = floor(START / FINE) + 24
+const MIDDLE = floor((NEAR + 193) / 2)
+const FAR = floor((MIDDLE + 193) / 2)
+const LAST = floor((FAR + 257) / 2)
+/** How far ahead of the camera a plane stands: 192 planes 0.0125 apart, 192 at 0.025, 256 at 0.05, 128 at 0.1, out to about 33. */
+export const depthOf = (plane: number) =>
+  (plane < 192 ? NEAR + plane : plane < 384 ? (MIDDLE + plane - 192) * 2 : plane < 640 ? (FAR + plane - 384) * 4 : (LAST + plane - 640) * 8) * FINE - START
 
 /** x height, y the slope from the eye up to it, z the plane's number. */
 export const strata: Buffer = buffer({ size: [COLUMNS, PLANES], float: 32, filter: 'linear' }, p => {

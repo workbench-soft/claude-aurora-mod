@@ -1,9 +1,10 @@
 // The soft clouds, drawn small and stretched over the picture: they have no hard edges, so they lose no detail.
 // `backVeil` holds the high clouds, the cirrus and the storm deck behind the land, `capVeil` the clouds on the summits.
-import { buffer, normalize, size, vec3, vec4 } from 'claude-code/shader'
+import { buffer, clamp, mix, normalize, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { clouds, halo, skyColor } from './atmosphere'
-import { lens, PAN } from './flight'
+import { lens, PAN, SUMMIT_LEFT, SUMMIT_REACH, SUMMIT_RIGHT } from './flight'
+import { land } from './land'
 import { cirrus, lensClouds } from './highclouds'
 import { stormDeck } from './storm'
 import { summitClouds } from './summitclouds'
@@ -34,3 +35,12 @@ export const capVeil: Buffer = buffer(HEAPS, p => {
 
 /** Lays a veil over a color. */
 export const veiled = (under: vec3, veil: vec4) => vec3(under * (1 - veil.a) + veil.rgb)
+
+/** How much of the summit clouds shows at a pixel. They hang at the summits' depth: land nearer than that hides them, and a summit stands half inside its own cloud. `x` runs from the middle of the screen plus the pan. */
+export const capShows = (uv: vec2, x: number) => {
+  const found = vec4(land.sample(uv))
+  const between = mix(SUMMIT_REACH.x, SUMMIT_REACH.y, clamp((x - SUMMIT_LEFT.x) / (SUMMIT_RIGHT.x - SUMMIT_LEFT.x + 0.0001), 0, 1))
+  const reach = SUMMIT_LEFT.x > 50 ? (SUMMIT_RIGHT.x > 50 ? 12 : SUMMIT_REACH.y) : SUMMIT_RIGHT.x > 50 ? SUMMIT_REACH.x : between
+
+  return mix(1, smoothstep(reach - 0.6, reach + 0.6, found.x), found.y)
+}

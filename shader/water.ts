@@ -9,7 +9,7 @@ import { EYE, lens, PAN } from './flight'
 import { lakeAt } from './lake'
 import { land, lay } from './land'
 
-export const waters: Buffer = buffer({ scale: 0.5, filter: 'linear' }, p => {
+export const waters: Buffer = buffer({ scale: 0.4, filter: 'linear' }, p => {
   const found = vec4(land.sample(p.uv, 0))
   if (found.y <= 0) {
     return vec4(0)
@@ -27,7 +27,7 @@ export const waters: Buffer = buffer({ scale: 0.5, filter: 'linear' }, p => {
     wet = vec4(lakeAt(pos, (found.x * length(ray)) / 1.5, rd, vec3(skyColor(rd)), depth, p.point.x / size.y + PAN) * cover, cover)
   }
 
-  return vec4(fallsOver(wet, pos, vec3(ground.x, ground.z, ground.y), found.x / (0.75 * size.y)))
+  return vec4(fallsOver(wet, pos, vec3(ground.x, ground.z, ground.y), found.x / (0.6 * size.y)))
 })
 
 /** The land with its water laid over it. */

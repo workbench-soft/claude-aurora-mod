@@ -53,6 +53,6 @@ export const fleet = shapes(
     // The mirror image lies on water nearer than the boat, and fades away from the hull.
     const clear = behind.y < 0.5 || behind.x > depth - 0.2 - 0.12 * depth * below ? 1 : 0
 
-    return vec4(vec4(depth, boat.x * mix(1, 0.5, below), 1.2, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
+    return vec4(vec4(depth, boat.x * mix(1, 0.5, below), 2.25, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
   },
 )
