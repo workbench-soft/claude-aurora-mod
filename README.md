@@ -12,6 +12,22 @@ living mountain scene behind the chat and adds a session dashboard.
 - **Band and pane** the last turn's numbers above the prompt, and a live
   session dashboard.
 
+## Enable it in 2 steps
+
+1. Run these two lines once, in any terminal:
+
+   ```sh
+   claude plugin marketplace add ~/Development/claude-aurora-mod
+   claude plugin install aurora@aurora-local --scope user
+   ```
+
+2. Open a new session in Claude Code or in the Code tab of the Claude desktop
+   app. In a session that is already open, type `/reload-plugins`.
+
+The backdrop then shows behind the chat. `/flight` switches the view. To turn
+it off, run `claude plugin disable aurora@aurora-local`, and `enable` to turn
+it back on.
+
 ## Commands
 
 | Command   | What it does                                          |
