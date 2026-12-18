@@ -1,0 +1,146 @@
+// Builds aurora-drone.html: the old one-pass picture (reference) beside the new drone renderer.
+import { readFileSync, writeFileSync } from 'node:fs'
+const here = new URL('.', import.meta.url).pathname
+const base = readFileSync(here + '../base/fs.glsl', 'utf8')
+const cut = base.indexOf('void main(){')
+let lib = base.slice(0, cut).replace(/^precision highp float;\n/, '').replace(/^uniform [^\n]*\n/, '')
+let main = base.slice(cut)
+const U = 'uniform vec2 size;uniform float ph,se,cl,fi,mi,mf,ah,hu,tm,ff,ec,ci,cp,ln,sr,sf,wf;\n'
+const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('missing: ' + a.slice(0, 60)); return s.split(a).join(b) }
+// reference: the old picture with the sway off
+const ref = 'precision highp float;\n' + U + lib + rep(main, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));', 'vec2 sw=vec2(0.);')
+// new composite
+lib = rep(lib, 'vec3 rd=normalize(vec3(q.x,q.y+.1,.8));if(rd.y<.01)', 'vec3 rd=normalize(vec3(q.x,q.y+.1,.8));rd=vec3(rd.x*cos(yaw)+rd.z*sin(yaw),rd.y,rd.z*cos(yaw)-rd.x*sin(yaw));if(rd.y<.01)')
+// the river: a valley carved along a winding line, flooded to a level plane
+lib = rep(lib, 'float ground(vec2 p,float detail){', 'float ground(vec2 p,float detail);float rawGround(vec2 p,float detail){') + `
+const float WATER=.27;
+float riverZ(float x){return 10.2+.9*sin(.3*x-2.02)+.35*sin(.75*x);}
+// The valley widens into a lake left of the middle.
+float valley(vec2 p){float x=(p.x+2.5)/2.2;return smoothstep(1.6,.5,abs(p.y-riverZ(p.x))/(1.+1.3*exp(-x*x)));}
+float bed(vec2 p,float detail){return mix(rawGround(p,detail),WATER-.06,valley(p));}
+float ground(vec2 p,float detail){float v=valley(p);return max(mix(rawGround(p,detail),WATER-.06,v),WATER-1.+smoothstep(0.,.2,v));}
+// A small sailing boat seen side on: p in world units from the middle of its waterline, the bow toward +x, e the blur of one pixel.
+vec4 boat(vec2 p,float e){
+  float hy=clamp(p.y/.024,0.,1.);float hw=.066*(.7+.3*hy);
+  float hull=smoothstep(e,-e,abs(p.x-.004-.012*hy)-hw)*smoothstep(-e,e,p.y)*smoothstep(e,-e,p.y-.024);
+  vec3 c=mix(vec3(.11,.07,.045),vec3(.8,.78,.72),smoothstep(.017,.02,p.y));float a=hull;
+  float mast=smoothstep(e,-e,abs(p.x-.006)-.0022)*step(.024,p.y)*smoothstep(e,-e,p.y-.2);
+  c=mix(c,vec3(.2,.14,.09),mast);a=max(a,mast);
+  float t=clamp((p.y-.04)/.15,0.,1.),jt=clamp((p.y-.034)/.14,0.,1.);
+  float sail=smoothstep(-e,e,p.y-.04)*smoothstep(e,-e,p.y-.19)*smoothstep(e,-e,p.x-.002)*smoothstep(-e,e,p.x+.072*pow(1.-t,.8));
+  sail=max(sail,smoothstep(-e,e,p.y-.034)*smoothstep(e,-e,p.y-.174)*smoothstep(-e,e,p.x-.011)*smoothstep(e,-e,p.x-.011-.052*(1.-jt)));
+  c=mix(c,vec3(.93,.9,.83)*(.8+.2*smoothstep(-.07,.01,p.x))*(.96+.04*sin(p.y*260.)),sail);
+  return vec4(c,max(a,sail));
+}
+`
+let m = main
+m = rep(m, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));vec3 ro=vec3(sw.x,1.7+sw.y,0);vec3 rd=normalize(vec3(q.x,q.y+.21,1.5));',
+  'vec3 ro=cam;vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;vec3 rd=normalize(rdu);float Xs=X+1.5*yaw;vec2 uv=point/size;')
+m = rep(m, 'vec2 cell=floor(vec2(X,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(X,Y)*90.)', 'vec2 cell=floor(vec2(Xs,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(Xs,Y)*90.)')
+m = rep(m, '(ridge1(X*(1.7+.3*float(k))+float(k)*11.3)-.3)', '(ridge1(Xs*(1.7+.3*float(k))+float(k)*11.3)-.3)')
+m = rep(m, 'col=fogBand(col,Y,X,sk-.004,float(k));', 'col=fogBand(col,Y,Xs,sk-.004,float(k));')
+const l0 = m.indexOf('  // land'), l1 = m.indexOf('  vec3 pos=ro+rd*t;float ee=.002*t+.001;float hc=pos.y;')
+const l2 = m.indexOf('  float grain=fbm2(pos.xz*5.);')
+if (l0 < 0 || l1 < 0 || l2 < 0) throw new Error('land block')
+m = m.slice(0, l0) + `  // land: the depth comes from the land pass, the fine normal and the forest from the atlas
+  vec4 g4=texture(gb,uv);float cover=g4.y;float t=0.;
+  if(cover>0.){
+  float zd=g4.x;vec3 pos=ro+rdu*(zd/1.5);t=zd*length(rdu)/1.5;float hc=pos.y;
+  vec4 a4=texture(atlas,(pos.xz-AO)/AS);vec3 n=normalize(vec3(a4.x,min(sqrt(max(1.-a4.x*a4.x-a4.y*a4.y,0.)),a4.z),a4.y));
+  // Close to a rock face the atlas is too coarse, so two fine ridged octaves crease the normal there.
+  vec3 d1=noised(pos.xz*8.3+3.),d2=noised(pos.xz*19.+7.);float nearby=(1.-smoothstep(3.,11.,t))*smoothstep(.97,.7,n.y);
+  vec2 crease=(1.-abs(d1.x))*sign(d1.x)*d1.yz*.1+(1.-abs(d2.x))*sign(d2.x)*d2.yz*.045;
+  n=normalize(n+vec3(crease.x,0.,crease.y)*nearby);
+  float grain=fbm2(pos.xz*5.);float forest=max(a4.w,0.),wet=clamp(-a4.w*2.5,0.,1.);
+` + rep(m.slice(l2), '  float grain=fbm2(pos.xz*5.);float clump=fbm2(pos.xz*.9);\n  float forest=smoothstep(1.8,1.25,hc+.6*(clump-.5))*smoothstep(.55,.72,n.y)*smoothstep(.25,.45,clump+.3);\n', '')
+m = rep(m, '  lc=pow(1.-exp(-lc*1.5),vec3(.4545));\n  lc=mix(lc,haze,1.-exp(-.028*t));', `  lc=pow(1.-exp(-lc*1.5),vec3(.4545));
+  if(wet>0.){
+    // The river: ripples drawn out along the flow, the sky mirrored in them, the banks as a dark band low in the mirror.
+    float fl=tm*.12;vec3 w1=noised(vec2(pos.x*5.-fl*2.,pos.z*11.)+3.),w2=noised(vec2(pos.x*13.-fl*3.5,pos.z*23.)+7.);
+    vec2 rip=(w1.yz*.035+w2.yz*.02)*(1.-.6*smoothstep(4.,16.,t));
+    vec3 wn=normalize(vec3(rip.x,1.,rip.y));vec3 rr=reflect(rd,wn);rr.y=abs(rr.y);
+    float fres=.03+.97*pow(1.-max(dot(-rd,wn),0.),5.);
+    // Low in the mirror stands the land across the water: forest at its foot, rock above, under a ragged skyline.
+    float day=smoothstep(-.1,.15,E);float ridge=.06+.13*noise1(Xs*2.3+4.)+.04*noise1(Xs*7.+1.);
+    vec3 flank=mix(mix(vec3(.04,.07,.045),vec3(.17,.17,.18),smoothstep(.35,.8,rr.y/ridge)),haze,.3)*(.12+.88*day);
+    vec3 refl=mix(skyCol(rr),flank,.92*smoothstep(ridge+.025,ridge-.025,rr.y));
+    refl+=SC*2.*pow(max(dot(rr,SUN),0.),600.)*smoothstep(-.02,.05,E)+vec3(.62,.7,.92)*pow(max(dot(rr,MOON),0.),400.)*NIGHT;
+    vec3 deep=mix(vec3(.05,.11,.1),vec3(.012,.035,.045),wet)*(.08+.92*day);
+    vec3 water=mix(deep,refl,fres);
+    // In winter it freezes over: pale ice that still mirrors a little.
+    vec3 ice=pow(1.-exp(-vec3(.6,.7,.8)*(sunL+amb)*1.5),vec3(.4545));
+    water=mix(water,mix(ice,refl,.2),smoothstep(1.4,.8,P.x)*.9);
+    lc=mix(lc,water,smoothstep(0.,.35,wet));
+  }
+  {// A waterfall down the near face of each main summit, running after rain: white where it drops, a stream where the slope eases, ice in winter.
+    bool lf=pos.x<-1.;vec2 fa=lf?vec2(-3.38,12.95):vec2(1.52,11.8),fb=lf?vec2(-3.1,11.):vec2(1.62,10.);float seed=lf?0.:5.3;
+    vec2 fd=fb-fa;float len=length(fd);fd/=len;vec2 fv=pos.xz-fa;float al=dot(fv,fd)/len;
+    // It winds down the face, and its width swells and thins from ledge to ledge.
+    float ac=fv.x*fd.y-fv.y*fd.x+(.09*(noise1(al*5.+seed)-.5)+.025*(noise1(al*19.+seed)-.5))*smoothstep(0.,.25,al);
+    float coldF=smoothstep(1.4,.8,P.x);float flow=mix(wf,.55,coldF);
+    float steep=smoothstep(.93,.6,n.y);
+    // A drop fans out into a veil, and a ledge gathers it back into a stream.
+    float fw_=(.01+.022*al)*(.5+.5*flow)*(.6+.8*noise1(al*8.+seed+3.))*(1.+1.5*steep);
+    float ends=smoothstep(0.,.12,al)*smoothstep(1.,.96,al)*smoothstep(0.,.15,flow);
+    // Long streaks that run down with the water, and strands that part round the rock.
+    float st=.5+.5*noise2(vec2(ac*150.,al*len*(5.+9.*steep)-tm*(.5+1.6*steep)*(1.-coldF)));
+    float strand=mix(1.,smoothstep(.3,.55,noise2(vec2(ac*80.+seed,al*len*2.5))),.65);
+    vec3 wc=mix(mix(vec3(.45,.58,.64),vec3(.97,.98,1.),clamp(steep*(.4+.8*st),0.,1.)),vec3(.74,.86,.95),coldF*.8);
+    vec3 wl=pow(1.-exp(-wc*(sunL+amb)*1.5),vec3(.4545));
+    // Spray drifts off the steep drops and hangs where the water lands.
+    float spray=(smoothstep(fw_*6.,fw_,abs(ac))*steep*.4+.45*exp(-dot(pos.xz-fb,pos.xz-fb)/.05))*ends*flow*(1.-coldF);
+    lc=mix(lc,mix(haze,vec3(1.),.5),spray*(.6+.4*noise2(vec2(ac*20.+tm*.1,al*30.-tm*.3))));
+    lc=mix(lc,wl,clamp(smoothstep(fw_,fw_*.2,abs(ac))*strand*(.5+.5*st)*(.5+.5*steep)+.3*steep*smoothstep(fw_*2.,fw_*.6,abs(ac))*st,0.,1.)*ends);
+  }
+  lc=mix(lc,haze,1.-exp(-.028*t));`)
+m = rep(m, 'vec2 cq=vec2(q.x,Y)+sw*1.5/22.;', `vec2 cq=vec2(q.x+1.5*yaw,Y);
+  // The summit clouds hang at the summits' depth: land nearer than that hides them, and a summit stands half inside its own cloud.
+  float xl=sumL.x+1.5*yaw,xr=sumR.x+1.5*yaw;float reach=sumL.x>5.?(sumR.x>5.?12.:sumR.z):(sumR.x>5.?sumL.z:mix(sumL.z,sumR.z,clamp((cq.x-xl)/(xr-xl+1e-4),0.,1.)));
+  float capShow=mix(1.,smoothstep(reach-.6,reach+.6,g4.x),cover);`)
+m = rep(m, '*.95*cp);}}', '*.95*cp*capShow);}}')
+m = rep(m, 'a*.9*ln);}}}', 'a*.9*ln*capShow);}}}')
+m = rep(m, 'vec2 sm=sIdx==0?vec2(-.368,.555):vec2(.154,.535);', 'vec3 s3=sIdx==0?sumL:sumR;vec2 sm=vec2(s3.x+1.5*yaw,s3.y);')
+const p0 = m.indexOf('  // pines standing on the land'), p1 = m.indexOf('  col=mix(col,fogTint,.25*smoothstep(.2,0.,Y)')
+if (p0 < 0 || p1 < 0) throw new Error('pines block')
+m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering mirror image under it
+  {float coldB=smoothstep(1.4,.8,P.x);
+  vec3 lightB=SC*smoothstep(-.035,.01,E)*(.35+.65*smoothstep(0.,.2,E))*2.2+pow(skyCol(vec3(0,1,0)),vec3(2.2))*1.1+vec3(.62,.7,.92)*.5*NIGHT;
+  for(int k=0;k<2;k++){float ph=tm*.02+float(k)*2.4;float bx=-2.5+2.3*sin(ph);
+    vec3 rel=vec3(bx,WATER,riverZ(bx)+(k==0?-.3:.45))-ro;float zd=dot(rel,fw);
+    if(zd>.3){float kk=1.5/zd;vec2 lp=vec2((X-.5*size.x/size.y-dot(rel,rr)*kk)/kk*sign(cos(ph)),(Y-rel.y*kk-.29)/kk);
+      float under=step(lp.y,0.);lp=mix(lp,vec2(lp.x+.004*sin(lp.y*500.+tm*3.),-lp.y*1.5),under);
+      vec4 b=boat(lp,1.2/(kk*size.y)*(1.+under));
+      vec3 bc=pow(1.-exp(-b.rgb*lightB*1.5),vec3(.4545))*mix(1.,.5,under);bc=mix(bc,haze,1.-exp(-.028*zd));
+      float vis=(1.-coldB)*((cover<.5||g4.x>zd-.2)?1.:0.)*mix(1.,.5*smoothstep(.2,0.,lp.y),under);
+      col=mix(col,bc,b.a*vis);}}}
+  // pines: drawn as cards into their own picture, lit here
+  vec4 tr=texture(pinesTex,uv);
+  if(tr.a>0.001){float z=tr.r/tr.a,lum=tr.g/tr.a,sv=tr.b/tr.a;float kind=floor(sv/.35+.02),side=clamp((sv-kind*.35)/.3,0.,1.)*2.-1.;vec3 pp=ro+rdu*(z/1.5);
+    float coldT=smoothstep(1.4,.8,P.x);
+    float snowy=clamp((lum-.9)/7.1,0.,1.)*step(1.4,lum);float needles=lum>1.4?.9:lum;
+    // Each tree gets a tone of its own from where it stands, on top of the slow drift from grove to grove.
+    float nz=noise2(pp.xz*2.),own=noise2(pp.xz*9.+5.);
+    vec3 pa=mix(vec3(.012,.035,.022),vec3(.03,.06,.03),nz);
+    if(kind>.5)pa=mix(vec3(.024,.04,.014),vec3(.055,.072,.026),nz);
+    vec3 twig=vec3(.07,.055,.045);
+    if(kind>1.5)pa=mix(mix(mix(vec3(.03,.065,.018),vec3(.075,.115,.035),nz),vec3(.26,.15,.025)*(.7+.6*nz),P.z),twig,coldT);
+    if(kind>2.5)pa=mix(mix(mix(vec3(.05,.1,.022),vec3(.1,.16,.04),own),vec3(.42,.3,.03)*(.7+.6*own),P.z),twig,coldT);
+    if(kind>3.5)pa=mix(mix(mix(vec3(.022,.058,.014),vec3(.06,.105,.028),own),mix(vec3(.36,.09,.02),vec3(.42,.21,.03),own),P.z),twig,coldT);
+    if(kind>4.5)pa=vec3(.085,.075,.068);
+    pa*=needles*(.8+.4*own);
+    pa=mix(pa,vec3(.92,.95,1.),snowy);
+    float sd=clamp(.3+.7*side*sign(SUN.x),0.,1.)*(.8+.2*side*side);
+    float lineT=mix(3.8,-1.,smoothstep(-.02,.25,E));float litH=smoothstep(lineT,lineT+.9,pp.y)*smoothstep(-.035,.01,E);
+    vec3 lc=pa*(pow(skyCol(vec3(0,1,0)),vec3(2.2))*.84+SC*sd*3.*litH*(.35+.65*smoothstep(0.,.2,E))+vec3(.62,.7,.92)*.5*NIGHT);
+    lc=pow(1.-exp(-lc*1.5),vec3(.4545));lc=mix(lc,haze*.8,.08+.92*(1.-exp(-.03*z)));
+    lc=mix(lc,fogTint,fogAt(pp.y,z,pp.xz));col=mix(col,lc,min(tr.a,1.));}
+` + m.slice(p1)
+m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(col,1);')
+const NU = 'uniform vec3 cam,sumL,sumR;uniform float yaw;uniform vec2 AO,AS;uniform sampler2D gb,atlas,pinesTex;\n'
+const H = '#version 300 es\nprecision highp float;\n'
+const passes = Object.fromEntries(readFileSync(here + 'src/passes.glsl', 'utf8').split('//## ').slice(1).map(s => [s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n') + 1)]))
+const S = { ref, sky: H + U + NU + 'out vec4 o;\n' + lib + m }
+for (const [k, v] of Object.entries(passes)) S[k] = H + U + NU + lib + v
+const html = readFileSync(here + 'src/page.html', 'utf8').replace('/*SHADERS*/', () => 'const SH=' + JSON.stringify(S) + ';').replace('/*PATH*/', () => readFileSync(here + 'src/path.js', 'utf8')).replace('/*TOOLS*/', () => readFileSync(here + 'src/tools.js', 'utf8'))
+writeFileSync(here + 'aurora-drone.html', html)
+console.log('aurora-drone.html', html.length)

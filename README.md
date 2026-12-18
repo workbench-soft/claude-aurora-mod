@@ -20,6 +20,18 @@ living mountain scene behind the chat and adds a session dashboard.
 | `/aurora` | Open the session dashboard pane                       |
 | `/band`   | Show or hide the last turn band                       |
 
+## Demo pages
+
+Both pages are browser copies of the renderer, with sliders for the time of
+day, the season and the weather. Open them in Chrome:
+
+- `demo/drone/aurora-drone.html` the drone flight. Press Fly, or drag the
+  Flight slider.
+- `demo/fixed-view.html` the fixed view.
+
+The flight page is built from `demo/drone/src/` and `demo/base/fs.glsl` by
+`node demo/drone/build.mjs`.
+
 ## Install
 
 The repo is its own marketplace, named `aurora-local`. Run both lines once,
