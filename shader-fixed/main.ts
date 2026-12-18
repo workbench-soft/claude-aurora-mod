@@ -1,6 +1,6 @@
 // The picture: sky, lights, clouds, the far ranges, the lit land and its pines, put together each frame.
 // Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines,
-// drift (the camera's sway), forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, daylight (the clock), weather (each day's draw) and seasons.
+// drift (the camera's sway), forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
 import { dot, mix, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { clouds, halo, moon, skyColor, sunDisc } from './atmosphere'
 import { aurora } from './aurora'
@@ -10,6 +10,7 @@ import { fireflies } from './fireflies'
 import { fogTint, groundMist } from './fog'
 import { cirrus, lensClouds } from './highclouds'
 import { shadeLand } from './landlight'
+import { galaxy, milkyWay } from './milkyway'
 import { meteors, stars } from './night'
 import { pines, shadePines } from './pines'
 import { farRanges } from './ranges'
@@ -33,7 +34,7 @@ const sky = picture(p => {
   const glow = NIGHT * AURORA_POWER * AURORA_SEASON
   const lights = vec4(aurora.sample(p.uv))
   let col = vec3(base + stars(X, Y) * vec3(0.85, 0.9, 1) * NIGHT + lights.rgb * 1.15 * glow)
-  col = vec3(col + meteors(X, Y, W) * NIGHT)
+  col = vec3(col + meteors(X, Y, W) * NIGHT + milkyWay(rd))
   col = vec3(clouds(rd, cirrus(rd, vec3(moon(rd, col) + sunDisc(rd) + ring))))
   col = vec3(rainbow(vec3(stormDeck(rd, col, haze)), rd))
   const tint = fogTint(haze)
@@ -55,4 +56,4 @@ const sky = picture(p => {
   return vec4(col, 1)
 })
 
-export default shader({ fps: 30, passes: [relief, surface, pines, aurora, sky] })
+export default shader({ fps: 30, passes: [relief, surface, pines, aurora, galaxy, sky] })

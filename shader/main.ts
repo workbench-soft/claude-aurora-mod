@@ -2,7 +2,7 @@
 // Engines: flight (the camera's path), terrain (the land), strata and land (where each pixel meets it),
 // atlas (the ground from above), landlight, ranges (the far ridgelines), pines, treeshape, pinelight, forest, fog,
 // lake, falls, water (both, drawn small), boats,
-// fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, daylight (the clock),
+// fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
 // weather (each day's draw) and seasons.
 import { dot, max, mix, normalize, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { halo, moon, OVERHEAD, skyColor, sunDisc, zenith } from './atmosphere'
@@ -15,6 +15,7 @@ import { heading, lens, PAN, pose, summits } from './flight'
 import { banks, fogTint, groundMist } from './fog'
 import { land, lay } from './land'
 import { shadeLand } from './landlight'
+import { galaxy, milkyWay } from './milkyway'
 import { meteors, stars } from './night'
 import { shadePines } from './pinelight'
 import { cards, grove, pines } from './pines'
@@ -43,7 +44,7 @@ const sky = picture(p => {
   // The far ranges hide the sky below this line. The stars and the ranges slide with the camera's heading.
   if (Y > 0.35) {
     col = vec3(base + stars(X + PAN, Y) * vec3(0.85, 0.9, 1) * NIGHT + lights.rgb * 1.15 * glow)
-    col = vec3(col + meteors(X, Y, W) * NIGHT)
+    col = vec3(col + meteors(X, Y, W) * NIGHT + milkyWay(rd))
     col = vec3(veiled(vec3(moon(rd, col) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
     col = vec3(rainbow(col, rd))
   }
@@ -62,4 +63,4 @@ const sky = picture(p => {
   return vec4(col, 1)
 })
 
-export default shader({ fps: 30, passes: [pose, heading, summits, zenith, atlas, strata, runs, skyline, land, lay, banks, waters, grove, pines, fleet, cards, aurora, crests, backVeil, capVeil, sky] })
+export default shader({ fps: 30, passes: [pose, heading, summits, zenith, atlas, strata, runs, skyline, land, lay, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })

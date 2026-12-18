@@ -3,7 +3,7 @@
 A mod for Claude Code and the Code tab of the Claude desktop app. It draws a
 living mountain scene behind the chat and adds a session dashboard.
 
-- **Backdrop** an aurora over snowy mountains, drawn on the GPU. A day lasts
+- **Backdrop** an aurora and the Milky Way over snowy mountains, drawn on the GPU. A day lasts
   5 minutes and a season lasts 5 days. Each day has its own weather: clouds,
   fog, storms with lightning, rainbows, snow and blizzards.
 - **Two views** a drone flight over a lake with boats, waterfalls and three
