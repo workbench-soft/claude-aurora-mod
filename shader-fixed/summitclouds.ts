@@ -3,7 +3,8 @@
 import { abs, dot, exp, max, mix, normalize, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { ELEV, SUN, T } from './daylight'
 import { LIGHT } from './highclouds'
-import { fbm2, noise1, noise2 } from './noise'
+import { noise1, noise2 } from './noise'
+import { cloud2 } from './noisetex'
 import { SUMMIT_LEFT, SUMMIT_RIGHT } from './terrain'
 import { CAPS } from './weather'
 
@@ -24,7 +25,7 @@ const billows = (start: vec2) => {
 
 /** How much a summit holds the cloud: a ragged patch over its tip, drawn out a little downwind. */
 const held = (x: number, Y: number, summit: vec2) => {
-  const ragged = (fbm2(vec2(x * 4 - T * 0.008, Y * 4)) - 0.5) * 0.7
+  const ragged = (cloud2(vec2(x * 4 - T * 0.008, Y * 4)) - 0.5) * 0.7
   const d = vec2((x - summit.x - 0.04) / 0.3 + ragged, (Y - summit.y + 0.03) / 0.11 + ragged)
 
   return smoothstep(1, 0, dot(d, d))
@@ -33,7 +34,7 @@ const held = (x: number, Y: number, summit: vec2) => {
 /** The cloud's thickness at a point: above zero inside it. The base is flat, the top heaped. */
 const thickness = (x: number, Y: number, hold: number) => {
   const wx = x - T * 0.003
-  const big = fbm2(vec2(wx * 1.5, Y * 3.5 + T * 0.001))
+  const big = cloud2(vec2(wx * 1.5, Y * 3.5 + T * 0.001))
   const fine = billows(vec2(wx * 5 + big * 1.5, Y * 8 + T * 0.002))
   const h = Y - 0.475 - 0.035 * noise1(wx * 2.5 + 3)
 

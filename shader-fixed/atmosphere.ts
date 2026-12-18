@@ -2,7 +2,7 @@
 // day, the sun and its halo, the moon with its phase, and clouds the light colors.
 import { cos, dot, exp, max, mix, normalize, pow, sin, smoothstep, sqrt, vec2, vec3 } from 'claude-code/shader'
 import { DAYLIGHT, ELEV, MOON_SKY, NIGHT, SUN, SUN_COLOR, T, TWILIGHT } from './daylight'
-import { fbm2 } from './noise'
+import { cloud2 } from './noisetex'
 import { CLOUDS, ECLIPSE, FIRE, MOON_FULL, MOON_SIDE, WIND } from './weather'
 
 /** The sky's own color along a ray, with no sun disc or clouds: also the haze over far land. */
@@ -57,7 +57,7 @@ export const moon = (rd: vec3, under: vec3, sky: vec3, ahead: vec3) => {
   const n = vec3(p.x, p.y, sqrt(max(1 - d, 0)))
   const turn = 3.14159 * (1 - MOON_FULL)
   const lit = smoothstep(-0.12, 0.3, dot(n, vec3(sin(turn) * MOON_SIDE, 0, cos(turn))))
-  const rock = mix(0.6, 1, smoothstep(0.34, 0.68, fbm2(vec2(p * 1.6 + vec2(3, 7))))) * (0.78 + 0.22 * n.z)
+  const rock = mix(0.6, 1, smoothstep(0.34, 0.68, cloud2(vec2(p * 1.6 + vec2(3, 7))))) * (0.78 + 0.22 * n.z)
   const face = vec3(mix(sky + vec3(0.03, 0.035, 0.05) * rock * (1 - MOON_FULL), vec3(0.96, 0.95, 0.91) * rock, lit))
   const red = vec3(vec3(0.62, 0.2, 0.09) * rock * (0.5 + 0.22 * p.x))
 
@@ -71,7 +71,7 @@ export const clouds = (rd: vec3, under: vec3) => {
   }
   const drift = vec2(vec2(cos(WIND), sin(WIND)) * T * 0.002)
   const at = vec2(rd.xz / (rd.y + 0.08) * 0.7 + vec2(3, 1) + drift)
-  const d = fbm2(vec2(at * 1.4)) * 0.65 + fbm2(vec2(at * 4.3)) * 0.35
+  const d = cloud2(vec2(at * 1.4)) * 0.65 + cloud2(vec2(at * 4.3)) * 0.35
   const cover = smoothstep(1.05 - CLOUDS, 1.27 - CLOUDS, d) * smoothstep(0.004, 0.12, rd.y) * mix(1, 0.45, NIGHT)
   const mu = max(dot(rd, SUN), 0)
   let lit = vec3(vec3(1, 1, 1) * DAYLIGHT * 1.05 + mix(vec3(0.75, 0.35, 0.4), vec3(1, 0.55, 0.3), mu * mu) * TWILIGHT * 1.2 * FIRE)

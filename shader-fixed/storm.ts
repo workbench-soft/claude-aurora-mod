@@ -3,7 +3,8 @@
 import { abs, dot, exp, floor, fract, max, mix, normalize, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { DAYLIGHT, SUN, T } from './daylight'
 import { LIGHT } from './highclouds'
-import { fbm2, hash1, hash2, noise1, noise2, step01 } from './noise'
+import { hash1, hash2, noise1, noise2, step01 } from './noise'
+import { cloud2 } from './noisetex'
 import { COLD } from './seasons'
 import { STORM } from './weather'
 
@@ -13,8 +14,8 @@ export const stormDeck = (rd: vec3, under: vec3, haze: vec3) => {
     return under
   }
   const at = vec2((rd.xz / (rd.y + 0.12)) * 1.3 + vec2(T * 0.006, 0))
-  const deck = smoothstep(0.3, 0.55, fbm2(vec2(at * 0.5 + vec2(7, 7))) + 0.4 * STORM) * smoothstep(0.02, 0.2, rd.y)
-  const warped = vec2(at + vec2(fbm2(vec2(at * 1.3)) - 0.5, fbm2(vec2(at * 1.3 + vec2(5, 5))) - 0.5) * 0.5)
+  const deck = smoothstep(0.3, 0.55, cloud2(vec2(at * 0.5 + vec2(7, 7))) + 0.4 * STORM) * smoothstep(0.02, 0.2, rd.y)
+  const warped = vec2(at + vec2(cloud2(vec2(at * 1.3)) - 0.5, cloud2(vec2(at * 1.3 + vec2(5, 5))) - 0.5) * 0.5)
   const sunward = vec2(normalize(vec2(SUN.x + 0.001, SUN.z + 0.001)))
   let pouch = 0
   let side = 0
@@ -33,7 +34,7 @@ export const stormDeck = (rd: vec3, under: vec3, haze: vec3) => {
   const dark = vec3(haze * 0.3 + LIGHT * 0.07 + vec3(0.02, 0.022, 0.03) * DAYLIGHT)
   const glow = vec3(LIGHT * 0.42 * pouch * (0.55 + 0.45 * side) * smoothstep(0.3, 0.6, deck))
 
-  return vec3(mix(under, dark * (1 + 0.5 * fbm2(vec2(at * 2))) + glow, deck * STORM * 0.96))
+  return vec3(mix(under, dark * (1 + 0.5 * cloud2(vec2(at * 2))) + glow, deck * STORM * 0.96))
 }
 
 /** Fine slanted rain, and a bolt that strikes on about half of each 3.5 seconds and flickers out. */

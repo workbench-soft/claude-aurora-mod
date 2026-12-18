@@ -1,56 +1,39 @@
-// Marches the terrain once, at start and on resize, and keeps what lighting needs
-// in two buffers, so the sun can move every frame without marching again.
+// Finds the land under every pixel once, at start and on resize, at full size, and keeps what lighting needs
+// in two buffers, so the sun can move every frame without looking again.
 //   relief: x distance, y how much of the pixel the land covers, z canopy, w grain
-//   surface: x and y the normal's x and z, z height, w forest cover
-import { buffer, clamp, max, normalize, size, vec3, vec4 } from 'claude-code/shader'
+//   surface, in 8 bits: x and y the normal's x and z from 0 to 1, w forest cover
+import { buffer, clamp, exp, min, normalize, size, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { forestCover, canopy } from './forest'
+import { ACROSS, DEPTHS, NEAREST, skyline } from './heightmap'
 import { fbm2 } from './noise'
 import { EYE, FAR, ground, view } from './terrain'
 
-export const relief: Buffer = buffer({ once: true, scale: 0.72, filter: 'linear', float: 16 }, p => {
+export const relief: Buffer = buffer({ once: true, filter: 'linear', float: 16 }, p => {
   const rd = view(p.point)
-  // A pixel's width at distance 1, doubled, for soft edges where a ray only grazes a ridge.
-  const width = 2 / (1.5 * size.y)
-  let t = 0.6
-  let last = t
-  let hit = 0
-  let nearest = 1000
-  let atNearest = 0
-  let lastGap = 1000
-  for (let j = 0; j < 2; j += 1) {
-    for (let i = 0; i < 48; i += 1) {
-      if (hit < 0.5 && t < FAR) {
-        const pos = vec3(EYE + rd * t)
-        const gap = pos.y - ground(pos.xz, 0)
-        lastGap = gap
-        const miss = gap / (width * t)
-        if (miss < nearest) {
-          nearest = miss
-          atNearest = t
-        }
-        if (gap < 0.0008 * t) {
-          hit = 1
-        } else {
-          last = t
-          // Short steps near the surface, so a thin crest is not stepped over.
-          t += max(0.003 * t, 0.3 * gap)
-        }
-      }
-    }
-  }
-  // A ray that ran out of steps still hugging a slope has hit it. One that grazed a crest
-  // and flew on keeps its soft edge instead.
-  if (hit < 0.5 && t < FAR && (nearest > 1 || lastGap < 6 * width * t)) {
-    hit = 1
-  }
-  const cover = hit > 0.5 ? 1 : clamp(1 - nearest, 0, 1)
+  const rise = rd.y / rd.z
+  const u = 0.5 + (0.5 * rd.x) / (rd.z * ACROSS)
+  // The ridgeline over this column: a ray above it sees sky, one within a pixel of it a soft edge.
+  const top = vec4(skyline.sample(vec2(u, 1))).x
+  const cover = clamp((top - rise) * 1.5 * size.y * 1.4 + 0.5, 0, 1)
   if (cover <= 0) {
     return vec4(FAR, 0, 0, 0)
   }
-  // Bisect between the last step above ground and the first below it.
-  let lo = last
-  let hi = t
+  // The nearest depth at which the land stands as high as the ray: halve the column ten times.
+  const aim = min(rise, top - 0.0002)
+  let near = 0
+  let far = 1
+  for (let i = 0; i < 10; i += 1) {
+    const m = 0.5 * (near + far)
+    if (vec4(skyline.sample(vec2(u, m))).x >= aim) {
+      far = m
+    } else {
+      near = m
+    }
+  }
+  // Then the true ground settles the last step between the two depths.
+  let lo = (NEAREST * exp(near * DEPTHS)) / rd.z
+  let hi = (NEAREST * exp(far * DEPTHS)) / rd.z
   for (let i = 0; i < 6; i += 1) {
     const m = 0.5 * (lo + hi)
     const pm = vec3(EYE + rd * m)
@@ -60,13 +43,13 @@ export const relief: Buffer = buffer({ once: true, scale: 0.72, filter: 'linear'
       lo = m
     }
   }
-  const at = hit > 0.5 ? 0.5 * (lo + hi) : atNearest
+  const at = 0.5 * (lo + hi)
   const pos = vec3(EYE + rd * at)
 
   return vec4(at, cover, canopy(pos.xz), fbm2(vec3(pos * 5).xz))
 })
 
-export const surface: Buffer = buffer({ once: true, scale: 0.72, filter: 'linear', float: 16 }, p => {
+export const surface: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   const r = vec4(relief.sample(p.uv))
   if (r.y <= 0) {
     return vec4(0)
@@ -77,5 +60,5 @@ export const surface: Buffer = buffer({ once: true, scale: 0.72, filter: 'linear
   const dz = ground(vec3(pos - vec3(0, 0, e)).xz, 1) - ground(vec3(pos + vec3(0, 0, e)).xz, 1)
   const n = vec3(normalize(vec3(dx, 2 * e, dz)))
 
-  return vec4(n.x, n.z, pos.y, forestCover(pos.xz, pos.y, n.y))
+  return vec4(0.5 + 0.5 * n.x, 0.5 + 0.5 * n.z, 0, forestCover(pos.xz, pos.y, n.y))
 })

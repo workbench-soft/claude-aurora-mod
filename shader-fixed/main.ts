@@ -1,17 +1,21 @@
-// The picture: sky, lights, clouds, the far ranges, the lit land and its pines, put together each frame.
+// The picture, put together each frame in three steps. The sky with its lights, clouds and far ranges
+// is soft, so it is drawn at half size, and so are the veils in front: summit clouds, mist, rain and snow.
+// That leaves the frame's time for the land, its pines and the stars, drawn as sharp as the screen.
 // Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines,
-// drift (the camera's sway), forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
-import { dot, mix, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+// forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
+import { buffer, dot, length, mix, picture, shader, size, smoothstep, vec3, vec4 } from 'claude-code/shader'
+import type { Buffer } from 'claude-code/shader'
 import { clouds, halo, moon, skyColor, sunDisc } from './atmosphere'
 import { aurora } from './aurora'
 import { NIGHT } from './daylight'
-import { drifted, shiftAt } from './drift'
 import { fireflies } from './fireflies'
 import { fogTint, groundMist } from './fog'
+import { heights, reachNear, reachMid, skyline } from './heightmap'
 import { cirrus, lensClouds } from './highclouds'
 import { shadeLand } from './landlight'
 import { galaxy, milkyWay } from './milkyway'
 import { meteors, stars } from './night'
+import { fbmTile } from './noisetex'
 import { pines, shadePines } from './pines'
 import { farRanges } from './ranges'
 import { rainbow } from './rainbow'
@@ -23,37 +27,61 @@ import { summitClouds } from './summitclouds'
 import { view } from './terrain'
 import { AURORA_POWER } from './weather'
 
-const sky = picture(p => {
-  const W = size.x / size.y
+/** The sky and all that stands in it: rgb, and in a how clearly the stars show through. */
+const heavens: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
   const X = p.point.x / size.y
   const Y = p.point.y / size.y
   const rd = view(p.point)
   const base = skyColor(rd)
   const ring = halo(rd)
   const haze = vec3(base + ring * 0.5)
-  const glow = NIGHT * AURORA_POWER * AURORA_SEASON
-  const lights = vec4(aurora.sample(p.uv))
-  let col = vec3(base + stars(X, Y) * vec3(0.85, 0.9, 1) * NIGHT + lights.rgb * 1.15 * glow)
-  col = vec3(col + meteors(X, Y, W) * NIGHT + milkyWay(rd))
-  col = vec3(clouds(rd, cirrus(rd, vec3(moon(rd, col, vec3(base + lights.rgb * 1.15 * glow), vec3(0, 0, 1)) + sunDisc(rd) + ring))))
+  const lights = vec3(vec4(aurora.sample(p.uv)).rgb * 1.15 * NIGHT * AURORA_POWER * AURORA_SEASON)
+  const open = vec3(base + lights + milkyWay(rd))
+  let col = vec3(clouds(rd, cirrus(rd, vec3(moon(rd, open, vec3(base + lights), vec3(0, 0, 1)) + sunDisc(rd) + ring))))
   col = vec3(rainbow(vec3(stormDeck(rd, col, haze)), rd))
-  const tint = fogTint(haze)
-  col = vec3(farRanges(col, haze, tint, X, Y))
+  col = vec3(farRanges(col, haze, fogTint(haze), X, Y))
 
-  const above = skyColor(vec3(0, 1, 0))
-  const src = vec2(drifted(p.uv, rd.z))
-  const ray = view(vec2(src.x * size.x, src.y * size.y))
-  const land = vec4(shadeLand(src, ray, haze, above))
-  const shine = dot(land.rgb, vec3(0.3, 0.5, 0.2))
-  const lit = vec3(land.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  const cap = vec2(vec2(X - W * 0.5, Y) + shiftAt(22))
-  col = vec3(summitClouds(vec3(mix(col, lit, land.a)), haze, cap.x, cap.y))
-  col = vec3(lensClouds(col, haze, cap.x, cap.y))
-  col = vec3(shadePines(col, src, ray, haze, tint, above, X, Y))
-  col = vec3(rainAndLightning(vec3(groundMist(col, tint, X, Y)), haze, X, Y, W))
-  col = vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
-
-  return vec4(col, 1)
+  return vec4(col, 1 - smoothstep(0.02, 0.12, length(vec3(col - open))))
 })
 
-export default shader({ fps: 30, passes: [relief, surface, pines, aurora, galaxy, sky] })
+/** What hangs in front of the land, laid over `under`: summit and lens clouds, mist, rain, snow, fireflies. */
+const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number) => {
+  let col = vec3(lensClouds(vec3(summitClouds(under, haze, X - W * 0.5, Y)), haze, X - W * 0.5, Y))
+  col = vec3(rainAndLightning(vec3(groundMist(col, fogTint(haze), X, Y)), haze, X, Y, W))
+
+  return vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
+}
+
+/** The veils over black in rgb, and in a how much of what lies behind them shows. */
+const veils: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
+  const W = size.x / size.y
+  const X = p.point.x / size.y
+  const Y = p.point.y / size.y
+  const rd = view(p.point)
+  const haze = vec3(skyColor(rd) + halo(rd) * 0.5)
+  const dark = veiled(vec3(0), haze, X, Y, W)
+  const light = veiled(vec3(1), haze, X, Y, W)
+
+  return vec4(dark, dot(vec3(light - dark), vec3(0.3333)))
+})
+
+const sky = picture(p => {
+  const W = size.x / size.y
+  const X = p.point.x / size.y
+  const Y = p.point.y / size.y
+  const rd = view(p.point)
+  const far = vec4(heavens.sample(p.uv))
+  const haze = vec3(skyColor(rd) + halo(rd) * 0.5)
+  let col = vec3(far.rgb + (stars(X, Y) * vec3(0.85, 0.9, 1) + meteors(X, Y, W)) * NIGHT * far.a)
+  // The camera stands still, so the land and the pines hold their place from frame to frame.
+  const above = skyColor(vec3(0, 1, 0))
+  const land = vec4(shadeLand(p.uv, rd, haze, above))
+  const glow = vec3(vec4(aurora.sample(p.uv)).rgb * NIGHT * AURORA_POWER * AURORA_SEASON)
+  const lit = vec3(land.rgb + glow * smoothstep(0.35, 0.8, dot(land.rgb, vec3(0.3, 0.5, 0.2))) * 0.35)
+  col = vec3(shadePines(vec3(mix(col, lit, land.a)), p.uv, rd, haze, fogTint(haze), above, X, Y))
+  const veil = vec4(veils.sample(p.uv))
+
+  return vec4(col * veil.a + veil.rgb, 1)
+})
+
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, pines, aurora, galaxy, heavens, veils, sky] })

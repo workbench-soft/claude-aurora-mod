@@ -68,5 +68,6 @@ export const milkyWay = (rd: vec3) => {
   const points = vec3((bandStars(g, 200, m.a) + bandStars(g, 340, m.a) * 0.6) * clamp(2.5 - 4 * abs(g.y), 0, 1))
   const dim = NIGHT * NIGHT * (1 - 0.7 * MOON_FULL * (1 - 0.8 * ECLIPSE)) * (1 - 0.6 * smoothstep(0.5, 0.85, CLOUDS)) * (1 - 0.8 * STORM)
 
-  return vec3((m.rgb + points * (0.3 + m.a)) * dim)
+  // Held well back: a faint band behind the stars, as the eye sees it.
+  return vec3((m.rgb + points * (0.3 + m.a)) * dim * 0.25)
 }

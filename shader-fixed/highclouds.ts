@@ -2,7 +2,8 @@
 // smooth caps stacked on a summit like the roofs of a pagoda, on some days.
 import { clamp, mix, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { DAYLIGHT, NIGHT, T, TWILIGHT } from './daylight'
-import { fbm2, noise1 } from './noise'
+import { noise1 } from './noise'
+import { cloud2 } from './noisetex'
 import { SUMMIT_LEFT, SUMMIT_RIGHT } from './terrain'
 import { CIRRUS, FIRE, LENS } from './weather'
 
@@ -16,7 +17,7 @@ export const cirrus = (rd: vec3, under: vec3) => {
   }
   const at = vec2(rd.xz / (rd.y + 0.15))
   const along = vec2(at.x * 0.8 + at.y * 0.6, at.y * 0.8 - at.x * 0.6)
-  const streak = fbm2(vec2(along.x * 0.35 + T * 0.002, along.y * 2.6)) * 0.7 + fbm2(vec2(along.x * 1.2, along.y * 7)) * 0.3
+  const streak = cloud2(vec2(along.x * 0.35 + T * 0.002, along.y * 2.6)) * 0.7 + cloud2(vec2(along.x * 1.2, along.y * 7)) * 0.3
   const cover = smoothstep(0.78 - 0.3 * CIRRUS, 1.02 - 0.3 * CIRRUS, streak) * smoothstep(0.02, 0.25, rd.y)
 
   return vec3(mix(under, LIGHT, cover * 0.5))
@@ -26,7 +27,7 @@ export const cirrus = (rd: vec3, under: vec3) => {
 const stack = (under: vec3, haze: vec3, x: number, Y: number, summit: vec2, seed: number) => {
   let col = vec3(under)
   for (let i = 0; i < 4; i += 1) {
-    const wisp = fbm2(vec2(x * 7 + seed + i * 3 - T * 0.005, Y * 30))
+    const wisp = cloud2(vec2(x * 7 + seed + i * 3 - T * 0.005, Y * 30))
     const wide = 0.15 - 0.027 * i + 0.02 * sin(T * 0.01 + i * 2 + seed)
     const dx = (x - summit.x - 0.012 * i - 0.01 * sin(T * 0.025 + seed + i)) / wide
     const dy = (Y - summit.y + 0.012 - 0.024 * i) / (0.0085 + 0.003 * noise1(x * 6 + i * 5 + seed + T * 0.005))
