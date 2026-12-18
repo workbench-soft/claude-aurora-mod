@@ -1,6 +1,6 @@
 // Each day draws its own weather, so no two days and nights look alike. Every
 // value is random per day and blends into the next day's before dawn.
-import { abs, fract, max, min, mix, smoothstep } from 'claude-code/shader'
+import { abs, fract, max, sin, min, mix, smoothstep } from 'claude-code/shader'
 import { DAY_NO, PHASE } from './daylight'
 import { hash1, step01 } from './noise'
 
@@ -12,8 +12,11 @@ const daily = (seed: number) => {
   return mix(yesterday, hash1(DAY_NO * 13.7 + seed), blend)
 }
 
+/** The sky opens: all day on some days, and for a spell or two on the others. Storms keep it shut. */
+const spell = smoothstep(0.3, 0.7, sin(PHASE * 12.566 + daily(33.3) * 6.2832))
+const OPEN = max(smoothstep(0.6, 0.78, daily(31.1)), spell) * (1 - smoothstep(0.72, 0.9, daily(23.1)))
 /** How much of the sky the clouds cover: clear, broken or heavy. */
-export const CLOUDS = 0.35 + 0.5 * daily(1.3)
+export const CLOUDS = (0.35 + 0.5 * daily(1.3)) * (1 - OPEN)
 /** How fiery the sunrise and sunset burn. */
 export const FIRE = 0.5 + 0.8 * daily(2.9)
 /** Fog in the valleys: none on most days, thick on some. */
@@ -34,10 +37,10 @@ export const WIND = daily(11.9) * 6.2832
 /** Fireflies come out on some evenings. */
 export const FIREFLIES = smoothstep(0.45, 0.8, daily(15.3))
 /** High cirrus streaks, and the cumulus that drifts over the summits on some days. */
-export const CIRRUS = smoothstep(0.3, 0.9, daily(21.7))
-export const CAPS = smoothstep(0.5, 0.8, daily(19.3))
+export const CIRRUS = smoothstep(0.3, 0.9, daily(21.7)) * (1 - OPEN)
+export const CAPS = smoothstep(0.5, 0.8, daily(19.3)) * (1 - OPEN)
 /** Stacked lens clouds on the summits, like a pagoda's roofs, on some days. */
-export const LENS = smoothstep(0.6, 0.85, daily(25.7))
+export const LENS = smoothstep(0.6, 0.85, daily(25.7)) * (1 - OPEN)
 /** A storm on about one day in five: a deck of mammatus, rain and lightning. */
 export const STORM = smoothstep(0.72, 0.9, daily(23.1))
 /** Snow falls on some winter days. */
