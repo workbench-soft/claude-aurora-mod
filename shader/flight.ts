@@ -1,0 +1,68 @@
+// The flight: the camera flies a figure of eight like a drone. North through the saddle between the two
+// summits, right round the right summit, through the saddle again, left round the left one, then back
+// out to the home view. It keeps facing the range, so the heading stays within a quarter turn of north.
+// The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
+import { buffer, cos, dot, floor, fract, sin, size, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
+import type { Buffer } from 'claude-code/shader'
+
+/** Seconds a lap takes. */
+const LAP = 210
+const STOPS = 19
+/** Each waypoint: x, height, z, and the heading in radians, 0 facing north along z. */
+const WAY = table([
+  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-0.8, 2.3, 9, 0], [-1, 2.95, 13.4, 0.05], [-1.3, 2.4, 16.6, 0.45],
+  [0.8, 3, 17.7, 0.5], [3, 3.6, 17.8, -0.2], [6.1, 2.5, 15.2, -0.9], [7.9, 1.9, 11, -1.35], [6.2, 1.6, 7, -0.9],
+  [2.6, 1.6, 5, -0.35], [-0.6, 1.9, 7.5, -0.05], [-1, 2.95, 13, 0], [-1.9, 2.8, 15.9, -0.6], [-4.9, 3.5, 15, -1.2],
+  [-7.6, 2.3, 12.6, -0.3], [-8.4, 1.9, 8.6, 0.75], [-6, 1.7, 4.6, 0.55], [-2.5, 1.7, 1.2, 0.25],
+])
+const way = (k: number) => vec4(WAY.at(k % STOPS))
+
+/** Where a world point shows for a camera: x from the middle plus the pan, y from the bottom, in screen heights. Off screen when behind. */
+const seen = (world: vec3, cam: vec4) => {
+  const to = vec3(world - cam.xyz)
+  const depth = to.x * sin(cam.w) + to.z * cos(cam.w)
+
+  return depth < 1 ? vec2(99, 99) : vec2(((to.x * cos(cam.w) - to.z * sin(cam.w)) / depth + cam.w) * 1.5, (to.y / depth) * 1.5 + 0.305)
+}
+
+// A smooth curve through the waypoints. With reduced motion the camera stays home.
+const flown = () => {
+  const at = fract(time / LAP) * (1 - still) * STOPS
+  const leg = floor(at)
+  const s = at - leg
+  const a = way(leg + STOPS - 1)
+  const b = way(leg)
+  const c = way(leg + 1)
+  const d = way(leg + 2)
+
+  return vec4(0.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - 3 * c + d - a) * s * s * s))
+}
+const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
+/** The camera for this frame, each worked out once: where it is and its heading, the heading's cosine and sine, the two summits on screen. */
+export const pose: Buffer = buffer(ONE, () => flown())
+export const heading: Buffer = buffer(ONE, () => vec4(cos(pose.at(vec2(0, 0)).w), sin(pose.at(vec2(0, 0)).w), 0, 0))
+export const summits: Buffer = buffer(ONE, () => {
+  const cam = vec4(pose.at(vec2(0, 0)))
+
+  return vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
+})
+const CAMERA = vec4(pose.at(vec2(0, 0)))
+const TURN = vec4(heading.at(vec2(0, 0)))
+const SUMMITS = vec4(summits.at(vec2(0, 0)))
+
+/** Where the camera is, and its heading. */
+export const EYE = vec3(CAMERA.xyz)
+export const YAW = CAMERA.w
+/** The camera's right and forward, both level: it turns but does not roll or tip. */
+export const RIGHT = vec3(TURN.x, 0, -TURN.y)
+export const AHEAD = vec3(TURN.y, 0, TURN.x)
+/** How far the sky's flat layers slide across the screen for this heading, in screen heights. */
+export const PAN = 1.5 * YAW
+
+/** The ray through a screen point, 1.5 long forward: `EYE + lens * depth / 1.5` is the point `depth` ahead. The horizon sits low, leaving the sky for the aurora. */
+export const lens = (point: vec2) =>
+  vec3(RIGHT * ((point.x - size.x * 0.5) / size.y) + vec3(0, point.y / size.y - 0.29, 0) + AHEAD * 1.5)
+
+/** The two highest summits on the screen, for the clouds that sit on them. */
+export const SUMMIT_LEFT = vec2(SUMMITS.xy)
+export const SUMMIT_RIGHT = vec2(SUMMITS.zw)

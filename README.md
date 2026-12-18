@@ -1,0 +1,59 @@
+# Aurora
+
+A mod for Claude Code and the Code tab of the Claude desktop app. It draws a
+living mountain scene behind the chat and adds a session dashboard.
+
+- **Backdrop** an aurora over snowy mountains, drawn on the GPU. A day lasts
+  5 minutes and a season lasts 5 days. Each day has its own weather: clouds,
+  fog, storms with lightning, rainbows, snow and blizzards.
+- **Two views** a drone flight over a lake with boats, waterfalls and three
+  kinds of trees, and a sharper fixed view.
+- **Theme** dusk colours and soft message cards.
+- **Band and pane** the last turn's numbers above the prompt, and a live
+  session dashboard.
+
+## Commands
+
+| Command   | What it does                                          |
+| --------- | ----------------------------------------------------- |
+| `/flight` | Switch between the drone flight and the fixed view    |
+| `/aurora` | Open the session dashboard pane                       |
+| `/band`   | Show or hide the last turn band                       |
+
+## Install
+
+The repo is its own marketplace, named `aurora-local`. Run both lines once,
+from any folder:
+
+```sh
+claude plugin marketplace add ~/Development/claude-aurora-mod
+claude plugin install aurora@aurora-local --scope user
+```
+
+- **Claude Code** each new `claude` session loads the mod. The backdrop needs
+  a surface that draws it, so a plain terminal gets the theme, the band and
+  the commands.
+- **Claude desktop** each new session in the Code tab loads the mod, since
+  the app reads the same user plugins. A session that is already open picks
+  it up after `/reload-plugins` or a restart of the app.
+- **Another machine** copy or clone this folder there, then run the same two
+  lines with its path.
+
+## Change it
+
+The install reads this folder itself, so an edit needs no reinstall.
+
+1. Edit an engine in `shader/` (drone flight) or `shader-fixed/` (fixed
+   view). One engine per file, 100 lines at most.
+2. Build the two shader files: `node scripts/build-shader.mts` (Node 24).
+3. Check: `claude plugin validate .` and `claude plugin test .`.
+4. Type `/reload-plugins` in an open session.
+
+`hooks/sky.ts` and `hooks/fixed.ts` are generated. Edit the engines instead.
+
+## Remove
+
+```sh
+claude plugin uninstall aurora@aurora-local
+claude plugin marketplace remove aurora-local
+```

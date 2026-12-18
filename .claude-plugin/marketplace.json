@@ -1,0 +1,5 @@
+{
+  "name": "aurora-local",
+  "owner": { "name": "local" },
+  "plugins": [{ "name": "aurora", "source": "./" }]
+}
