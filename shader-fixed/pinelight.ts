@@ -22,13 +22,13 @@ export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: ve
   const dusted = smoothstep(1.4, 0.8, SNOWLINE) * 0.07 * smoothstep(0.4, 0.85, noise2(vec2(at.x * 5, y * 3.5))) * smoothstep(0.35, 0.9, tree.z)
   needle = vec3(mix(needle, vec3(0.92, 0.95, 1), dusted))
   // A tree stands in the light of its own foot, not of the slope seen behind it.
-  const foot = vec2(uv.x, uv.y - kept.w / 6)
+  const foot = vec2(uv.x, uv.y - kept.w / 4.5)
   const lit = sunOn(foot) * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * 1.2 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // Mist between the trees: even the near ones sit in the air, the far ones melt into it.
-  col = vec3(mix(col, vec3(haze * 0.8), 0.03 + 0.55 * (1 - exp(-0.025 * z))))
+  col = vec3(mix(col, vec3(haze * 0.8), 0.02 + 0.42 * (1 - exp(-0.025 * z))))
   col = vec3(mix(col, tint, fogAt(y, z, at)))
 
   return vec3(mix(under, col, tree.x))

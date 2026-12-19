@@ -57,5 +57,5 @@ export const sunlit: Buffer = buffer({ once: true, scale: 0.6, filter: 'linear' 
 export const sunOn = (uv: vec2) => {
   const s = vec4(sunlit.sample(uv))
 
-  return mix(0.04, 1, smoothstep(s.x - 0.012, s.x + 0.012, ARC) * smoothstep(s.y + 0.012, s.y - 0.012, ARC))
+  return mix(0.04, 1, smoothstep(s.x - 0.03, s.x + 0.03, ARC) * smoothstep(s.y + 0.03, s.y - 0.03, ARC))
 }

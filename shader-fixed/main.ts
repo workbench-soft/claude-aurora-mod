@@ -78,7 +78,7 @@ const landscape: Buffer = buffer({ filter: 'linear' }, p => {
   const glow = vec3(vec4(aurora.sample(p.uv)).rgb * NIGHT * AURORA_POWER * AURORA_SEASON)
   const lit = vec3(land.rgb + glow * smoothstep(0.35, 0.8, dot(land.rgb, vec3(0.3, 0.5, 0.2))) * 0.35)
   const wood = vec4(pines.sample(p.uv))
-  const front = shadePines(vec3(lit * land.a * (1 - 0.45 * wood.z * step01(0.02 - wood.x) * (1 - 0.5 * NIGHT))), p.uv, rd, haze, fogTint(haze), above, 0, 0)
+  const front = shadePines(vec3(lit * land.a * (1 - 0.35 * wood.z * step01(0.02 - wood.x) * (1 - 0.5 * NIGHT))), p.uv, rd, haze, fogTint(haze), above, 0, 0)
 
   return vec4(front, 1 - (1 - land.a) * (1 - wood.x))
 })
