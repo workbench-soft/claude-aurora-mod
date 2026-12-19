@@ -1072,7 +1072,8 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
 // depth, shrinks with distance and climbs the slopes to a ragged treeline.
 // Drawn once into a buffer, slice by slice from far to near, and lit every frame by `pinelight`.
 // Kept at full size in 8 bits, which every GPU smooths, so the crowns stay crisp.
-//   pines: x cover, y distance / 32, z shade of the needles / 2, w the shade a tree lays on the ground at its foot
+//   pines: x cover, y distance / 32, z shade of the needles / 2 (off the trees: the shade at a tree's foot),
+//          w how far below on the screen the tree's foot is, in screen heights * 6
 
 const SLICES = 16
 /** The room each tree has, side to side. */
@@ -1102,12 +1103,11 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       const steep = abs(heightAt(vec2(at + vec2(0.2, 0))) - heightAt(vec2(at - vec2(0.2, 0)))) + abs(heightAt(vec2(at + vec2(0, 0.2))) - base)
       const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * a) * smoothstep(0.34, 0.16, steep)
       const tall = (0.3 + 0.3 * b * b + 0.1 * c) * mix(0.45, 1, grows)
-      // The ground at the tree's foot lies in its shade: that is what stands it on the land.
-      const foot = vec2((ax * reach - at.x) / (0.5 * tall), (reach - z) / tall)
-      shade = max(shade, smoothstep(1, 0.15, length(foot)) * step01(grows - 0.15))
       const y = EYE.y + (rd.y / rd.z) * z
       const up = (y - base + 0.02) / tall
       const dx = ax * z - at.x - (c - 0.5) * 0.05 * tall * clamp(up, 0, 1)
+      // A soft round shade lies on the ground about the trunk's foot: that is what stands the tree on the land.
+      shade = max(shade, smoothstep(1, 0.2, length(vec2(dx / (0.3 * tall), (up - 0.02) / 0.09))) * step01(grows - 0.15))
       // A spruce: boughs in tiers that droop outward, so the outline is a saw of hanging tips.
       const tiers = 7 + 6 * c
       // No two boughs hang alike: each side's tiers slip out of step and sag by their own amount.
@@ -1126,14 +1126,14 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       if (tree > 0) {
         // Each bough is lit on its top and dark where the one above hangs over it.
         const needles = mix(1, 0.86, smoothstep(0.2, 1, tier)) * mix(0.7, 1.05, smoothstep(0.2, 0.95, abs(dx) / (half + 0.0001))) * (0.8 + 0.4 * noise2(vec2(dx * 60 + cell * 7, y * 60))) * mix(0.65, 1.1, clamp(up, 0, 1)) * (0.75 + 0.5 * a)
-        const mine = vec4(1, z / 32, needles * 0.5, 0)
+        const mine = vec4(1, z / 32, needles * 0.5, ((up * tall) / z) * 9)
         out = vec4(mix(out, mine, out.x > 0 ? tree : 1))
         out = vec4(max(out.x, tree), out.yzw)
       }
     }
   }
 
-  return vec4(out.xyz, shade)
+  return vec4(out.xy, out.x > 0.02 ? out.z : shade, out.w)
 })
 
 // ---- shader-fixed/pinelight.ts
@@ -1150,14 +1150,16 @@ const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, sky
   // Larches among the pines turn gold in autumn; snow dusts the branches in winter.
   needle = vec3(mix(needle, vec3(0.2, 0.11, 0.02), AUTUMN_GOLD * step01(noise2(vec2(at * 1.7 + vec2(5, 5))) - 0.55)) * tree.z)
   // The snow lies on the tree itself, in soft patches a branch wide, heavier on the side facing up.
-  const dusted = smoothstep(1.4, 0.8, SNOWLINE) * 0.2 * smoothstep(0.4, 0.85, noise2(vec2(at.x * 5, y * 3.5))) * smoothstep(0.35, 0.9, tree.z)
+  const dusted = smoothstep(1.4, 0.8, SNOWLINE) * 0.07 * smoothstep(0.4, 0.85, noise2(vec2(at.x * 5, y * 3.5))) * smoothstep(0.35, 0.9, tree.z)
   needle = vec3(mix(needle, vec3(0.92, 0.95, 1), dusted))
-  const lit = sunOn(uv) * smoothstep(-0.035, 0.01, ELEV)
-  const sun = vec3(SUN_COLOR * 2.2 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
+  // A tree stands in the light of its own foot, not of the slope seen behind it.
+  const foot = vec2(uv.x, uv.y - kept.w / 6)
+  const lit = sunOn(foot) * smoothstep(-0.035, 0.01, ELEV)
+  const sun = vec3(SUN_COLOR * 1.2 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // Mist between the trees: even the near ones sit in the air, the far ones melt into it.
-  col = vec3(mix(col, vec3(haze * 0.8), 0.04 + 0.7 * (1 - exp(-0.025 * z))))
+  col = vec3(mix(col, vec3(haze * 0.8), 0.03 + 0.55 * (1 - exp(-0.025 * z))))
   col = vec3(mix(col, tint, fogAt(y, z, at)))
 
   return vec3(mix(under, col, tree.x))
@@ -1239,9 +1241,8 @@ const landscape: Buffer = buffer({ filter: 'linear' }, p => {
   const land = vec4(shadeLand(p.uv, rd, haze, above))
   const glow = vec3(vec4(aurora.sample(p.uv)).rgb * NIGHT * AURORA_POWER * AURORA_SEASON)
   const lit = vec3(land.rgb + glow * smoothstep(0.35, 0.8, dot(land.rgb, vec3(0.3, 0.5, 0.2))) * 0.35)
-  // Each tree lays a shade on the ground at its foot, lighter by night.
   const wood = vec4(pines.sample(p.uv))
-  const front = shadePines(vec3(lit * land.a * (1 - 0.5 * wood.w * (1 - 0.5 * NIGHT))), p.uv, rd, haze, fogTint(haze), above, 0, 0)
+  const front = shadePines(vec3(lit * land.a * (1 - 0.45 * wood.z * step01(0.02 - wood.x) * (1 - 0.5 * NIGHT))), p.uv, rd, haze, fogTint(haze), above, 0, 0)
 
   return vec4(front, 1 - (1 - land.a) * (1 - wood.x))
 })

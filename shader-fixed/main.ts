@@ -16,6 +16,7 @@ import { shadeLand } from './landlight'
 import { galaxy, milkyWay } from './milkyway'
 import { meteors, stars } from './night'
 import { PAN, PAN_FAR } from './pan'
+import { step01 } from './noise'
 import { fbmTile } from './noisetex'
 import { shadePines } from './pinelight'
 import { pines } from './pines'
@@ -76,9 +77,8 @@ const landscape: Buffer = buffer({ filter: 'linear' }, p => {
   const land = vec4(shadeLand(p.uv, rd, haze, above))
   const glow = vec3(vec4(aurora.sample(p.uv)).rgb * NIGHT * AURORA_POWER * AURORA_SEASON)
   const lit = vec3(land.rgb + glow * smoothstep(0.35, 0.8, dot(land.rgb, vec3(0.3, 0.5, 0.2))) * 0.35)
-  // Each tree lays a shade on the ground at its foot, lighter by night.
   const wood = vec4(pines.sample(p.uv))
-  const front = shadePines(vec3(lit * land.a * (1 - 0.5 * wood.w * (1 - 0.5 * NIGHT))), p.uv, rd, haze, fogTint(haze), above, 0, 0)
+  const front = shadePines(vec3(lit * land.a * (1 - 0.45 * wood.z * step01(0.02 - wood.x) * (1 - 0.5 * NIGHT))), p.uv, rd, haze, fogTint(haze), above, 0, 0)
 
   return vec4(front, 1 - (1 - land.a) * (1 - wood.x))
 })
