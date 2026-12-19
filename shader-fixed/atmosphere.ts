@@ -1,5 +1,5 @@
 // The sky by time of day: night, the burning bands of dawn and dusk, the blue of
-// day, the sun and its halo, the moon with its phase, and clouds the light colors.
+// day, the sun and its halo, and the moon with its phase. The clouds are `clouds`.
 import { clamp, cos, dot, exp, max, mix, normalize, pow, sin, smoothstep, sqrt, vec2, vec3 } from 'claude-code/shader'
 import { DAYLIGHT, ELEV, MOON_SKY, NIGHT, SUN, SUN_COLOR, T, TWILIGHT } from './daylight'
 import { cloud2 } from './noisetex'
@@ -62,33 +62,4 @@ export const moon = (rd: vec3, under: vec3, sky: vec3, ahead: vec3) => {
   const red = vec3(vec3(0.62, 0.2, 0.09) * rock * (0.5 + 0.22 * p.x))
 
   return vec3(mix(under, mix(face, red, ECLIPSE), smoothstep(1.08, 0.74, d) * NIGHT) + halo)
-}
-
-/** How thick the cloud is at a point of its layer. A second, finer noise pushes the first about, so the banks tear into wisps. */
-const bank = (at: vec2) => {
-  const torn = vec2(at + (vec2(cloud2(vec2(at * 2.3 + 7)), cloud2(vec2(at * 2.3 + 19))) - 0.5) * 0.7)
-
-  return cloud2(vec2(torn * 1.4)) * 0.6 + cloud2(vec2(torn * 4.3)) * 0.28 + cloud2(vec2(at * 11)) * 0.12
-}
-
-/** Clouds on a high layer, drifting with the day's wind, colored by the hour. */
-export const clouds = (rd: vec3, under: vec3) => {
-  if (rd.y < 0.004) {
-    return under
-  }
-  const drift = vec2(vec2(cos(WIND), sin(WIND)) * T * 0.002)
-  const at = vec2(rd.xz / (rd.y + 0.08) * 0.7 + vec2(3, 1) + drift)
-  const d = bank(at)
-  // The edge thins out over a wide band: a cloud fades into the air.
-  const cover = pow(smoothstep(0.93 - CLOUDS, 1.42 - CLOUDS, d), 1.4) * smoothstep(0.004, 0.12, rd.y) * mix(1, 0.45, NIGHT)
-  // Light and depth: a step toward the sun, or the moon by night, tells how much cloud stands in its way.
-  const toward = vec2(mix(vec2(SUN.xz), vec2(MOON_SKY.xz), NIGHT))
-  const facing = clamp(0.5 + (d - bank(vec2(at + toward * 0.3))) * 3, 0, 1)
-  const mu = max(dot(rd, SUN), 0)
-  let lit = vec3(vec3(1, 1, 1) * DAYLIGHT * 1.05 + mix(vec3(0.75, 0.35, 0.4), vec3(1, 0.55, 0.3), mu * mu) * TWILIGHT * 1.2 * FIRE)
-  lit = vec3(lit + vec3(0.025, 0.035, 0.07) * NIGHT)
-  // The side toward the light glows, the far side and the thick underside turn grey-blue.
-  lit = vec3(mix(lit * vec3(0.42, 0.46, 0.56), lit * 1.18, facing * mix(1, 0.7, smoothstep(0.6, 1, d))))
-
-  return vec3(mix(under, vec3(mix(under * 0.5 + lit * 0.5, lit, cover)), cover * 0.9))
 }

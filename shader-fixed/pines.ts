@@ -13,7 +13,7 @@ import { bakedView, EYE } from './terrain'
 
 const SLICES = 16
 /** The room each tree has, side to side. */
-const SPACING = 0.15
+const SPACING = 0.11
 
 export const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   const rd = bakedView(p.point)
@@ -38,7 +38,7 @@ export const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       // No tree holds on a steep face: the forest keeps to ground it can stand on.
       const steep = abs(heightAt(vec2(at + vec2(0.2, 0))) - heightAt(vec2(at - vec2(0.2, 0)))) + abs(heightAt(vec2(at + vec2(0, 0.2))) - base)
       const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(0.08, 0.3, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * a) * smoothstep(0.34, 0.16, steep)
-      const tall = (0.42 + 0.4 * b * b + 0.14 * c) * mix(0.45, 1, grows)
+      const tall = (0.28 + 0.24 * b * b + 0.09 * c) * mix(0.45, 1, grows)
       const y = EYE.y + (rd.y / rd.z) * z
       const up = (y - base + 0.02) / tall
       const dx = ax * z - at.x - (c - 0.5) * 0.05 * tall * clamp(up, 0, 1)

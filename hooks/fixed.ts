@@ -281,7 +281,7 @@ const COLD = smoothstep(1.4, 0.8, SNOWLINE)
 
 // ---- shader-fixed/atmosphere.ts
 // The sky by time of day: night, the burning bands of dawn and dusk, the blue of
-// day, the sun and its halo, the moon with its phase, and clouds the light colors.
+// day, the sun and its halo, and the moon with its phase. The clouds are `clouds`.
 
 /** The sky's own color along a ray, with no sun disc or clouds: also the haze over far land. */
 const skyColor = (rd: vec3) => {
@@ -342,33 +342,51 @@ const moon = (rd: vec3, under: vec3, sky: vec3, ahead: vec3) => {
   return vec3(mix(under, mix(face, red, ECLIPSE), smoothstep(1.08, 0.74, d) * NIGHT) + halo)
 }
 
-/** How thick the cloud is at a point of its layer. A second, finer noise pushes the first about, so the banks tear into wisps. */
-const bank = (at: vec2) => {
-  const torn = vec2(at + (vec2(cloud2(vec2(at * 2.3 + 7)), cloud2(vec2(at * 2.3 + 19))) - 0.5) * 0.7)
+// ---- shader-fixed/clouds.ts
+// The clouds: a layer with body, read at three heights so each cloud has a flat dark base
+// and a crown that billows into the light, colored by the hour and drifting with the day's wind.
 
-  return cloud2(vec2(torn * 1.4)) * 0.6 + cloud2(vec2(torn * 4.3)) * 0.28 + cloud2(vec2(at * 11)) * 0.12
+/** How thick the cloud is over a point. One coarse noise pushes the rest about, so the banks tear into wisps. */
+const bank = (at: vec2) => {
+  const push = cloud2(vec2(at * 2.3 + 7)) - 0.5
+  const torn = vec2(at + vec2(push, -push) * 0.6)
+
+  return cloud2(vec2(torn * 1.4)) * 0.68 + cloud2(vec2(torn * 4.7)) * 0.32
 }
 
-/** Clouds on a high layer, drifting with the day's wind, colored by the hour. */
+/** Clouds with body, drifting with the day's wind: a flat dark base, a top that billows into the light. */
 const clouds = (rd: vec3, under: vec3) => {
   if (rd.y < 0.004) {
     return under
   }
-  const drift = vec2(vec2(cos(WIND), sin(WIND)) * T * 0.002)
-  const at = vec2(rd.xz / (rd.y + 0.08) * 0.7 + vec2(3, 1) + drift)
-  const d = bank(at)
-  // The edge thins out over a wide band: a cloud fades into the air.
-  const cover = pow(smoothstep(0.93 - CLOUDS, 1.42 - CLOUDS, d), 1.4) * smoothstep(0.004, 0.12, rd.y) * mix(1, 0.45, NIGHT)
-  // Light and depth: a step toward the sun, or the moon by night, tells how much cloud stands in its way.
+  // The layer is read at a gentle slant, so a cloud near the horizon keeps its round shape and is not drawn out into a streak.
+  const flat = vec2((rd.xz / (rd.y + 0.3)) * 1.6)
+  const drift = vec2(vec2(cos(WIND), sin(WIND)) * T * 0.002 + vec2(3, 1))
+  // Three looks through the layer, base first: each higher one is narrower, so a cloud heaps up to a crown.
+  let seen = 0
+  let bright = 0
+  let mid = 0
+  for (let i = 0; i < 3; i += 1) {
+    const up = 0.15 + 0.35 * i
+    const d = bank(vec2(flat + vec2(0, 0.22 * up) + drift))
+    const edge = 0.93 - CLOUDS + 0.26 * up
+    const part = smoothstep(edge, edge + 0.34, d) * 0.8 * (1 - seen)
+    seen += part
+    bright += part * up
+    mid = i === 1 ? d : mid
+  }
+  const cover = seen * smoothstep(0.004, 0.12, rd.y) * mix(1, 0.45, NIGHT)
+  // A step toward the sun, or the moon by night, tells how much cloud stands in the light's way.
   const toward = vec2(mix(vec2(SUN.xz), vec2(MOON_SKY.xz), NIGHT))
-  const facing = clamp(0.5 + (d - bank(vec2(at + toward * 0.3))) * 3, 0, 1)
+  const facing = clamp(0.5 + (mid - bank(vec2(flat + vec2(0, 0.11) + drift + toward * 0.3))) * 3, 0, 1)
   const mu = max(dot(rd, SUN), 0)
   let lit = vec3(vec3(1, 1, 1) * DAYLIGHT * 1.05 + mix(vec3(0.75, 0.35, 0.4), vec3(1, 0.55, 0.3), mu * mu) * TWILIGHT * 1.2 * FIRE)
   lit = vec3(lit + vec3(0.025, 0.035, 0.07) * NIGHT)
-  // The side toward the light glows, the far side and the thick underside turn grey-blue.
-  lit = vec3(mix(lit * vec3(0.42, 0.46, 0.56), lit * 1.18, facing * mix(1, 0.7, smoothstep(0.6, 1, d))))
+  // The crown and the side toward the light glow; the base and the far side turn grey-blue.
+  const glow = clamp((bright / (seen + 0.001)) * 1.5 - 0.15, 0, 1) * (0.45 + 0.55 * facing)
+  lit = vec3(mix(lit * vec3(0.36, 0.4, 0.52), lit * 1.2, glow))
 
-  return vec3(mix(under, vec3(mix(under * 0.5 + lit * 0.5, lit, cover)), cover * 0.9))
+  return vec3(mix(under, vec3(mix(under * 0.5 + lit * 0.5, lit, cover)), cover * 0.92))
 }
 
 // ---- shader-fixed/highclouds.ts
@@ -1077,7 +1095,7 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
 
 const SLICES = 16
 /** The room each tree has, side to side. */
-const SPACING = 0.15
+const SPACING = 0.11
 
 const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   const rd = bakedView(p.point)
@@ -1102,7 +1120,7 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       // No tree holds on a steep face: the forest keeps to ground it can stand on.
       const steep = abs(heightAt(vec2(at + vec2(0.2, 0))) - heightAt(vec2(at - vec2(0.2, 0)))) + abs(heightAt(vec2(at + vec2(0, 0.2))) - base)
       const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(0.08, 0.3, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * a) * smoothstep(0.34, 0.16, steep)
-      const tall = (0.42 + 0.4 * b * b + 0.14 * c) * mix(0.45, 1, grows)
+      const tall = (0.28 + 0.24 * b * b + 0.09 * c) * mix(0.45, 1, grows)
       const y = EYE.y + (rd.y / rd.z) * z
       const up = (y - base + 0.02) / tall
       const dx = ax * z - at.x - (c - 0.5) * 0.05 * tall * clamp(up, 0, 1)
@@ -1191,9 +1209,8 @@ const fireflies = (X: number, Y: number) => {
 // ---- shader-fixed/main.ts
 // The picture, put together each frame in three steps. The sky with its lights, clouds and far ranges
 // is soft, so it is drawn at half size, and so are the veils in front: summit clouds, mist, rain and snow.
-// That leaves the frame's time for the land, its pines and the stars, drawn as sharp as the screen.
-// The camera turns slowly (`pan`): the land's layer slides, and the sky half as far.
-// Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines, forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
+// That leaves the frame's time for the land, its pines and the stars, drawn as sharp as the screen. The camera turns slowly (`pan`): the land slides, the sky half as far.
+// Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines, forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, clouds, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
 
 /** The sky and all that stands in it: rgb, and in a how clearly the stars show through. */
 const heavens: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
