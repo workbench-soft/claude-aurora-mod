@@ -21,8 +21,8 @@ export const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
   const kind = floor(b4.w / 5000 + 0.1)
   const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
   const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
-  const pads = kind > 0.5 && kind < 1.5 ? 1 : (birch + broad) * (1 - COLD)
-  const bare = kind > 4.5 ? 1 : kind > 1.5 ? COLD : 0
+  const pads = kind > 0.5 && kind < 1.5 ? 1 : birch + broad
+  const bare = kind > 4.5 ? 1 : 0
   // This spot's place on the ground around the foot of the tree: b4.y is the slope across the view, b4.z the rise into it.
   const deep = (a4.y * tall - b4.y * a4.x) / b4.z
   const along = (a4.x * SHADOW_WAY.x + deep * SHADOW_WAY.y) / (tall * SHADOW_RUN)

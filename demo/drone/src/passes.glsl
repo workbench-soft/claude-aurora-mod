@@ -152,13 +152,13 @@ void main(){
   float pine=step(.5,kind)*step(kind,1.5),larch=step(1.5,kind)*step(kind,2.5),birch=step(2.5,kind)*step(kind,3.5),broad=step(3.5,kind)*step(kind,4.5),snag=step(4.5,kind);
   float leafy=birch+broad;
   vec4 Pp=mix(seasonP(floor(se)),seasonP(floor(se)+1.),smoothstep(.8,1.,fract(se)));float cold=smoothstep(1.4,.8,Pp.x);
-  float bare=max(snag,(larch+leafy)*cold);
-  // A bare birch or broadleaf is drawn as a cone of twigs, like the larch.
-  float pads=pine+leafy*(1.-cold);
+  float bare=snag;
+  // In the cold a larch, a birch and a broadleaf keep their shape and stand white with hoarfrost.
+  float frost=(larch+leafy)*cold;float pads=pine+leafy;
   float lean=(c-.5)*.06*tall*clamp(up,0.,1.);float dx=va.x-lean;
   float edge=2.5*z/(1.5*size.y);float inside=step01(up)*step01(1.-up);
   // Spruce, larch and snag: a cone of tiers. The spruce is narrow with drooping tiers, the larch wider with fine ragged twigs.
-  float lr=larch+snag+leafy*cold;
+  float lr=larch+snag;
   float tier=fract(up*mix(5.+9.*c,8.+8.*c,lr)+b+.35*noise1(up*3.+cell));
   float sd=dx>0.?17.:0.;
   float branch=mix(.75+.5*noise1(up*(9.+8.*a)+cell*31.+sd),.68+.6*noise1(up*(24.+12.*a)+cell*31.+sd),lr);
@@ -182,12 +182,12 @@ void main(){
   float trunk=tall*(.011+.006*pine+.004*broad)*(1.-.5*up);float stem=smoothstep(trunk+edge,trunk-edge,abs(dx));
   // A larch is airy, like a birch. A bare tree keeps its trunk under a thin haze of fine twigs, thicker toward the middle.
   float airy=.7+.3*smoothstep(.25,.6,noise2(vec2(dx*70.+cell,up*tall*70.)));
-  float twigs=(.35+.4*smoothstep(.35,.65,rag))*(.5+.5*(1.-abs(dx)/(half_+.0001)));
-  crown*=mix(mix(1.,airy,larch),twigs,bare);
+  float twigs=(.5+.4*smoothstep(.35,.65,rag))*(.5+.5*(1.-abs(dx)/(half_+.0001)));
+  crown*=mix(mix(1.,airy,larch),twigs,bare)*mix(1.,.8+.2*smoothstep(.3,.6,rag),frost);
   float tree=max(crown,stem*min(pads+lr,1.)*(1.-.45*bare))*inside;
   float needles=shade*(.8+.4*noise2(vec2(dx*60.+cell*7.,up*tall*60.+cell)))*mix(.6,1.1,clamp(up,0.,1.))*(.62+.76*a);
   needles*=mix(1.,.5,stem*(1.-crown));
-  float sn=cold*.55*smoothstep(.4,.7,noise2(vec2(dx*45.+cell,up*tall*28.+cell)))*mix(smoothstep(.7,.2,tier),smoothstep(-.2,.6,lift),pads)*crown*(1.-.6*bare);
+  float sn=cold*.55*smoothstep(.4,.7,noise2(vec2(dx*45.+cell,up*tall*28.+cell)))*mix(smoothstep(.7,.2,tier),smoothstep(-.2,.6,lift),pads)*crown*(1.-.6*bare);sn=max(sn,frost*(.45+.4*smoothstep(.3,.7,rag))*crown);
   // A birch trunk is white with dark marks: it goes through the snow lane, half way.
   float bark=birch*stem*(1.-crown)*step(.35,noise1(up*40.+cell));
   float lum=mix(needles*(1.-sn)+8.*sn,4.6,bark);

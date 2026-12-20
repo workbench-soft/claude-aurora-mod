@@ -18,10 +18,11 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
   const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
   const leafy = birch + broad
-  // A birch or a broadleaf without its leaves is drawn as a cone of twigs, like the larch and the snag.
-  const larch = (kind > 1.5 && kind < 2.5) || kind > 4.5 ? 1 : leafy * COLD
-  const bare = kind > 4.5 ? 1 : kind > 1.5 ? COLD : 0
-  const pads = pine + leafy * (1 - COLD)
+  // In the cold a larch, a birch and a broadleaf keep their shape and stand white with hoarfrost. Only the dead snag is bare.
+  const larch = (kind > 1.5 && kind < 2.5) || kind > 4.5 ? 1 : 0
+  const bare = kind > 4.5 ? 1 : 0
+  const frost = kind > 1.5 && kind < 4.5 ? COLD : 0
+  const pads = pine + leafy
   const dx = a4.x - (c - 0.5) * 0.06 * tall * clamp(up, 0, 1)
   const edge = (2.5 * z) / (1.5 * size.y)
   // Spruce and larch: a cone of tiers. The larch is wider, with fine ragged twigs.
@@ -54,8 +55,8 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   // A larch is airy. A bare tree keeps its trunk under a thin haze of fine twigs, thicker toward the middle.
   const fine = noise2(vec2(dx * 60 + cell * 7, up * tall * 60 + cell))
   const airy = 0.7 + 0.3 * smoothstep(0.25, 0.6, fine)
-  const twigs = (0.35 + 0.4 * smoothstep(0.35, 0.65, rag)) * (0.5 + 0.5 * (1 - abs(dx) / (half + 0.0001)))
-  const crown = mix(smoothstep(cone + edge, cone - edge, abs(dx)), smoothstep(1 + soft, 1 - soft, best), pads) * mix(kind > 1.5 && kind < 2.5 ? airy : 1, twigs, bare)
+  const twigs = (0.5 + 0.4 * smoothstep(0.35, 0.65, rag)) * (0.5 + 0.5 * (1 - abs(dx) / (half + 0.0001)))
+  const crown = mix(smoothstep(cone + edge, cone - edge, abs(dx)), smoothstep(1 + soft, 1 - soft, best), pads) * mix(kind > 1.5 && kind < 2.5 ? airy : 1, twigs, bare) * mix(1, 0.8 + 0.2 * smoothstep(0.3, 0.6, rag), frost)
   const trunk = tall * (0.011 + 0.006 * pine + 0.004 * broad) * (1 - 0.5 * up)
   const stem = smoothstep(trunk + edge, trunk - edge, abs(dx)) * min(pads + larch, 1) * (kind < 0.5 ? 0 : 1) * (1 - 0.45 * bare)
   const cover = clamp(crown + stem * (1 - crown), 0, 1) * step01(up) * step01(1 - up)
@@ -63,7 +64,7 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a)
   // Snow lies on the top of each tier or pad in the cold months.
   const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pads) * (1 - 0.6 * bare)
-  const snow = COLD * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge * crown
+  const snow = max(COLD * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
 
   // A birch trunk is white with dark marks: it goes half way down the snow lane.
   const bark = birch * stem * (1 - crown) * (fine > 0.4 ? 1 : 0)
