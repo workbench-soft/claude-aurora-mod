@@ -51,13 +51,13 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   best += (rag - 0.5) * mix(1.3, 1.5, broad)
   const soft = (8 * edge) / tall
   const half = mix(cone, tall * (0.24 + 0.1 * broad - 0.07 * birch), pads)
-  // A larch is airy. A bare tree keeps only its trunk and twigs.
+  // A larch is airy. A bare tree keeps its trunk under a thin haze of fine twigs, thicker toward the middle.
   const fine = noise2(vec2(dx * 60 + cell * 7, up * tall * 60 + cell))
   const airy = 0.7 + 0.3 * smoothstep(0.25, 0.6, fine)
-  const twigs = 0.7 * smoothstep(0.2, 0.06, tier) * smoothstep(0.3, 0.7, noise1(up * 60 + cell))
+  const twigs = (0.35 + 0.4 * smoothstep(0.35, 0.65, rag)) * (0.5 + 0.5 * (1 - abs(dx) / (half + 0.0001)))
   const crown = mix(smoothstep(cone + edge, cone - edge, abs(dx)), smoothstep(1 + soft, 1 - soft, best), pads) * mix(kind > 1.5 && kind < 2.5 ? airy : 1, twigs, bare)
   const trunk = tall * (0.011 + 0.006 * pine + 0.004 * broad) * (1 - 0.5 * up)
-  const stem = smoothstep(trunk + edge, trunk - edge, abs(dx)) * min(pads + larch, 1) * (kind < 0.5 ? 0 : 1)
+  const stem = smoothstep(trunk + edge, trunk - edge, abs(dx)) * min(pads + larch, 1) * (kind < 0.5 ? 0 : 1) * (1 - 0.45 * bare)
   const cover = clamp(crown + stem * (1 - crown), 0, 1) * step01(up) * step01(1 - up)
   const shade = mix(mix(1.08, 0.62, tier), (0.8 + 0.3 * clamp(lift, -1, 1)) * mix(1, 0.55 + 0.9 * rag, leafy), pads) * mix(1, 0.5, stem * (1 - crown))
   const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a)

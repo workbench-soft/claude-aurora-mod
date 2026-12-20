@@ -180,11 +180,11 @@ void main(){
   shade=mix(shade,(.8+.3*clamp(lift,-1.,1.))*mix(1.,.55+.9*rag,leafy),pads);
   half_=mix(half_,tall*(.24+.1*broad-.07*birch),pads);
   float trunk=tall*(.011+.006*pine+.004*broad)*(1.-.5*up);float stem=smoothstep(trunk+edge,trunk-edge,abs(dx));
-  // A larch is airy, like a birch. Bare trees keep only their trunk and twigs.
+  // A larch is airy, like a birch. A bare tree keeps its trunk under a thin haze of fine twigs, thicker toward the middle.
   float airy=.7+.3*smoothstep(.25,.6,noise2(vec2(dx*70.+cell,up*tall*70.)));
-  float twigs=.7*smoothstep(.2,.06,tier)*smoothstep(.3,.7,noise1(up*60.+cell));
+  float twigs=(.35+.4*smoothstep(.35,.65,rag))*(.5+.5*(1.-abs(dx)/(half_+.0001)));
   crown*=mix(mix(1.,airy,larch),twigs,bare);
-  float tree=max(crown,stem*min(pads+lr,1.))*inside;
+  float tree=max(crown,stem*min(pads+lr,1.)*(1.-.45*bare))*inside;
   float needles=shade*(.8+.4*noise2(vec2(dx*60.+cell*7.,up*tall*60.+cell)))*mix(.6,1.1,clamp(up,0.,1.))*(.62+.76*a);
   needles*=mix(1.,.5,stem*(1.-crown));
   float sn=cold*.55*smoothstep(.4,.7,noise2(vec2(dx*45.+cell,up*tall*28.+cell)))*mix(smoothstep(.7,.2,tier),smoothstep(-.2,.6,lift),pads)*crown*(1.-.6*bare);
