@@ -64,11 +64,11 @@ const flown = () => {
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
 export const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.15)))
-export const heading: Buffer = buffer(ONE, () => vec4(sin(pose.at(vec2(0, 0)).w), skyColor(vec3(0, 1, 0))))
-export const summits: Buffer = buffer(ONE, () => {
+/** Two texels in one pass: the heading's sine with the sky overhead, then the two summits on screen. */
+export const heading: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
-  return vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
@@ -76,7 +76,7 @@ const HEADING = vec4(heading.at(vec2(0, 0)))
 const TURN = vec2(sqrt(1 - HEADING.x * HEADING.x), HEADING.x)
 /** The sky straight overhead: it lights the land, the trees and the water. */
 export const OVERHEAD = vec3(HEADING.yzw)
-const SUMMITS = vec4(summits.at(vec2(0, 0)))
+const SUMMITS = vec4(heading.at(vec2(1, 0)))
 
 /** Where the camera is, and its heading. */
 export const EYE = vec3(CAMERA.xyz)

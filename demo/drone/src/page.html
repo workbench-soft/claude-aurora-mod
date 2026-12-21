@@ -37,10 +37,10 @@ const tri=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,tri);gl.bufferData(gl.
 const target=(w,h,fmt,filter)=>{const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,gl.RGBA,fmt===gl.RGBA32F?gl.FLOAT:gl.HALF_FLOAT,null);
  for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,filter);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
  const fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);return{tex,fbo,w,h}};
-const P={};for(const k of ['strata','blocks','crest','land','atlas','grove','rocktile','rockmap','sky'])P[k]=prog(VS,SH[k]);P.pines=prog(SH.pinesV,SH.pinesF);
+const P={};for(const k of ['strata','blocks','crest','land','atlas','heights','grove','rocktile','rockmap','sky'])P[k]=prog(VS,SH[k]);P.pines=prog(SH.pinesV,SH.pinesF);
 const T={strata:target(C,D,gl.RGBA32F,gl.LINEAR),blocks:target(C,NB,gl.RGBA32F,gl.LINEAR),crestA:target(C,NB,gl.RGBA32F,gl.LINEAR),crestB:target(C,NB,gl.RGBA32F,gl.LINEAR),
- atlas:target(2048,1536,gl.RGBA16F,gl.LINEAR),grove:target(NX,NZ,gl.RGBA32F,gl.NEAREST),rock:target(512,512,gl.RGBA16F,gl.LINEAR)};
-const lod={on:+(QS.get('lod')||1),tent:+(QS.get('tent')||0)};let baked=false;const cfg=(c,d,dz)=>{C=c;D=d;DZ=dz;NB=D/8;T.strata=target(C,D,gl.RGBA32F,gl.LINEAR);T.blocks=target(C,NB,gl.RGBA32F,gl.LINEAR);T.crestA=target(C,NB,gl.RGBA32F,gl.LINEAR);T.crestB=target(C,NB,gl.RGBA32F,gl.LINEAR)};
+ atlas:target(2048,1536,gl.RGBA16F,gl.LINEAR),grove:target(NX,NZ,gl.RGBA32F,gl.NEAREST),heights:target(+(QS.get('hw')||1280),Math.round(+(QS.get('hw')||1280)*.75),QS.get('h16')?gl.RGBA16F:gl.RGBA32F,gl.LINEAR),rock:target(512,512,gl.RGBA16F,gl.LINEAR)};
+const lod={on:+(QS.get('lod')||1),tent:+(QS.get('tent')||0),hk:+(QS.get('hk')||2)};let baked=false;const cfg=(c,d,dz)=>{C=c;D=d;DZ=dz;NB=D/8;T.strata=target(C,D,gl.RGBA32F,gl.LINEAR);T.blocks=target(C,NB,gl.RGBA32F,gl.LINEAR);T.crestA=target(C,NB,gl.RGBA32F,gl.LINEAR);T.crestB=target(C,NB,gl.RGBA32F,gl.LINEAR)};
 const run=(p,tg,un,draw)=>{gl.useProgram(p);gl.bindFramebuffer(gl.FRAMEBUFFER,tg?tg.fbo:null);gl.viewport(0,0,tg?tg.w:live.width,tg?tg.h:live.height);let unit=0;
  for(const k in un){const l=gl.getUniformLocation(p,k);if(!l)continue;const v=un[k];if(v&&v.tex){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,v.tex);gl.uniform1i(l,unit++)}else if(typeof v==='number')gl.uniform1f(l,v);else if(v.length===2)gl.uniform2fv(l,v);else if(v.length===4)gl.uniform4fv(l,v);else gl.uniform3fv(l,v)}
  if(draw)draw();else gl.drawArrays(gl.TRIANGLES,0,3)};
@@ -51,10 +51,10 @@ function frame(){
  // The rock pass is smaller than the picture by the same share as in the mod: 0.44 of the window against a picture at 0.62.
  const RS=+(QS.get('rs')||.71),rw=Math.round(live.width*RS),rh=Math.round(live.height*RS);if(!T.rockmap||T.rockmap.w!==rw||T.rockmap.h!==rh)T.rockmap=target(rw,rh,gl.RGBA16F,gl.LINEAR);
  const a0=Math.floor((c0*DZ)/.0125)+24,b0=Math.ceil((a0+192)/2),c1=Math.ceil((b0+192)/2),d0=Math.ceil((c1+256)/2);const base={...u,size:[live.width,live.height],W,ZD0,DZ,C,NB,D,AO,AS,G,GO,NX,NZ,PL:[a0,b0,c1,d0],S0:c0*DZ,LOD:lod.on,TENT:lod.tent};
- if(!baked){run(P.atlas,T.atlas,{...base,asize:[2048,1536],asH:0});run(P.grove,T.grove,base);run(P.rocktile,T.rock,base);
+ if(!baked){run(P.atlas,T.atlas,{...base,asize:[2048,1536],asH:0});run(P.heights,T.heights,{...base,asize:[T.heights.w,T.heights.h]});run(P.grove,T.grove,base);run(P.rocktile,T.rock,base);
   // The rock tile repeats and keeps smaller copies of itself for far reads.
   gl.bindTexture(gl.TEXTURE_2D,T.rock.tex);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);baked=true}
- run(P.strata,T.strata,base);run(P.blocks,T.blocks,{...base,strata:T.strata});
+ run(P.strata,T.strata,{...base,heights:T.heights,HK:lod.hk,HW:T.heights.w});run(P.blocks,T.blocks,{...base,strata:T.strata});
  let src=T.blocks,dst=T.crestA;for(let s=1;s<NB;s*=2){run(P.crest,dst,{prev:src,stride:s});src=dst;dst=dst===T.crestA?T.crestB:T.crestA}
  const gsize=[gw,gh];run(P.land,T.land,{...base,size:gsize,strata:T.strata,skyline:src});
  run(P.rockmap,T.rockmap,{...base,RS,gb:T.land,atlas:T.atlas,rockTex:T.rock});

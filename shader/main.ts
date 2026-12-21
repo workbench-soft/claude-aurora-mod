@@ -13,7 +13,7 @@ import { NIGHT } from './daylight'
 import { lean } from './drift'
 import { grade } from './film'
 import { fireflies } from './fireflies'
-import { AHEAD, heading, lens, OVERHEAD, PAN, pose, summits } from './flight'
+import { AHEAD, heading, lens, OVERHEAD, PAN, pose } from './flight'
 import { banks, fogTint, groundMist } from './fog'
 import { land } from './land'
 import { shadeLand } from './landlight'
@@ -29,6 +29,7 @@ import { AURORA_SEASON } from './seasons'
 import { snowfall } from './snow'
 import { waters } from './water'
 import { rainAndLightning } from './storm'
+import { heights } from './heights'
 import { runs, skyline, strata } from './strata'
 import { backVeil, capShows, capVeil, veiled } from './veil'
 import { AURORA_POWER } from './weather'
@@ -67,4 +68,4 @@ const sky = picture(p => {
   return vec4(grade(col, p.uv, rd, haze), 1)
 })
 
-export default shader({ fps: 30, passes: [lean, pose, heading, summits, atlas, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })
+export default shader({ fps: 30, passes: [lean, pose, heading, atlas, heights, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })

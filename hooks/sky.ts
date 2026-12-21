@@ -426,11 +426,11 @@ const flown = () => {
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
 const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.15)))
-const heading: Buffer = buffer(ONE, () => vec4(sin(pose.at(vec2(0, 0)).w), skyColor(vec3(0, 1, 0))))
-const summits: Buffer = buffer(ONE, () => {
+/** Two texels in one pass: the heading's sine with the sky overhead, then the two summits on screen. */
+const heading: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
-  return vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
@@ -438,7 +438,7 @@ const HEADING = vec4(heading.at(vec2(0, 0)))
 const TURN = vec2(sqrt(1 - HEADING.x * HEADING.x), HEADING.x)
 /** The sky straight overhead: it lights the land, the trees and the water. */
 const OVERHEAD = vec3(HEADING.yzw)
-const SUMMITS = vec4(summits.at(vec2(0, 0)))
+const SUMMITS = vec4(heading.at(vec2(1, 0)))
 
 /** Where the camera is, and its heading. */
 const EYE = vec3(CAMERA.xyz)
@@ -733,6 +733,47 @@ const lie = (a: vec4) => {
   return vec4(normalize(vec3(a.x, up, a.y)), a.w)
 }
 
+// ---- shader/heights.ts
+// The land's height seen from above, drawn once and fixed in the world. The planes of `strata` turn with the
+// camera, so a knife edge falls between their samples differently each frame and a summit would bob. Here each
+// point holds the highest ground within a small reach, so some sample always stands on a crest's full height.
+//   heights: x and z the highest ground in 2 by 2 points, as eighths and the rest, so 16 bits hold it finely near
+//   the camera; y the highest in 3 by 3 points, w in 4 by 4
+
+const HEIGHTS_SIZE = vec2(1280, 960)
+/** One point of the map, in world units. */
+const HEIGHTS_STEP = ATLAS_SPAN.x / 1280
+
+const heights: Buffer = buffer({ once: true, size: [1280, 960], float: 16, filter: 'linear' }, p => {
+  const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
+  let two = -1000
+  let three = -1000
+  let four = -1000
+  for (let k = 0; k < 16; k += 1) {
+    const i = k - 4 * floor(k / 4) - 1
+    const j = floor(k / 4) - 1
+    const g = ground(vec2(at + (vec2(i, j) * ATLAS_SPAN) / HEIGHTS_SIZE), 0)
+    four = max(four, g)
+    if (i > -0.5 && j > -0.5) {
+      three = max(three, g)
+      if (i < 1.5 && j < 1.5) {
+        two = max(two, g)
+      }
+    }
+  }
+
+  const eighths = floor(two * 8) / 8
+
+  return vec4(eighths, three, two - eighths, four)
+})
+
+/** The reaches are centred half a point past their own point: read them there. */
+const heightsAt = (xz: vec2) => {
+  const wide = vec4(heights.sample(vec2((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE), 0))
+
+  return vec4(wide.x + wide.z, wide.yw, 0)
+}
+
 // ---- shader/strata.ts
 // The land as the camera sees it, rebuilt every frame so the camera can fly. `strata` holds the land's
 // height on upright planes that face the camera, one column per strip of the screen. `skyline` is the
@@ -759,7 +800,11 @@ const depthOf = (plane: number) =>
 const strata: Buffer = buffer({ size: [COLUMNS, PLANES], float: 32, filter: 'linear' }, p => {
   const across = ((p.uv.x - 0.5) * size.x) / size.y
   const depth = depthOf(p.cell.y)
-  const height = ground(vec2(EYE.xz + (AHEAD.xz + RIGHT.xz * (across / 1.5)) * depth), 0)
+  // The reach widens with the gap between samples, across and in depth, so a crest keeps its height as the camera turns.
+  const gap = p.cell.y < 192 ? 0.0125 : p.cell.y < 384 ? 0.025 : p.cell.y < 640 ? 0.05 : 0.1
+  const reach = length(vec2(gap, (depth * size.x) / (size.y * 1.5 * COLUMNS))) / HEIGHTS_STEP
+  const h = vec4(heightsAt(vec2(EYE.xz + (AHEAD.xz + RIGHT.xz * (across / 1.5)) * depth)))
+  const height = reach < 1 ? mix(h.x, h.y, smoothstep(0.75, 1, reach)) : mix(h.y, h.z, smoothstep(1.5, 2, reach))
 
   return vec4(height, (height - EYE.y) / depth, p.cell.y, 1)
 })
@@ -1864,4 +1909,4 @@ const sky = picture(p => {
   return vec4(grade(col, p.uv, rd, haze), 1)
 })
 
-export default shader({ fps: 30, passes: [lean, pose, heading, summits, atlas, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })
+export default shader({ fps: 30, passes: [lean, pose, heading, atlas, heights, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })
