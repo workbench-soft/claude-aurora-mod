@@ -10,6 +10,8 @@ living mountain scene behind the chat and adds a session dashboard.
   kinds of trees, and a sharper fixed view.
 - **Mouse drift** the camera leans a little toward the mouse, with the weight
   of a real camera.
+- **Film look** haze by distance, a thin mist in the valleys, a soft glow
+  around the sun, eased whites and dark corners, so it reads as a film frame.
 - **Theme** dusk colours and soft message cards.
 - **Band and pane** the last turn's numbers above the prompt, and a live
   session dashboard.

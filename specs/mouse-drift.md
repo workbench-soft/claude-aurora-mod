@@ -19,7 +19,7 @@ stays calm. With the mouse outside the window the camera eases back to the middl
 - **Pointer** the shader language gives `pointers`, the app's pointers with `where` from 0 to 1. A `ui.pointer` hook hears clicks only, so the hooks stay as they are.
 - **Spring** `shader/drift.ts` and `shader-fixed/drift.ts` hold `lean`, a buffer of one texel. It keeps the lean and its speed. Each frame a spring pulls the lean toward the first live pointer, from -1 to 1 on each axis.
 - **Numbers** the spring's rate is 5 a second and its damping is 0.75. The step is `dt`, capped at 0.05 s.
-- **Fixed view** `shader-fixed/pan.ts` turns the lean into screen heights. `landUV` slides the land layer. `nearPoint` shifts the veils and `farPoint` shifts the sky, the stars and the far ranges half as far.
+- **Fixed view** `shader-fixed/pan.ts` turns the lean into screen heights. `landUV` slides the land layer. `nearPoint` shifts the veils in `veils.ts`, and `farPoint` shifts the sky, the stars and the far ranges half as far.
 - **Flight view** `shader/flight.ts` adds the lean to the camera's heading, up to 0.025 radians, and to its height, up to 0.03.
 - **Demo** `demo/drone/src/page.html` runs the same spring in JavaScript from `pointermove` on the picture and adds it to `yaw` and `cam`.
 

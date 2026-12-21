@@ -1,6 +1,6 @@
 // Fog: it pools in the valleys on some days, thickest at dawn and dusk, and
 // drifts with the wind in banks. The land, the pines and the far ranges all sink into it.
-import { buffer, clamp, exp, mix, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { buffer, clamp, exp, max, mix, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { EYE, lens } from './flight'
 import { land } from './land'
@@ -24,12 +24,15 @@ export const banks: Buffer = buffer({ scale: 0.3, filter: 'linear' }, p => {
   return vec4(fbm2(vec2(xz * 0.16 + wind + vec2(curl * 0.9, curl * 0.9))), 0, 0, 1)
 })
 
+/** A thin haze lies in the valleys on clear days too. */
+const AIR = max(AMOUNT, 0.14 + 0.08 * TWILIGHT)
+
 /** How much fog hides a point at height `y`, `far` away: it lies low, in the drifting banks. `bank` comes from `banks`. */
 export const fogAt = (y: number, far: number, bank: number) => {
   const low = smoothstep(1.5, 0.4, y + 0.7 * (bank - 0.5))
   const thick = 0.25 + 0.75 * smoothstep(0.32, 0.68, bank)
 
-  return clamp(AMOUNT * 1.5 * low * thick * (1 - exp(-0.12 * far)) * smoothstep(45, 30, far), 0, 0.94)
+  return clamp(AIR * 1.5 * low * thick * (1 - exp(-0.12 * far)) * smoothstep(45, 30, far), 0, 0.94)
 }
 
 /** A thin mist that always drifts along the bottom of the view, over the near ground. */

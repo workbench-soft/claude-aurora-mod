@@ -865,12 +865,15 @@ const banks: Buffer = buffer({ scale: 0.3, filter: 'linear' }, p => {
   return vec4(fbm2(vec2(xz * 0.16 + wind + vec2(curl * 0.9, curl * 0.9))), 0, 0, 1)
 })
 
+/** A thin haze lies in the valleys on clear days too. */
+const AIR = max(AMOUNT, 0.14 + 0.08 * TWILIGHT)
+
 /** How much fog hides a point at height `y`, `far` away: it lies low, in the drifting banks. `bank` comes from `banks`. */
 const fogAt = (y: number, far: number, bank: number) => {
   const low = smoothstep(1.5, 0.4, y + 0.7 * (bank - 0.5))
   const thick = 0.25 + 0.75 * smoothstep(0.32, 0.68, bank)
 
-  return clamp(AMOUNT * 1.5 * low * thick * (1 - exp(-0.12 * far)) * smoothstep(45, 30, far), 0, 0.94)
+  return clamp(AIR * 1.5 * low * thick * (1 - exp(-0.12 * far)) * smoothstep(45, 30, far), 0, 0.94)
 }
 
 /** A thin mist that always drifts along the bottom of the view, over the near ground. */
@@ -1277,9 +1280,9 @@ const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   col = vec3(col * mix(0.8, 1, smoothstep(2, 18, t)))
   col = vec3(wetted(vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545))), uv))
   // Haze in the sky's own color, so far slopes melt into it; fog in the valleys on foggy days.
-  col = vec3(mix(col, sky, 1 - exp(-0.028 * t)))
+  col = vec3(mix(col, sky, 1 - exp(-0.04 * t)))
   // A thin veil of mist on the lower slopes of the range softens it.
-  col = vec3(mix(col, sky, 0.3 * smoothstep(2.6, 0.9, height) * smoothstep(7, 18, t)))
+  col = vec3(mix(col, sky, 0.42 * smoothstep(2.8, 0.9, height) * smoothstep(6, 16, t)))
   col = vec3(mix(col, fogTint(sky), fogAt(height, t, banks.sample(uv).x)))
 
   // The land ends behind the front range, its low ground first: past it the far ranges show.
@@ -1564,7 +1567,7 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.62, 0.7, 0.92) * 0.5 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // Mist between the trees: even the near ones sit in the air, the far ones melt into it.
-  col = vec3(mix(col, vec3(haze * 0.8), 0.08 + 0.92 * (1 - exp(-0.03 * z))))
+  col = vec3(mix(col, vec3(haze * 0.8), 0.08 + 0.92 * (1 - exp(-0.04 * z))))
   col = vec3(mix(col, tint, fogAt(pos.y, z, banks.sample(uv).x)))
 
   return vec3(mix(under, col, min(drawn.w, 1)))
@@ -1596,13 +1599,36 @@ const fireflies = (X: number, Y: number) => {
   return vec3(vec3(0.85, 1, 0.35) * glow * OUT * smoothstep(0.36, 0.2, Y))
 }
 
+// ---- shader/film.ts
+// The film look, laid over the finished picture: the sun's glare, eased whites, lifted blacks,
+// cool shadows, warm lights and dark corners. It turns a crisp render into a frame of film.
+
+/** The finished color at `uv`, seen along `rd`, graded. `air` is the sky's color behind the pixel. */
+const grade = (col: vec3, uv: vec2, rd: vec3, air: vec3) => {
+  // The sun's light spills over the frame around it, the land included.
+  const toSun = max(dot(rd, SUN), 0)
+  const glare = vec3(SUN_COLOR * smoothstep(-0.08, 0.03, ELEV) * (0.09 * pow(toSun, 5) + 0.05 * pow(toSun, 40)))
+  let c = vec3(min(col, vec3(1)))
+  c = vec3(c + glare * (1 - c))
+  // The whites ease off like film, and the blacks lift a little toward the air's color.
+  c = vec3(c / (1 + 0.12 * c * c))
+  c = vec3(c + (min(air, vec3(1)) * 0.5 + vec3(0.012, 0.014, 0.022)) * 0.045 * (1 - c))
+  // A touch less color, cool in the shadows and warm in the lights.
+  const light = dot(c, vec3(0.3, 0.5, 0.2))
+  c = vec3(mix(vec3(light), c, 0.95) + mix(vec3(-0.004, 0.003, 0.012), vec3(0.014, 0.004, -0.012), smoothstep(0.1, 0.8, light)))
+  // The corners fall off; the middle, where the chat sits, stays as it is.
+  const v = vec2(uv - 0.5)
+
+  return vec3(c * (1 - 0.26 * smoothstep(0.12, 0.55, dot(v, v))))
+}
+
 // ---- shader/main.ts
 // The picture: sky, lights, clouds, the far ranges, the lit land and its pines, put together each frame.
 // Engines: flight (the camera's path), terrain (the land), strata and land (where each pixel meets it),
 // atlas (the ground from above), landlight, ranges (the far ridgelines), pines, treeshape, pinelight, forest, fog,
 // lake, falls, water (both, drawn small), boats,
 // fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
-// weather (each day's draw) and seasons.
+// weather (each day's draw), seasons and film (the grade laid over the finished picture).
 
 const sky = picture(p => {
   const W = size.x / size.y
@@ -1635,7 +1661,7 @@ const sky = picture(p => {
   col = vec3(rainAndLightning(vec3(groundMist(col, tint, X, Y)), haze, X, Y, W))
   col = vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
 
-  return vec4(col, 1)
+  return vec4(grade(col, p.uv, rd, haze), 1)
 })
 
 export default shader({ fps: 30, passes: [lean, pose, heading, summits, zenith, atlas, strata, runs, skyline, land, lay, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })

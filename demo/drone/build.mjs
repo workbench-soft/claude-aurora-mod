@@ -33,6 +33,8 @@ vec4 boat(vec2 p,float e){
   return vec4(c,max(a,sail));
 }
 `
+// The film look: a thin valley haze on clear days, stronger haze by distance, and the grade at the end.
+lib = rep(lib, 'clamp(fogAmt*1.5*low', 'clamp(max(fogAmt,.14+.08*WT)*1.5*low') + readFileSync(here + 'src/film.glsl', 'utf8')
 let m = main
 m = rep(m, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));vec3 ro=vec3(sw.x,1.7+sw.y,0);vec3 rd=normalize(vec3(q.x,q.y+.21,1.5));',
   'vec3 ro=cam;vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;vec3 rd=normalize(rdu);float Xs=X+1.5*yaw;vec2 uv=point/size;')
@@ -93,7 +95,7 @@ m = rep(m, '  lc=pow(1.-exp(-lc*1.5),vec3(.4545));\n  lc=mix(lc,haze,1.-exp(-.02
     lc=mix(lc,mix(haze,vec3(1.),.5),spray*(.6+.4*noise2(vec2(ac*20.+tm*.1,al*30.-tm*.3))));
     lc=mix(lc,wl,clamp(smoothstep(fw_,fw_*.2,abs(ac))*strand*(.5+.5*st)*(.5+.5*steep)+.3*steep*smoothstep(fw_*2.,fw_*.6,abs(ac))*st,0.,1.)*ends);
   }
-  lc=mix(lc,haze,1.-exp(-.028*t));`)
+  lc=mix(lc,haze,1.-exp(-.04*t));`)
 m = rep(m, 'vec2 cq=vec2(q.x,Y)+sw*1.5/22.;', `vec2 cq=vec2(q.x+1.5*yaw,Y);
   // The summit clouds hang at the summits' depth: land nearer than that hides them, and a summit stands half inside its own cloud.
   float xl=sumL.x+1.5*yaw,xr=sumR.x+1.5*yaw;float reach=sumL.x>5.?(sumR.x>5.?12.:sumR.z):(sumR.x>5.?sumL.z:mix(sumL.z,sumR.z,clamp((cq.x-xl)/(xr-xl+1e-4),0.,1.)));
@@ -111,7 +113,7 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     if(zd>.3){float kk=1.5/zd;vec2 lp=vec2((X-.5*size.x/size.y-dot(rel,rr)*kk)/kk*sign(cos(ph)),(Y-rel.y*kk-.29)/kk);
       float under=step(lp.y,0.);lp=mix(lp,vec2(lp.x+.004*sin(lp.y*500.+tm*3.),-lp.y*1.5),under);
       vec4 b=boat(lp,1.2/(kk*size.y)*(1.+under));
-      vec3 bc=pow(1.-exp(-b.rgb*lightB*1.5),vec3(.4545))*mix(1.,.5,under);bc=mix(bc,haze,1.-exp(-.028*zd));
+      vec3 bc=pow(1.-exp(-b.rgb*lightB*1.5),vec3(.4545))*mix(1.,.5,under);bc=mix(bc,haze,1.-exp(-.04*zd));
       float vis=(1.-coldB)*((cover<.5||g4.x>zd-.2)?1.:0.)*mix(1.,.5*smoothstep(.2,0.,lp.y),under);
       col=mix(col,bc,b.a*vis);}}}
   // pines: drawn as cards into their own picture, lit here
@@ -133,10 +135,11 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     float sd=clamp(.3+.7*side*sign(SUN.x),0.,1.)*(.8+.2*side*side);
     float lineT=mix(3.8,-1.,smoothstep(-.02,.25,E));float litH=smoothstep(lineT,lineT+.9,pp.y)*smoothstep(-.035,.01,E);
     vec3 lc=pa*(pow(skyCol(vec3(0,1,0)),vec3(2.2))*.84+SC*sd*3.*litH*(.35+.65*smoothstep(0.,.2,E))+vec3(.62,.7,.92)*.5*NIGHT);
-    lc=pow(1.-exp(-lc*1.5),vec3(.4545));lc=mix(lc,haze*.8,.08+.92*(1.-exp(-.03*z)));
+    lc=pow(1.-exp(-lc*1.5),vec3(.4545));lc=mix(lc,haze*.8,.08+.92*(1.-exp(-.04*z)));
     lc=mix(lc,fogTint,fogAt(pp.y,z,pp.xz));col=mix(col,lc,min(tr.a,1.));}
 ` + m.slice(p1)
-m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(col,1);')
+m = rep(m, '.3*smoothstep(2.6,.9,hc)*smoothstep(7.,18.,t)', '.42*smoothstep(2.8,.9,hc)*smoothstep(6.,16.,t)')
+m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(grade(col,uv,rd,haze),1);')
 const NU = 'uniform vec3 cam,sumL,sumR;uniform float yaw;uniform vec2 AO,AS;uniform sampler2D gb,atlas,pinesTex;\n'
 const H = '#version 300 es\nprecision highp float;\n'
 const passes = Object.fromEntries(readFileSync(here + 'src/passes.glsl', 'utf8').split('//## ').slice(1).map(s => [s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n') + 1)]))
