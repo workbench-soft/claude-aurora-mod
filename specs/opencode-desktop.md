@@ -30,14 +30,14 @@ Build the bundled scene from the checked-in drone demo. Keep a separate embed pe
 
 ## Implementation checklist
 
-- [ ] O01: Package and register the desktop scene. Paths are `integrations/opencode/` and `scripts/build-opencode.mjs`. Evidence pending.
-- [ ] O02: Verify the registered scene on Windows. Depends on O01. Evidence pending.
+- [x] O01: Package and register the desktop scene. Paths are `integrations/opencode/` and `scripts/build-opencode.mjs`. Bundle, renderer syntax, locale keys and panel lifecycle checks passed.
+- [ ] O02: Verify the registered scene on Windows. Depends on O01. Windows detects Aurora and shows the enable prompt. Live rendering awaits local approval.
 
 ## Continuation
 
 - Updated 2026-12-21. Baseline `4a906da`.
 - Active branch `feat/aurora-open-code`.
-- Next task O01. Use an OpenCode Desktop build that supports GUI plugins.
+- Next task O02 after OpenCode approval. [Aurora PR #1](https://github.com/workbench-soft/claude-aurora-mod/pull/1).
 
 ## Changes
 
