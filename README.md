@@ -48,12 +48,14 @@ The camera answers the mouse, with the weight of a real camera.
 - **Look** the camera looks a little toward the pointer. Most of the move
   comes within half a second, and the rest eases in over about 5 seconds.
 - **Edges** with the pointer in the outer part of the window the camera keeps
-  panning that way. It slows to a stop at the scene's limit.
+  panning that way, also while the mouse rests there. It slows to a stop at
+  the scene's limit and stays there.
 - **By itself** left alone, the camera floats back over a minute or so and
   wanders slowly.
 - **Where the mouse comes from** the app gives the shader its pointers. The
   `drift` engine in `shader/` and `shader-fixed/` reads the first one and
-  keeps its state in two texels between frames.
+  keeps its state in three texels between frames. The app drops a pointer
+  that rests, so the engine keeps the mouse's last place.
 - **Reduce Motion** the drift is off.
 
 In the fixed view whole layers slide (`shader-fixed/pan.ts`). The land layer

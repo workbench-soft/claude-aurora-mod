@@ -17,7 +17,7 @@ the view that way. With the mouse away the view floats back and wanders.
 ## How it works: modules, files, data
 
 - **Pointer** the shader language gives `pointers`, the app's pointers with `where` from 0 to 1. A `ui.pointer` hook hears clicks only, so the hooks stay as they are.
-- **State** `shader/drift.ts` and `shader-fixed/drift.ts` hold `lean`, a buffer of 2 texels. Texel 0 keeps the pan's place and speed. Texel 1 keeps the look, once with a time of 0.35 s and once with 1.6 s.
+- **State** `shader/drift.ts` and `shader-fixed/drift.ts` hold `lean`, a buffer of 3 texels. Texel 0 keeps the pan's place and speed. Texel 1 keeps the look, once with a time of 0.35 s and once with 1.6 s. Texel 2 keeps the mouse's last place, since the app drops a pointer that rests.
 - **Pan** past 0.7 of the way to the window's edge the pan's speed rises to 0.25 of the range a second. The speed falls to 0 over the last 0.3 before the limit.
 - **Wander** with no push the pan eases toward two slow sines, periods 57 and 82 seconds, with a time of 25 s.
 - **Lean** the lean is 0.7 of the pan plus 0.3 of the look, from -1 to 1 on each axis.
@@ -56,3 +56,4 @@ the view that way. With the mouse away the view floats back and wanders.
 - **More inertia** the owner asked for a drift that runs on for up to 5 seconds. The spring's rate went from 5 to 1.1 and its damping from 0.75 to 0.8, in both engines and in the demo.
 - **Wider, and by itself** the owner found the drift almost static and asked for a slow drift with no mouse. The fixed view got `ZOOM`, the flight lean grew to 0.07, and the goal got the wander.
 - **Edges, more scene, quicker answer** the owner found the drift unnatural and the picture too tight, and asked for a pan that keeps going at the edges. The engine got the pan and look model, the enlargement went, and the land is baked with spare room.
+- **Resting mouse** the view swung back to the middle while the mouse sat at an edge. The engine now keeps the mouse's last place, so the pan goes on to the scene's limit and stays.
