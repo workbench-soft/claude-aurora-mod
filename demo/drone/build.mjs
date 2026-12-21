@@ -54,6 +54,21 @@ m = rep(m, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));vec3 ro=vec3(sw.x,1
   // The opening tilt: `dip` is how far the horizon sits below its place. H stays the height on the screen, Y and q become heights in the settled frame.
   'vec2 uv=point/size;float H=Y;Y+=dip;q.y+=dip;point.y+=dip*size.y;vec3 ro=cam;vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;vec3 rd=normalize(rdu);float Xs=X+1.5*yaw;')
 m = rep(m, 'vec3 moA=vec3(0.,0.,1.);', 'vec3 moA=fw;')
+// The rain and the snow hang in the air, as in the mod's `storm` and `snow` engines: `flown` is how far the camera has flown, in snow cells to its right and snow layers forward.
+m = rep(m, 'float rx=(X+Y*.18);float rn=noise2(vec2(rx*330.,Y*7.+tm*6.))*(.5+.5*noise2(vec2(rx*9.+tm*.2,Y*2.+tm*1.5)));',
+  'float rx=Xs+flown.z/36.+Y*.18,ry=Y+cam.y*.25;float rn=noise2(vec2(rx*330.,ry*7.+tm*6.))*(.5+.5*noise2(vec2(rx*9.+tm*.2,ry*2.+tm*1.5)));')
+{
+  const a = m.indexOf('if(fall>.01){float fk=0.;'), b = m.indexOf('  gl_FragColor=vec4(col,1);')
+  if (a < 0 || b < a) throw new Error('missing: the snow')
+  m = m.slice(0, a) + `if(fall>.01){float fk=0.;float sx=q.x+1.5*yaw,sy=Y-.29;
+    for(int k=0;k<4;k++){float fk2=float(k);float dp=fract((fk2+.5-flown.y)/4.)*4.;float sc=15.5+17.*dp,sp=1.-.17*fk2;
+      vec2 g=vec2(sx*sc+tm*(.1+1.6*bz)*sp+.35*sin(Y*5.+tm*.4+fk2*2.)+flown.x,sy*sc+tm*(.9+.8*bz)*sp+cam.y*9.);vec2 id=floor(g)+fk2*19.;
+      float big=hash2(id+vec2(11.,5.));vec2 f=fract(g)-.5-(vec2(hash2(id),hash2(id+7.))-.5)*.7-vec2(sin(tm*(.7+big)+big*40.)*.08,0.);
+      fk+=step01(hash2(id+3.)-.75+.55*fall)*smoothstep(.035+.06*big*big,.01,length(f))*(.45+.55*big)*(1.09-.18*dp)*smoothstep(0.,.5,dp)*smoothstep(4.,3.5,dp);}
+    col=mix(col,haze*1.05+.12,bz*.4*(.75+.25*fbm2(vec2(Xs*2.+tm*.4,Y*3.))));
+    col=mix(col,vec3(.9,.93,1.)*(WD+.6*WT+.3*NIGHT),clamp(fk,0.,1.)*.7*smoothstep(0.,.05,fall));}}
+` + m.slice(b)
+}
 // As in the mod: the sky's lights and clouds are drawn above a line of the screen alone. While the camera tilts down, the sky under it keeps its stars and the rest fades out toward it.
 m = rep(m, 'vec3 col=base+star*vec3(.85,.9,1.)*NIGHT;', 'vec3 col=base+star*vec3(.85,.9,1.)*NIGHT;vec3 plain=col;float tilting=smoothstep(0.,.25,dip);')
 m = rep(m, '  fogTint=haze*1.12', '  col=mix(plain,col,H>.35?mix(1.,smoothstep(.36,.8,H),tilting):0.);\n  fogTint=haze*1.12')
@@ -173,7 +188,7 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
 ` + m.slice(p1)
 m = rep(m, '.3*smoothstep(2.6,.9,hc)*smoothstep(7.,18.,t)', '.42*smoothstep(2.8,.9,hc)*smoothstep(6.,16.,t)')
 m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(grade(col,uv,rd,haze)*fadeIn,fadeIn);')
-const NU = 'uniform vec3 cam,sumL,sumR;uniform float yaw;uniform vec2 AO,AS;uniform sampler2D gb,atlas,pinesTex;\n'
+const NU = 'uniform vec3 cam,sumL,sumR;uniform float yaw;uniform vec3 flown;uniform vec2 AO,AS;uniform sampler2D gb,atlas,pinesTex;\n'
 const H = '#version 300 es\nprecision highp float;\n'
 const passes = Object.fromEntries(readFileSync(here + 'src/passes.glsl', 'utf8').split('//## ').slice(1).map(s => [s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n') + 1)]))
 const S = { ref, sky: H + U + NU + 'out vec4 o;\n' + lib + rockParts.lib + m }

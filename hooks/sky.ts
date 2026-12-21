@@ -380,6 +380,26 @@ const clouds = (rd: vec3, under: vec4) => {
   return vec4(mix(under, vec4(lit, 1), cover * 0.85))
 }
 
+// ---- shader/travel.ts
+// How far the camera has flown, summed frame by frame, so the snow and the rain can hang in the air (`snow`, `storm`).
+// A turn changes which way is right, so the sum follows the path: the camera's place alone can't give it.
+
+/** The cells a snow layer shifts for one world unit sideways or up: the layer of 24 cells a screen height is 4 units away. */
+const CELLS = 9
+/** The share of the gap between two snow layers that one unit forward brings each layer nearer. */
+const NEARER = 6 / 17
+
+/** The sum after this frame for the camera `cam`, its place and heading, which was at `from`. In y the layers flown forward, in z the cells flown to the right. */
+// In x the same cells for the snow. Its layers turn with the heading before they grow, so a step forward adds the share that keeps the growth about the screen's middle.
+const travelled = (cam: vec4, was: vec4, from: vec4) => {
+  const dx = cam.x - from.x
+  const dz = cam.z - from.y
+  const right = (dx * cos(cam.w) - dz * sin(cam.w)) * CELLS
+  const nearer = (dx * sin(cam.w) + dz * cos(cam.w)) * NEARER
+
+  return first ? vec4(0) : vec4(fract((was.x + right + nearer * 25.5 * cam.w) / 4096) * 4096, fract((was.y + nearer) / 4) * 4, fract((was.z + right) / 4096) * 4096, 0)
+}
+
 // ---- shader/flight.ts
 // The flight: the camera flies like a drone, a new route each lap, picked by the lap's number. Every route
 // leaves home and comes back the same way, so laps join smoothly. Between, it rounds a summit, drops
@@ -443,11 +463,11 @@ const flown = () => {
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
 const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.15)))
-/** Two texels in one pass: the heading's sine with the sky overhead, then the two summits on screen. */
-const heading: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
+/** Four texels in one pass: the heading's sine with the sky overhead, the two summits on screen, how far the camera has flown (`travel`), where it was. */
+const heading: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
-  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : vec4(cam.xz, 0, 0)
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
@@ -580,6 +600,9 @@ const summitClouds = (under: vec4, haze: vec3, x: number, Y: number) => {
 // A storm day: a dark deck of mammatus, the pouches that hang under a storm cloud,
 // then fine rain over the whole view and a lightning bolt every few seconds. Winter storms snow: see `snow`.
 
+/** How far the camera has flown (`travel`): x in snow cells to its right as the snow takes them, y in snow layers forward, z the cells alone. */
+const FLOWN = vec3(vec4(heading.at(vec2(2, 0))).xyz)
+
 /** The storm deck over the sky: dark, with rows of soft pouches the low sun lights from the side. */
 const stormDeck = (rd: vec3, under: vec4, haze: vec3) => {
   if (rd.y < 0) {
@@ -610,10 +633,12 @@ const stormDeck = (rd: vec3, under: vec4, haze: vec3) => {
 }
 
 /** Fine slanted rain, and a bolt that strikes on about half of each 3.5 seconds and flickers out. */
+// The rain hangs in the air 6 units away: it slides with the camera's heading, and against its way sideways and up.
 const rainAndLightning = (under: vec3, haze: vec3, X: number, Y: number, W: number) => {
   const wet0 = STORM * (1 - COLD)
-  const slant = X + Y * 0.18
-  const rain = noise2(vec2(slant * 330, Y * 7 + T * 6)) * (0.5 + 0.5 * noise2(vec2(slant * 9 + T * 0.2, Y * 2 + T * 1.5)))
+  const slant = X + PAN + FLOWN.z / 36 + Y * 0.18
+  const up = Y + EYE.y * 0.25
+  const rain = noise2(vec2(slant * 330, up * 7 + T * 6)) * (0.5 + 0.5 * noise2(vec2(slant * 9 + T * 0.2, up * 2 + T * 1.5)))
   const wet = vec3(mix(under, haze * 0.9 + vec3(0.04, 0.04, 0.04), wet0 * (0.16 + 0.22 * smoothstep(0.45, 0.85, rain))))
   const strike = floor(T / 3.5)
   const since = fract(T / 3.5)
@@ -658,15 +683,21 @@ const rainbow = (under: vec3, rd: vec3) => {
 // flakes driven sideways and a white veil over the view.
 
 /** Four layers of fine flakes, each its own size and flutter; the far ones are small, slow and faint. */
+// The flakes hang in the air. A layer's cells a screen height are its depth, so one shift in cells moves near flakes further than far ones.
 const snowfall = (under: vec3, haze: vec3, X: number, Y: number) => {
   const blizzard = STORM * COLD
   const fall = max(SNOWFALL, STORM) * COLD
+  // From the point the camera flies toward, turned with its heading as the stars are.
+  const x = X - (0.5 * size.x) / size.y + PAN
+  const y = Y - 0.29
   let flakes = 0
   for (let k = 0; k < 4; k += 1) {
-    const scale = 24 + 17 * k
+    // Flying forward brings a layer nearer. At the camera it fades out and starts again at the far end.
+    const depth = fract((k + 0.5 - FLOWN.y) / 4) * 4
+    const scale = 15.5 + 17 * depth
     const speed = 1 - 0.17 * k
     const across = T * (0.1 + 1.6 * blizzard) * speed + 0.35 * sin(Y * 5 + T * 0.4 + k * 2)
-    const g = vec2(X * scale + across, Y * scale + T * (0.9 + 0.8 * blizzard) * speed)
+    const g = vec2(x * scale + across + FLOWN.x, y * scale + T * (0.9 + 0.8 * blizzard) * speed + EYE.y * CELLS)
     const id = vec2(floor(g) + vec2(k * 19, k * 19))
     const big = hash2(vec2(id + vec2(11, 5)))
     const jitter = vec2(hash2(id) - 0.5, hash2(vec2(id + vec2(7, 7))) - 0.5)
@@ -674,9 +705,10 @@ const snowfall = (under: vec3, haze: vec3, X: number, Y: number) => {
     const flutter = vec2(sin(T * (0.7 + big) + big * 40), 0) * 0.08
     const f = vec2(fract(g) - vec2(0.5, 0.5) - jitter * 0.7 - flutter)
     const here = step01(hash2(vec2(id + vec2(3, 3))) - 0.75 + 0.55 * fall)
-    flakes += here * smoothstep(0.035 + 0.06 * big * big, 0.01, length(f)) * (0.45 + 0.55 * big) * (1 - 0.18 * k)
+    const shows = (1.09 - 0.18 * depth) * smoothstep(0, 0.5, depth) * smoothstep(4, 3.5, depth)
+    flakes += here * smoothstep(0.035 + 0.06 * big * big, 0.01, length(f)) * (0.45 + 0.55 * big) * shows
   }
-  const gust = 0.75 + 0.25 * fbm2(vec2(X * 2 + T * 0.4, Y * 3))
+  const gust = 0.75 + 0.25 * fbm2(vec2((X + PAN) * 2 + T * 0.4, Y * 3))
   const veil = vec3(mix(under, haze * 1.05 + vec3(0.12, 0.12, 0.12), blizzard * 0.4 * gust))
   const white = vec3(vec3(0.9, 0.93, 1) * (DAYLIGHT + 0.6 * TWILIGHT + 0.3 * NIGHT))
 

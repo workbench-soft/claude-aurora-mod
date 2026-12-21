@@ -25,3 +25,8 @@ let WAY=ROUTES[0];
 const flight=f=>{const n=WAY.length,s=((f%1)+1)%1*n,i=Math.floor(s),t=s-i,p=k=>WAY[((i+k)%n+n)%n];
  const cr=j=>{const a=p(-1)[j],b=p(0)[j],c=p(1)[j],d=p(2)[j];return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-3*c+d-a)*t*t*t)};
  return{cam:[cr(0),cr(1),cr(2)],yaw:cr(3)}};
+// How far the camera has flown along the route up to f, summed as the shader's `travel` engine does: snow cells to its right as the snow takes them, snow layers forward, the cells alone.
+const SUMS=new Map(),STEPS=4000;let flownBase=[0,0,0];
+const travel=f=>{let t=SUMS.get(WAY);if(!t){t=[[0,0,0]];let a=flight(0);for(let i=1;i<=STEPS;i++){const b=flight(i/STEPS),dx=b.cam[0]-a.cam[0],dz=b.cam[2]-a.cam[2],c=Math.cos(b.yaw),s=Math.sin(b.yaw),p=t[i-1];
+  const r=(dx*c-dz*s)*9,n=(dx*s+dz*c)*6/17;t.push([p[0]+r+n*25.5*b.yaw,p[1]+n,p[2]+r]);a=b}SUMS.set(WAY,t)}
+ const x=Math.min(Math.max(f,0),1)*STEPS,i=Math.min(Math.floor(x),STEPS-1),k=x-i;return[0,1,2].map(j=>flownBase[j]+t[i][j]+(t[i+1][j]-t[i][j])*k)};

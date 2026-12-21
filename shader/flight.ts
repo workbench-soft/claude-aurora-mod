@@ -8,6 +8,7 @@ import { buffer, cos, dot, floor, fract, sin, size, sqrt, still, table, time, ve
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
 import { HORIZON, LEAN } from './drift'
+import { travelled } from './travel'
 
 /** Seconds a lap takes. */
 const LAP = 210
@@ -64,11 +65,11 @@ const flown = () => {
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
 export const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.15)))
-/** Two texels in one pass: the heading's sine with the sky overhead, then the two summits on screen. */
-export const heading: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
+/** Four texels in one pass: the heading's sine with the sky overhead, the two summits on screen, how far the camera has flown (`travel`), where it was. */
+export const heading: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
-  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : vec4(cam.xz, 0, 0)
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))

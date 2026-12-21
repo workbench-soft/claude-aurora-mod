@@ -81,6 +81,15 @@ mountains. The plan is in `specs/sky-first-start.md`.
   brings the mountains.
 - **Reduce Motion** the land stands from the first moment, with no tilt.
 
+## Snow and rain in the flight view
+
+The flakes and the rain hang in the air, so the view moves past them. The plan
+is in `specs/snow-in-flight.md`.
+
+- **Travel** `shader/travel.ts` sums the camera's steps to its right and forward, frame by frame, in a texel of the `heading` buffer.
+- **Snow** each layer in `shader/snow.ts` has a depth. Near flakes shift more than far ones, and they spread out as the camera flies forward.
+- **Rain** the streaks in `shader/storm.ts` slide with the heading and against the camera's way.
+
 ## Demo pages
 
 Both pages are browser copies of the renderer, with sliders for the time of
