@@ -153,11 +153,13 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     pa=mix(pa,vec3(.92,.95,1.),snowy);
     float sd=clamp(.3+.7*side*sign(SUN.x),0.,1.)*(.8+.2*side*side);
     float lineT=mix(3.8,-1.,smoothstep(-.02,.25,E));float litH=smoothstep(lineT,lineT+.9,pp.y)*smoothstep(-.035,.01,E);
-    vec3 lc=pa*(pow(skyCol(vec3(0,1,0)),vec3(2.2))*.84+SC*sd*3.*litH*(.35+.65*smoothstep(0.,.2,E))+vec3(.62,.7,.92)*.5*NIGHT);
+    vec3 lc=pa*(pow(skyCol(vec3(0,1,0)),vec3(2.2))*1.1+SC*sd*3.*litH*(.35+.65*smoothstep(0.,.2,E))+vec3(.62,.7,.92)*.5*NIGHT);
     lc=pow(1.-exp(-lc*1.5),vec3(.4545));
     // The same air as the ground at its foot: haze by distance, the veil on the lower slopes, the valley fog.
     float tt=z*length(rdu)/1.5,veilT=.42*smoothstep(2.8,.9,pp.y)*smoothstep(6.,16.,tt),fogT=fogAt(pp.y,tt,pp.xz),airT=exp(-.04*tt)*(1.-veilT),clearT=airT*(1.-fogT);
     lc=mix(mix(haze,lc,airT),fogTint,fogT);
+    // In thick air a tree stays a little darker than the slope behind it: a soft silhouette, gone by the far end of the forest.
+    lc=mix(lc,min(lc,col*.86),smoothstep(.5,.2,clearT)*smoothstep(30.,16.,tt)*(1.-snowy));
     // A shadow has no leaf shade: there the ground keeps its own color, cooled to the blue of the sky that still lights it.
     // It shows only where the ground faces the light, and fades with the air in front of it like the tree that casts it.
     vec4 gk=texture(rockMap,uv);float faces=dot(normalize(vec3(gk.x,sqrt(max(1.-gk.x*gk.x-gk.y*gk.y,.01)),gk.y)),E<-.02?MOON:SUN);

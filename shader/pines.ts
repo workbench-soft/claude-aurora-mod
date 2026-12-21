@@ -40,7 +40,8 @@ export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 3
   return vec4(base, stand(at, base, length(slope), a) + 2 * kind, slope)
 })
 
-export const pines: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 })
+// The tree picture is a little under the size of the finished picture: a bigger one costs sharpness everywhere and shows no more.
+export const pines: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 })
 
 // Rows and columns run from the edges of the grove in toward the camera, so near trees cover far ones.
 const HOME = vec2(clamp(floor((EYE.xz - GROVE_CORNER) / TREE_GAP), vec2(0), vec2(ACROSS, DEEP)))

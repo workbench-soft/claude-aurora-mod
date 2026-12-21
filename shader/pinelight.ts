@@ -41,7 +41,7 @@ export const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: v
   const line = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
   const lit = smoothstep(line, line + 0.9, pos.y) * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * facing * 3 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
-  let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.62, 0.7, 0.92) * 0.5 * NIGHT))
+  let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 1.1 + sun + vec3(0.62, 0.7, 0.92) * 0.5 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // The same air as the ground at its foot, by the rules of `landlight`: haze by distance, the veil on the lower slopes, the valley fog.
   const veil = 0.42 * smoothstep(2.8, 0.9, pos.y) * smoothstep(6, 16, t)
@@ -49,6 +49,8 @@ export const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: v
   const air = exp(-0.04 * t) * (1 - veil)
   const clear = air * (1 - fog)
   col = vec3(mix(mix(haze, col, air), tint, fog))
+  // In thick air a tree stays a little darker than the slope behind it: a soft silhouette, gone by the far end of the forest.
+  col = vec3(mix(col, min(col, under * 0.86), smoothstep(0.5, 0.2, clear) * smoothstep(30, 16, t) * (1 - snowy)))
   // A shadow has no leaf shade: there the ground keeps its own color, cooled to the blue of the sky that still lights it.
   // It shows only where the ground faces the light, and fades with the air in front of it like the tree that casts it.
   const faces = dot(roughly(vec4(rockmap.sample(uv))), SHADOW_LIGHT)

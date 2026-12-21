@@ -200,6 +200,8 @@ void main(){
     float cu=u0+(1.-u0)*(mix(.17,.3,broad)+mix(.225,.15,broad)*fi+.1*(h-.5));
     vec2 q=vec2((dx-tall*spread*(kq-.5)*(1.3-.27*fi))/(tall*(.15+.1*h)*(1.-.15*fi)*rx),(up-cu)/((1.-u0)*(.15+.06*kq)*ry));
     float d=dot(q,q);if(d<best){best=d;lift=q.y;}}
+  // The pads of a crown stay inside one round dome that fits the card, so no pad is cut off square.
+  vec2 dome=vec2(dx/(.38*tall),(up-u0-(1.-u0)*.56)/((1.-u0)*.33));best=max(best,pads*dot(dome,dome));
   float rag=noise2(vec2(dx/tall*15.+cell,up*15.+cell*.3));best+=(rag-.5)*mix(1.3,1.5,broad);
   float soft=8.*edge/tall;
   crown=mix(crown,smoothstep(1.+soft,1.-soft,best),pads);
