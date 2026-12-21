@@ -34,13 +34,19 @@ vec4 boat(vec2 p,float e){
   return vec4(c,max(a,sail));
 }
 `
+// The film look: a thin valley haze on clear days, stronger haze by distance, and the grade at the end.
+lib = rep(lib, 'clamp(fogAmt*1.5*low', 'clamp(max(fogAmt,.14+.08*WT)*1.5*low') + readFileSync(here + 'src/film.glsl', 'utf8')
 let m = main
 m = rep(m, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));vec3 ro=vec3(sw.x,1.7+sw.y,0);vec3 rd=normalize(vec3(q.x,q.y+.21,1.5));',
   'vec3 ro=cam;vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;vec3 rd=normalize(rdu);float Xs=X+1.5*yaw;vec2 uv=point/size;')
 m = rep(m, 'vec3 moA=vec3(0.,0.,1.);', 'vec3 moA=fw;')
 m = rep(m, 'vec2 cell=floor(vec2(X,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(X,Y)*90.)', 'vec2 cell=floor(vec2(Xs,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(Xs,Y)*90.)')
-m = rep(m, '(ridge1(X*(1.7+.3*float(k))+float(k)*11.3)-.3)', '(ridge1(Xs*(1.7+.3*float(k))+float(k)*11.3)-.3)')
-m = rep(m, 'col=fogBand(col,Y,X,sk-.004,float(k));', 'col=fogBand(col,Y,Xs,sk-.004,float(k));')
+// The far ranges: each one stands on a circle round the home view, so it holds its bearing and its height over the horizon in flight.
+m = rep(m, 'float sk=.455-.06*smoothstep(.75,.1,X)-.018*float(k)+(.11-.006*float(k))*(ridge1(X*(1.7+.3*float(k))+float(k)*11.3)-.3);\n    col=fogBand(col,Y,X,sk-.004,float(k));',
+  `float rad=480.-55.*float(k);vec2 way=rr.xz*q.x+fw.xz*1.5;float al=dot(ro.xz,way),sp=dot(way,way);
+    float tf=(sqrt(al*al-sp*(dot(ro.xz,ro.xz)-rad*rad))-al)/sp;vec2 hit=ro.xz+way*tf;float sx=1.5*atan(hit.x,hit.y)+.8;
+    float sk=.29+((.165-.06*smoothstep(.75,.1,sx)-.018*float(k)+(.11-.006*float(k))*(ridge1(sx*(1.7+.3*float(k))+float(k)*11.3)-.3))*rad/1.5+1.7-ro.y)/tf;
+    col=fogBand(col,Y,1.5*(yaw+atan(q.x,1.5))+.8,sk-.004,float(k));`)
 const l0 = m.indexOf('  // land'), l1 = m.indexOf('  vec3 pos=ro+rd*t;float ee=.002*t+.001;float hc=pos.y;')
 const l2 = m.indexOf('  float grain=fbm2(pos.xz*5.);')
 if (l0 < 0 || l1 < 0 || l2 < 0) throw new Error('land block')
@@ -94,7 +100,7 @@ m = rep(m, '  lc=pow(1.-exp(-lc*1.5),vec3(.4545));\n  lc=mix(lc,haze,1.-exp(-.02
     lc=mix(lc,mix(haze,vec3(1.),.5),spray*(.6+.4*noise2(vec2(ac*20.+tm*.1,al*30.-tm*.3))));
     lc=mix(lc,wl,clamp(smoothstep(fw_,fw_*.2,abs(ac))*strand*(.5+.5*st)*(.5+.5*steep)+.3*steep*smoothstep(fw_*2.,fw_*.6,abs(ac))*st,0.,1.)*ends);
   }
-  lc=mix(lc,haze,1.-exp(-.028*t));`)
+  lc=mix(lc,haze,1.-exp(-.04*t));`)
 m = rep(m, 'vec2 cq=vec2(q.x,Y)+sw*1.5/22.;', `vec2 cq=vec2(q.x+1.5*yaw,Y);
   // The summit clouds hang at the summits' depth: land nearer than that hides them, and a summit stands half inside its own cloud.
   float xl=sumL.x+1.5*yaw,xr=sumR.x+1.5*yaw;float reach=sumL.x>5.?(sumR.x>5.?12.:sumR.z):(sumR.x>5.?sumL.z:mix(sumL.z,sumR.z,clamp((cq.x-xl)/(xr-xl+1e-4),0.,1.)));
@@ -112,7 +118,7 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     if(zd>.3){float kk=1.5/zd;vec2 lp=vec2((X-.5*size.x/size.y-dot(rel,rr)*kk)/kk*sign(cos(ph)),(Y-rel.y*kk-.29)/kk);
       float under=step(lp.y,0.);lp=mix(lp,vec2(lp.x+.004*sin(lp.y*500.+tm*3.),-lp.y*1.5),under);
       vec4 b=boat(lp,1.2/(kk*size.y)*(1.+under));
-      vec3 bc=pow(1.-exp(-b.rgb*lightB*1.5),vec3(.4545))*mix(1.,.5,under);bc=mix(bc,haze,1.-exp(-.028*zd));
+      vec3 bc=pow(1.-exp(-b.rgb*lightB*1.5),vec3(.4545))*mix(1.,.5,under);bc=mix(bc,haze,1.-exp(-.04*zd));
       float vis=(1.-coldB)*((cover<.5||g4.x>zd-.2)?1.:0.)*mix(1.,.5*smoothstep(.2,0.,lp.y),under);
       col=mix(col,bc,b.a*vis);}}}
   // pines: drawn as cards into their own picture, lit here
@@ -134,10 +140,11 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     float sd=clamp(.3+.7*side*sign(SUN.x),0.,1.)*(.8+.2*side*side);
     float lineT=mix(3.8,-1.,smoothstep(-.02,.25,E));float litH=smoothstep(lineT,lineT+.9,pp.y)*smoothstep(-.035,.01,E);
     vec3 lc=pa*(pow(skyCol(vec3(0,1,0)),vec3(2.2))*.84+SC*sd*3.*litH*(.35+.65*smoothstep(0.,.2,E))+vec3(.62,.7,.92)*.5*NIGHT);
-    lc=pow(1.-exp(-lc*1.5),vec3(.4545));lc=mix(lc,haze*.8,.08+.92*(1.-exp(-.03*z)));
+    lc=pow(1.-exp(-lc*1.5),vec3(.4545));lc=mix(lc,haze*.8,.08+.92*(1.-exp(-.04*z)));
     lc=mix(lc,fogTint,fogAt(pp.y,z,pp.xz));col=mix(col,lc,min(tr.a,1.));}
 ` + m.slice(p1)
-m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(col,1);')
+m = rep(m, '.3*smoothstep(2.6,.9,hc)*smoothstep(7.,18.,t)', '.42*smoothstep(2.8,.9,hc)*smoothstep(6.,16.,t)')
+m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(grade(col,uv,rd,haze),1);')
 const NU = 'uniform vec3 cam,sumL,sumR;uniform float yaw;uniform vec2 AO,AS;uniform sampler2D gb,atlas,pinesTex;\n'
 const H = '#version 300 es\nprecision highp float;\n'
 const passes = Object.fromEntries(readFileSync(here + 'src/passes.glsl', 'utf8').split('//## ').slice(1).map(s => [s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n') + 1)]))

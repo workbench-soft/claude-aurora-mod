@@ -34,6 +34,7 @@ scan lines. The far view keeps its look.
 - **A buffer for the reads** the validator charged about 0.05 of sharpness for each tile read in the picture. In a buffer at 0.44 a read costs 0.3 ms, so the reads sit there.
 - **Two reads** a third read for fine cracks took the view under 0.6. At the buffer's size the rib read already shows the tile's finest octave.
 - **`lay` is gone** a shader holds 24 passes and the view had 23. `rockmap` took over the atlas lookup from `lay`, so the view now has 24.
+- **`zenith` is gone** the mouse drift added the `lean` buffer, so the merged view stood at 25 passes. The sky's colour overhead moved into the `heading` texel in `shader/flight.ts`. That texel holds the heading's sine, and the cosine is its positive root.
 - **Normal only** the land's height stays as it is, so the trees, the lake and the camera path keep their ground.
 - **No cast shadows** a shadow march per pixel costs more than the view has left.
 
@@ -59,5 +60,6 @@ scan lines. The far view keeps its look.
 - **Causes** the rock colour was a noise of world height, so stripes ran level across every face. The `atlas` holds one normal per 0.027 world units and the 2 crease octaves were weak, so near faces had no fine form. The snow edge came from a slow noise and a smooth normal.
 - **Changes** new `shader/rocktile.ts` and `shader/rock.ts`. `shader/landlight.ts`, `shader/land.ts`, `shader/water.ts`, `shader/main.ts`, the order list in `scripts/build-shader.mts`. In the demo `src/rock.glsl`, `src/passes.glsl`, `src/page.html`, `build.mjs`. The built files.
 - **Measured** sharpness 0.66 before and 0.62 after, memory 125.2 MB before and 130.5 MB after.
+- **After the merge with the film look, the far ranges and the mouse drift** sharpness 0.60, memory 130.4 MB, 24 passes.
 - **Steps** the spec, the demo, the mod's engines, the built files.
 - **Docs** this spec. The README names no engine.

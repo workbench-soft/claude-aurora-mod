@@ -34,6 +34,6 @@ the corners fall off, and bright clouds no longer glare behind the chat.
 ## Checks
 
 - Build, `--check`, `tsc`, `claude plugin validate .` and `claude plugin test .` pass.
-- The fixed view keeps sharpness at 1.0 or above and memory under 160 MB.
+- The fixed view keeps sharpness at 1.0 or above and memory under 160 MB. After the change the validator gives 1.06 and 125.6 MB.
 - The flight demo is compared before and after at noon, sunset and night.
 - The fixed view renders only inside the Claude app, so its look is checked there by the owner.
