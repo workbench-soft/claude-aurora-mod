@@ -236,7 +236,7 @@ const COLD = smoothstep(1.4, 0.8, SNOWLINE)
 // that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
-// The state sits here, in three texels, stepped each frame.
+// The state sits here, in four texels, stepped each frame.
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
 const EDGE = 0.7
@@ -262,12 +262,13 @@ const push = (m: number, at: number) => {
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
 
-/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. Texel 2: where the mouse last was. */
-const lean: Buffer = buffer({ size: [3, 1], float: 32, filter: 'nearest' }, p => {
+/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. */
+/** Texel 2: the seconds since the first frame, up to a minute. Texel 3: where the mouse last was. */
+const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   const seen = mouse()
   // A mouse that rests, or sits over the app's own panels, stays where it was last seen. Reduce Motion holds it in the middle.
-  const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(2, 0))).xy) * (1 - still))
+  const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(3, 0))).xy) * (1 - still))
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
   const want = vec2(push(m.x, pan.x), push(m.y, pan.y))
@@ -279,12 +280,25 @@ const lean: Buffer = buffer({ size: [3, 1], float: 32, filter: 'nearest' }, p =>
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : vec4(m, 0, 0)
+  const spent = vec4(min(vec4(lean.at(vec2(2, 0))).x + step, 60), 0, 0, 0)
+
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : vec4(m, 0, 0)
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
 /** The lean this frame, from -1 to 1 each way: 0.7 pan and 0.3 look. The clamp tells the cost check its range. */
 const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.3), -1, 1))
+
+// The flight opens on the sky alone and tilts down to the land: the still scene under the shader shows only sky at first.
+const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
+/** How far the horizon sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion. */
+const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still)
+/** 1 while the camera tilts down, 0 once the land is near its place. */
+const TILTING = smoothstep(0, 0.25, DIP)
+/** The horizon's height on the screen. It sits low, leaving the sky for the aurora. */
+const HORIZON = 0.29 - DIP
+/** The picture fades in over the still scene's sky, so the swap shows no jump. */
+const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
 
 // ---- shader/atmosphere.ts
 // The sky by time of day: night, the burning bands of dawn and dusk, the blue of
@@ -429,11 +443,11 @@ const flown = () => {
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
 const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.15)))
-const heading: Buffer = buffer(ONE, () => vec4(sin(pose.at(vec2(0, 0)).w), skyColor(vec3(0, 1, 0))))
-const summits: Buffer = buffer(ONE, () => {
+/** Two texels in one pass: the heading's sine with the sky overhead, then the two summits on screen. */
+const heading: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
-  return vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
@@ -441,7 +455,7 @@ const HEADING = vec4(heading.at(vec2(0, 0)))
 const TURN = vec2(sqrt(1 - HEADING.x * HEADING.x), HEADING.x)
 /** The sky straight overhead: it lights the land, the trees and the water. */
 const OVERHEAD = vec3(HEADING.yzw)
-const SUMMITS = vec4(summits.at(vec2(0, 0)))
+const SUMMITS = vec4(heading.at(vec2(1, 0)))
 
 /** Where the camera is, and its heading. */
 const EYE = vec3(CAMERA.xyz)
@@ -452,9 +466,9 @@ const AHEAD = vec3(TURN.y, 0, TURN.x)
 /** How far the sky's flat layers slide across the screen for this heading, in screen heights. */
 const PAN = 1.5 * YAW
 
-/** The ray through a screen point, 1.5 long forward: `EYE + lens * depth / 1.5` is the point `depth` ahead. The horizon sits low, leaving the sky for the aurora. */
+/** The ray through a screen point, 1.5 long forward: `EYE + lens * depth / 1.5` is the point `depth` ahead. The horizon starts under the screen and rises to its place (`drift`). */
 const lens = (point: vec2) =>
-  vec3(RIGHT * ((point.x - size.x * 0.5) / size.y) + vec3(0, point.y / size.y - 0.29, 0) + AHEAD * 1.5)
+  vec3(RIGHT * ((point.x - size.x * 0.5) / size.y) + vec3(0, point.y / size.y - HORIZON, 0) + AHEAD * 1.5)
 
 /** The two highest summits on the screen, for the clouds that sit on them. */
 const SUMMIT_LEFT = vec2(SUMMITS.xy)
@@ -736,6 +750,47 @@ const lie = (a: vec4) => {
   return vec4(normalize(vec3(a.x, up, a.y)), a.w)
 }
 
+// ---- shader/heights.ts
+// The land's height seen from above, drawn once and fixed in the world. The planes of `strata` turn with the
+// camera, so a knife edge falls between their samples differently each frame and a summit would bob. Here each
+// point holds the highest ground within a small reach, so some sample always stands on a crest's full height.
+//   heights: x and z the highest ground in 2 by 2 points, as eighths and the rest, so 16 bits hold it finely near
+//   the camera; y the highest in 3 by 3 points, w in 4 by 4
+
+const HEIGHTS_SIZE = vec2(1280, 960)
+/** One point of the map, in world units. */
+const HEIGHTS_STEP = ATLAS_SPAN.x / 1280
+
+const heights: Buffer = buffer({ once: true, size: [1280, 960], float: 16, filter: 'linear' }, p => {
+  const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
+  let two = -1000
+  let three = -1000
+  let four = -1000
+  for (let k = 0; k < 16; k += 1) {
+    const i = k - 4 * floor(k / 4) - 1
+    const j = floor(k / 4) - 1
+    const g = ground(vec2(at + (vec2(i, j) * ATLAS_SPAN) / HEIGHTS_SIZE), 0)
+    four = max(four, g)
+    if (i > -0.5 && j > -0.5) {
+      three = max(three, g)
+      if (i < 1.5 && j < 1.5) {
+        two = max(two, g)
+      }
+    }
+  }
+
+  const eighths = floor(two * 8) / 8
+
+  return vec4(eighths, three, two - eighths, four)
+})
+
+/** The reaches are centred half a point past their own point: read them there. */
+const heightsAt = (xz: vec2) => {
+  const wide = vec4(heights.sample(vec2((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE), 0))
+
+  return vec4(wide.x + wide.z, wide.yw, 0)
+}
+
 // ---- shader/strata.ts
 // The land as the camera sees it, rebuilt every frame so the camera can fly. `strata` holds the land's
 // height on upright planes that face the camera, one column per strip of the screen. `skyline` is the
@@ -762,7 +817,11 @@ const depthOf = (plane: number) =>
 const strata: Buffer = buffer({ size: [COLUMNS, PLANES], float: 32, filter: 'linear' }, p => {
   const across = ((p.uv.x - 0.5) * size.x) / size.y
   const depth = depthOf(p.cell.y)
-  const height = ground(vec2(EYE.xz + (AHEAD.xz + RIGHT.xz * (across / 1.5)) * depth), 0)
+  // The reach widens with the gap between samples, across and in depth, so a crest keeps its height as the camera turns.
+  const gap = p.cell.y < 192 ? 0.0125 : p.cell.y < 384 ? 0.025 : p.cell.y < 640 ? 0.05 : 0.1
+  const reach = length(vec2(gap, (depth * size.x) / (size.y * 1.5 * COLUMNS))) / HEIGHTS_STEP
+  const h = vec4(heightsAt(vec2(EYE.xz + (AHEAD.xz + RIGHT.xz * (across / 1.5)) * depth)))
+  const height = reach < 1 ? mix(h.x, h.y, smoothstep(0.75, 1, reach)) : mix(h.y, h.z, smoothstep(1.5, 2, reach))
 
   return vec4(height, (height - EYE.y) / depth, p.cell.y, 1)
 })
@@ -796,7 +855,7 @@ const skyline: Buffer = buffer({ size: [COLUMNS, RUNS], float: 32, filter: 'line
 //   land: x depth ahead of the camera, y how much of the pixel the land covers
 
 const land: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 }, p => {
-  const slope = (p.uv.y - 0.29) / 1.5
+  const slope = (p.uv.y - HORIZON) / 1.5
   let lo = -1
   let hi = RUNS
   for (let i = 0; i < 7; i += 1) {
@@ -981,9 +1040,13 @@ const backVeil: Buffer = buffer(WISPS, p => {
 })
 
 const capVeil: Buffer = buffer(HEAPS, p => {
+  // The summits stay inside this band of the screen, at rest and while the camera tilts down.
+  if (p.uv.y < 0.3 || p.uv.y > 0.9) {
+    return vec4(0)
+  }
   const haze = hazeAt(vec3(normalize(lens(p.point))))
   const x = (p.point.x - size.x * 0.5) / size.y + PAN
-  const Y = p.point.y / size.y
+  const Y = p.point.y / size.y + DIP
 
   return vec4(lensClouds(vec4(summitClouds(vec4(0), haze, x, Y)), haze, x, Y))
 })
@@ -1153,7 +1216,7 @@ const tint = (i: number) =>
   vec3(sin(vec3(1 - 2.15 + AURORA_HUE * 0.9, 1 + 0.5, 1 - 1.2 - AURORA_HUE * 0.6) + i * mix(0.06, 0.11, AURORA_HUE)) * 0.5 + 0.5)
 
 const aurora: Buffer = buffer({ scale: 0.25, filter: 'linear' }, p => {
-  const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y - 0.2)
+  const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y + DIP - 0.2)
   const aim = vec3(normalize(vec3(q.x, q.y + 0.1, 0.8)))
   // The curtains hang in the world, so they turn as the camera does.
   const rd = vec3(aim.x * AHEAD.z + aim.z * AHEAD.x, aim.y, aim.z * AHEAD.z - aim.x * AHEAD.x)
@@ -1489,7 +1552,8 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const frost = kind > 1.5 && kind < 4.5 ? COLD : 0
   const pads = pine + leafy
   const dx = a4.x - (c - 0.5) * 0.06 * tall * clamp(up, 0, 1)
-  const edge = (2.5 * z) / (1.5 * size.y)
+  // The outline's soft edge: 2.5 pixels near, wider far off, so a far tree is no crisp cut-out.
+  const edge = ((2.5 * z) / (1.5 * size.y)) * (1 + 0.8 * smoothstep(7, 22, z))
   // Spruce and larch: a cone of tiers. The larch is wider, with fine ragged twigs.
   const tier = fract(up * mix(5 + 9 * c, 8 + 8 * c, larch) + b + 0.35 * noise1(up * 3 + cell))
   const side = dx > 0 ? 17 : 0
@@ -1589,7 +1653,7 @@ const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
   const blur = (z / (1.5 * size.y)) * (abs(SHADOW_WAY.y) + abs(SHADOW_WAY.x) / b4.z) + tall * (0.045 * along + 0.03 * pads)
   const shape = smoothstep(wide + blur, wide - blur, across) * smoothstep(-0.03, 0, along) * smoothstep(1, 0.82, along)
   // It lies only on the ground at the depth it reaches, and stays off the water.
-  const height = EYE.y + ((high - 0.29) * found.x) / 1.5
+  const height = EYE.y + ((high - HORIZON) * found.x) / 1.5
   const ground = (found.y > 0.5 ? 1 : 0) * smoothstep(0.25, 0.1, abs(found.x - z - deep)) * smoothstep(WATER, WATER + 0.03, height)
   const power = ELEV < -0.02 ? MOON_SHADE : max(SUN_SHADE * smoothstep(SHADE_LINE, SHADE_LINE + 0.9, height), LOW_SHADE)
 
@@ -1660,7 +1724,7 @@ const cards = shapes(
     const y = mix(min(-0.02, tip.y) - spill, max(tall * 1.04, tip.y + spill), floor(vertex / 2))
 
     return {
-      at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - 0.21 * depth) * 2, 0, depth),
+      at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
       a: vec4(x, y / tall, tall, depth),
       b: vec4(b, across, rise, cell.x + cell.y * 57 + 5000 * kind),
       hide: grows < 0.15 || depth < 0.05,
@@ -1708,7 +1772,7 @@ const fleet = shapes(
     const y = mix(-0.14, 0.21, floor(vertex / 2))
 
     return {
-      at: vec4(((dot(rel, RIGHT) + x * max(abs(RIGHT.x), 0.35)) * 3 * size.y) / size.x, ((rel.y + y) * 1.5 - 0.21 * depth) * 2, 0, depth),
+      at: vec4(((dot(rel, RIGHT) + x * max(abs(RIGHT.x), 0.35)) * 3 * size.y) / size.x, ((rel.y + y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
       a: vec4(x * (cos(turn) < 0 ? -1 : 1), y, depth, 0),
       b: vec4(0),
       hide: depth < 0.3 || COLD > 0.98,
@@ -1740,6 +1804,7 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
   const z = drawn.x / drawn.w
   const shade = drawn.y / drawn.w
   const pos = vec3(EYE + ray * (z / 1.5))
+  const t = (z * length(ray)) / 1.5
   const snowy = shade > 1.4 ? clamp((shade - 0.9) / 7.1, 0, 1) : 0
   // The card packs the tree's kind above its side: 0 spruce, 1 pine, 2 larch, 3 birch, 4 broadleaf, 5 snag, 6 a boat, 7 the tuft at a foot.
   const packed = drawn.z / drawn.w
@@ -1764,16 +1829,20 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
   const sun = vec3(SUN_COLOR * facing * 3 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.62, 0.7, 0.92) * 0.5 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
-  // Mist between the trees: even the near ones sit in the air, the far ones melt into it.
-  col = vec3(mix(col, vec3(haze * 0.8), 0.08 + 0.92 * (1 - exp(-0.04 * z))))
-  col = vec3(mix(col, tint, fogAt(pos.y, z, banks.sample(uv).x)))
+  // The same air as the ground at its foot, by the rules of `landlight`: haze by distance, the veil on the lower slopes, the valley fog.
+  const veil = 0.42 * smoothstep(2.8, 0.9, pos.y) * smoothstep(6, 16, t)
+  const fog = fogAt(pos.y, t, banks.sample(uv).x)
+  const air = exp(-0.04 * t) * (1 - veil)
+  const clear = air * (1 - fog)
+  col = vec3(mix(mix(haze, col, air), tint, fog))
   // A shadow has no leaf shade: there the ground keeps its own color, cooled to the blue of the sky that still lights it.
-  // It shows only where the ground faces the light: a slope turned away is in shade already.
+  // It shows only where the ground faces the light, and fades with the air in front of it like the tree that casts it.
   const faces = dot(roughly(vec4(rockmap.sample(uv))), SHADOW_LIGHT)
   const cool = vec3(mix(vec3(0.52, 0.56, 0.66), vec3(0.4, 0.5, 0.74), smoothstep(0.35, 0.85, under.g)))
-  col = vec3(mix(col, under * mix(vec3(1), cool, smoothstep(0, 0.2, faces)), 1 - smoothstep(0, 0.12, shade)))
+  col = vec3(mix(col, under * mix(vec3(1), cool, smoothstep(0, 0.2, faces) * clear), 1 - smoothstep(0, 0.12, shade)))
 
-  return vec3(mix(under, col, min(drawn.w, 1)))
+  // A far tree lets some of its slope show through, so it is a soft tone on the land.
+  return vec3(mix(under, col, min(drawn.w, 1) * (1 - 0.15 * smoothstep(8, 24, t))))
 }
 
 // ---- shader/fireflies.ts
@@ -1836,35 +1905,46 @@ const grade = (col: vec3, uv: vec2, rd: vec3, air: vec3) => {
 const sky = picture(p => {
   const W = size.x / size.y
   const X = p.point.x / size.y
-  const Y = p.point.y / size.y
+  // H is the height on the screen, Y the height in the settled frame: the flat layers slide with the land while the camera tilts down.
+  const H = p.point.y / size.y
+  const Y = H + DIP
   const ray = lens(p.point)
   const rd = vec3(normalize(ray))
   const base = skyColor(rd)
   const ring = halo(rd)
   const haze = vec3(base + ring * 0.5)
   const glow = NIGHT * AURORA_POWER * AURORA_SEASON
-  const lights = vec4(aurora.sample(vec2(p.uv.x, max(p.uv.y, 0.36))))
-  let col = vec3(base)
-  // The far ranges hide the sky below this line. The stars and the ranges slide with the camera's heading.
-  if (Y > 0.35) {
-    col = vec3(base + stars(X + PAN, Y) * vec3(0.85, 0.9, 1) * NIGHT + lights.rgb * 1.15 * glow)
-    col = vec3(col + meteors(X, Y, W) * NIGHT + milkyWay(rd))
-    col = vec3(veiled(vec3(moon(rd, col, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
-    col = vec3(rainbow(col, rd))
+  const lights = vec4(aurora.sample(vec2(p.uv.x, max(p.uv.y, 0.36 - DIP))))
+  // The stars and the ranges slide with the camera's heading.
+  let col = vec3(base + stars(X + PAN, Y) * vec3(0.85, 0.9, 1) * NIGHT)
+  // At rest the far ranges hide the sky below this line, so no engine draws its lights and clouds there.
+  // While the camera tilts down, the sky under the line keeps its stars and the rest fades out toward it.
+  if (H > 0.35) {
+    let full = vec3(col + lights.rgb * 1.15 * glow + meteors(X, Y, W) * NIGHT + milkyWay(rd))
+    full = vec3(veiled(vec3(moon(rd, full, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
+    col = vec3(mix(col, vec3(rainbow(full, rd)), mix(1, smoothstep(0.36, 0.8, H), TILTING)))
   }
   const tint = fogTint(haze)
-  col = vec3(farRanges(col, haze, tint, Y, p.uv.x))
+  // The land only moves down the screen in the tilt, so each line it stays under holds on the screen too.
+  if (H <= 0.64) {
+    col = vec3(farRanges(col, haze, tint, Y, p.uv.x))
+  }
 
   const above = vec3(OVERHEAD)
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, X - 0.5 * W + PAN))))
+  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, X - 0.5 * W + PAN) * mix(1, smoothstep(0.3, 0.45, H), TILTING))))
   col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
-  col = vec3(rainAndLightning(vec3(groundMist(col, tint, X, Y)), haze, X, Y, W))
-  col = vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
+  if (H <= 0.2) {
+    col = vec3(groundMist(col, tint, X, Y))
+  }
+  col = vec3(snowfall(vec3(rainAndLightning(col, haze, X, Y, W)), haze, X, Y))
+  if (H <= 0.36) {
+    col = vec3(col + fireflies(X, Y))
+  }
 
-  return vec4(grade(col, p.uv, rd, haze), 1)
+  return vec4(grade(col, p.uv, rd, haze) * FADE_IN, FADE_IN)
 })
 
-export default shader({ fps: 30, passes: [lean, pose, heading, summits, atlas, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })
+export default shader({ fps: 30, passes: [lean, pose, heading, atlas, heights, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })

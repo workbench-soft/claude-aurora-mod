@@ -1,0 +1,55 @@
+# Tree haze
+
+## One-pager
+
+- **What** a tree sits in the same air as the ground at its foot, in both views.
+- **Near** a near tree keeps its detail and contrast.
+- **Far** contrast and edges fall off with distance, until a far tree is a soft tone on its slope.
+- **Cost** no new pass and no new texture read.
+
+## What it does for the person
+
+At sunset the slopes glow orange in the haze, and the trees on them glow with them.
+The forest reads as part of the land at every hour, and the far trees no longer look cut out.
+
+## Why the trees stood out
+
+The owner sent a crop at sunset: "the trees are too distinctive here - they should blend more with the landscape. like the fog or haze doesn't cover them correctly".
+
+- **Darker haze** a tree was mixed toward 0.8 of the haze colour. The ground is mixed toward the full haze colour.
+- **No veil** the ground on the lower slopes gets a mist veil of up to 0.42 past a distance of 6. The trees got none, so from 10 away a tree was far clearer than its slope.
+- **Depth** a tree's haze used its depth along the view. The ground uses the true distance along the ray, which is longer at the sides of the picture.
+- **Fixed view** the tree haze was capped at 0.51 with a weaker falloff, and had no veil either.
+- **Edges** a far tree had the same crisp edge as a near one.
+
+## How it works: modules, files, data
+
+- **Flight, air** `shader/pinelight.ts`. A tree takes the haze, the veil and the fog by the same three rules as `shader/landlight.ts`, at the tree's own distance along the ray and its own height.
+- **Flight, melt** past a distance of 8 a tree lets up to 0.15 of the ground behind it show through, in full from 24.
+- **Flight, shadow** a tree's shadow fades by the same air, so a far shadow is no darker than its tree.
+- **Flight, edges** `shader/treeshape.ts`. The soft edge of the outline is 2.5 pixels wide near and grows to 1.8 times that from a depth of 7 to 22.
+- **Fixed view** `shader-fixed/pinelight.ts` uses the same haze, veil and fog as `shader-fixed/landlight.ts`.
+- **Demo** `demo/drone/build.mjs` and `demo/drone/src/passes.glsl` hold the flight maths in GLSL.
+
+## Limits
+
+- **Ridge trees** a far tree against the sky shows a little sky through it.
+- **Thick haze** at sunrise and sunset with valley fog the slope past the lake is almost one flat colour, so the trees on it are faint.
+- **Tree light** a tree is still lit by its own rule, so a near tree is darker than the grass beside it.
+
+## Checks
+
+- Build, `--check`, `tsc`, `claude plugin validate .` and `claude plugin test .` pass.
+- The flight view keeps sharpness at 0.60 or above and stays at 24 passes.
+- The flight demo is compared before and after at sunset, sunrise, noon and night at the same slider positions.
+- The fixed view renders only inside the Claude app, so its look is checked there by the owner.
+
+## Changes
+
+### 2026-12-21 Trees in the same air as their slope
+
+- **Why** the owner's sunset crop showed dark, crisp trees on a slope washed in orange haze.
+- **Changes** `shader/pinelight.ts`, `shader/treeshape.ts`, `shader-fixed/pinelight.ts`, the demo's `build.mjs` and `passes.glsl`, the built files.
+- **Tuning** a first pass with edges 3 times wider and a melt of 0.4 erased the far trees and left their shadows, so both came down and the shadow got the same air.
+- **Seen** the flight demo at sunset, sunrise, noon and night, summer, autumn and winter, at the home position and at flight 0.48 and 0.88.
+- **Docs** this spec.

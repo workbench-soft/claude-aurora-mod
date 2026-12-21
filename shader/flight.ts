@@ -7,7 +7,7 @@
 import { buffer, cos, dot, floor, fract, sin, size, sqrt, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
-import { LEAN } from './drift'
+import { HORIZON, LEAN } from './drift'
 
 /** Seconds a lap takes. */
 const LAP = 210
@@ -64,11 +64,11 @@ const flown = () => {
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
 export const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.15)))
-export const heading: Buffer = buffer(ONE, () => vec4(sin(pose.at(vec2(0, 0)).w), skyColor(vec3(0, 1, 0))))
-export const summits: Buffer = buffer(ONE, () => {
+/** Two texels in one pass: the heading's sine with the sky overhead, then the two summits on screen. */
+export const heading: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
-  return vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
@@ -76,7 +76,7 @@ const HEADING = vec4(heading.at(vec2(0, 0)))
 const TURN = vec2(sqrt(1 - HEADING.x * HEADING.x), HEADING.x)
 /** The sky straight overhead: it lights the land, the trees and the water. */
 export const OVERHEAD = vec3(HEADING.yzw)
-const SUMMITS = vec4(summits.at(vec2(0, 0)))
+const SUMMITS = vec4(heading.at(vec2(1, 0)))
 
 /** Where the camera is, and its heading. */
 export const EYE = vec3(CAMERA.xyz)
@@ -87,9 +87,9 @@ export const AHEAD = vec3(TURN.y, 0, TURN.x)
 /** How far the sky's flat layers slide across the screen for this heading, in screen heights. */
 export const PAN = 1.5 * YAW
 
-/** The ray through a screen point, 1.5 long forward: `EYE + lens * depth / 1.5` is the point `depth` ahead. The horizon sits low, leaving the sky for the aurora. */
+/** The ray through a screen point, 1.5 long forward: `EYE + lens * depth / 1.5` is the point `depth` ahead. The horizon starts under the screen and rises to its place (`drift`). */
 export const lens = (point: vec2) =>
-  vec3(RIGHT * ((point.x - size.x * 0.5) / size.y) + vec3(0, point.y / size.y - 0.29, 0) + AHEAD * 1.5)
+  vec3(RIGHT * ((point.x - size.x * 0.5) / size.y) + vec3(0, point.y / size.y - HORIZON, 0) + AHEAD * 1.5)
 
 /** The two highest summits on the screen, for the clouds that sit on them. */
 export const SUMMIT_LEFT = vec2(SUMMITS.xy)

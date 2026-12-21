@@ -1,6 +1,7 @@
 //## strata
 // One texel per (screen column, depth plane): the land's height there, its slope from the eye, the depth.
 uniform float W,ZD0,DZ,C;
+uniform sampler2D heights;uniform float HK,HW;
 uniform vec4 PL;uniform float S0,LOD;
 // The depth of a plane. With LOD on the planes come in four blocks, each twice as far apart as the one before, and each stands on its own fixed grid in the world.
 float depthOf(float j){if(LOD<.5)return ZD0+j*DZ;float g=.0125;return (j<192.?(PL.x+j)*g:j<384.?(PL.y+j-192.)*2.*g:j<640.?(PL.z+j-384.)*4.*g:(PL.w+j-640.)*8.*g)-S0;}
@@ -8,7 +9,12 @@ out vec4 o;
 void main(){
   vec2 rr=vec2(cos(yaw),-sin(yaw)),fw=vec2(sin(yaw),cos(yaw));
   float qx=(gl_FragCoord.x/C-.5)*W;float zd=depthOf(floor(gl_FragCoord.y));
-  vec2 at=cam.xz+(fw+rr*(qx/1.5))*zd;float h=ground(at,0.);
+  // The height comes from a map fixed in the world that holds, round each point, the highest ground within reach.
+  // The reach grows with the gap between samples, so some sample always stands on a crest's full height: a summit keeps it as the camera turns.
+  float j=floor(gl_FragCoord.y),gap=LOD<.5?DZ:j<192.?.0125:j<384.?.025:j<640.?.05:.1;
+  vec2 at=cam.xz+(fw+rr*(qx/1.5))*zd;float t=AS.x/HW,sp=length(vec2(gap,zd*W/(1.5*C)))/t;
+  vec4 a=texture(heights,(at-AO)/AS-.5/vec2(HW,HW*.75));float m=a.y;
+  float h=HK<.01?ground(at,0.):sp<1.?mix(a.x,m,smoothstep(.75,1.,sp)):mix(m,a.w,smoothstep(1.5,2.,sp));
   o=vec4(h,(h-cam.y)/zd,floor(gl_FragCoord.y),1);
 }
 //## blocks
@@ -77,6 +83,18 @@ void main(){
   // Between two columns the search can land on a run its blend never dips under: take the run's crest.
   if(found<.5)zd=top.z;
   o=vec4(zd,1,0,1);
+}
+//## heights
+// The world's height from above, drawn once: x the highest ground in 2 by 2 points, y in 3 by 3, w in 4 by 4, z the ground itself. Each reach is centred half a point past its own point.
+uniform vec2 asize;
+out vec4 o;
+void main(){
+  vec2 t=AS/asize,at=AO+gl_FragCoord.xy*t;float g[16];
+  for(int k=0;k<16;k++)g[k]=ground(at+vec2(float(k%4)-1.,float(k/4)-1.)*t,0.);
+  float A=max(max(g[5],g[6]),max(g[9],g[10]));
+  float M=max(A,max(max(max(g[7],g[11]),max(g[13],g[14])),g[15]));
+  float B=g[0];for(int k=1;k<16;k++)B=max(B,g[k]);
+  o=vec4(A,M,g[5],B);
 }
 //## atlas
 // The whole world from above, drawn once: the fine normal and where the forest grows.
@@ -162,7 +180,7 @@ void main(){
   // In the cold a larch, a birch and a broadleaf keep their shape and stand white with hoarfrost.
   float frost=(larch+leafy)*cold;float pads=pine+leafy;
   float lean=(c-.5)*.06*tall*clamp(up,0.,1.);float dx=va.x-lean;
-  float edge=2.5*z/(1.5*size.y);float inside=step01(up)*step01(1.-up);
+  float edge=2.5*z/(1.5*size.y)*(1.+.8*smoothstep(7.,22.,z));float inside=step01(up)*step01(1.-up);
   // Spruce, larch and snag: a cone of tiers. The spruce is narrow with drooping tiers, the larch wider with fine ragged twigs.
   float lr=larch+snag;
   float tier=fract(up*mix(5.+9.*c,8.+8.*c,lr)+b+.35*noise1(up*3.+cell));
@@ -220,7 +238,7 @@ void main(){
   float blur=z/(1.5*size.y)*(abs(ds.y)+abs(ds.x)/vb.z)+tall*(.045*along+.03*pads);
   float dark=smoothstep(wd+blur,wd-blur,across)*smoothstep(-.03,.0,along)*smoothstep(1.,.82,along);
   // The sun throws it where its light reaches the ground. At dawn and dusk the bright horizon throws a faint one, at night the moon.
-  float hgt=cam.y+(gl_FragCoord.y/size.y-.29)*land.x/1.5;
+  float hgt=cam.y+(gl_FragCoord.y/size.y-.29+dip)*land.x/1.5;
   float lineT=mix(3.8,-1.,smoothstep(-.02,.25,sun.y));
   float direct=smoothstep(-.01,.05,sun.y)*smoothstep(lineT,lineT+.9,hgt)*(.55+.45*smoothstep(0.,.2,sun.y));
   float power=sun.y<-.02?.4*smoothstep(.02,-.16,sun.y)*mf*(2.-mf):max(direct,.45*smoothstep(-.02,.01,sun.y));

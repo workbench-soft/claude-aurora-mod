@@ -3,6 +3,7 @@
 // The tree's outline is laid down there: along the shadow is up the tree, across it is out from the trunk.
 import { abs, clamp, dot, exp, floor, fract, length, max, mix, pow, size, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import { ELEV, MOON, NIGHT, SUN } from './daylight'
+import { HORIZON } from './drift'
 import { AHEAD, EYE, RIGHT } from './flight'
 import { WATER } from './terrain'
 import { MOON_FULL } from './weather'
@@ -42,7 +43,7 @@ export const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
   const blur = (z / (1.5 * size.y)) * (abs(SHADOW_WAY.y) + abs(SHADOW_WAY.x) / b4.z) + tall * (0.045 * along + 0.03 * pads)
   const shape = smoothstep(wide + blur, wide - blur, across) * smoothstep(-0.03, 0, along) * smoothstep(1, 0.82, along)
   // It lies only on the ground at the depth it reaches, and stays off the water.
-  const height = EYE.y + ((high - 0.29) * found.x) / 1.5
+  const height = EYE.y + ((high - HORIZON) * found.x) / 1.5
   const ground = (found.y > 0.5 ? 1 : 0) * smoothstep(0.25, 0.1, abs(found.x - z - deep)) * smoothstep(WATER, WATER + 0.03, height)
   const power = ELEV < -0.02 ? MOON_SHADE : max(SUN_SHADE * smoothstep(SHADE_LINE, SHADE_LINE + 0.9, height), LOW_SHADE)
 

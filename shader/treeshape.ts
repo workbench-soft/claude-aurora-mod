@@ -24,7 +24,8 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   const frost = kind > 1.5 && kind < 4.5 ? COLD : 0
   const pads = pine + leafy
   const dx = a4.x - (c - 0.5) * 0.06 * tall * clamp(up, 0, 1)
-  const edge = (2.5 * z) / (1.5 * size.y)
+  // The outline's soft edge: 2.5 pixels near, wider far off, so a far tree is no crisp cut-out.
+  const edge = ((2.5 * z) / (1.5 * size.y)) * (1 + 0.8 * smoothstep(7, 22, z))
   // Spruce and larch: a cone of tiers. The larch is wider, with fine ragged twigs.
   const tier = fract(up * mix(5 + 9 * c, 8 + 8 * c, larch) + b + 0.35 * noise1(up * 3 + cell))
   const side = dx > 0 ? 17 : 0
