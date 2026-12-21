@@ -2,9 +2,9 @@
 
 ## One-pager
 
-The fixed and flight views open on the shader's stars. The camera then tilts
-down to the mountains. While the shader loads or cannot run, Claude shows its
-own background.
+The fixed and flight views open on stars. The shader then tilts down to the
+mountains. While the shader loads or cannot run, Claude shows a static star
+field.
 
 ## Current behavior and target
 
@@ -12,26 +12,27 @@ At baseline `4a906da`, Claude draws an SVG aurora while the shader loads. The
 SVG starts to raise its own mountains after 4 seconds. Then the shader fades
 in and repeats the reveal with the rendered scene.
 
-The first Aurora frame should come from the shader. This applies to the default
-fixed view and the drone view selected by `/flight`.
+The first full Aurora scene should come from the shader. This applies to the
+default fixed view and the drone view selected by `/flight`.
 
 ## Design
 
-- **Backdrop** register the fixed or flight shader as the sole Aurora backdrop.
-  Claude supplies the background while the shader loads and where it cannot run.
+- **Backdrop** give either shader the required SVG child. The child shows a
+  static star field while the shader loads and where it cannot run.
 - **First frame** draw both pictures at full opacity. Keep the tilt clock in
   each shader and keep its existing 6-second motion.
 - **Reduce Motion** keep the shader's settled camera position when the host
   runs the shader with motion reduced.
-- **Local update** version 0.1.1 lets the marketplace replace its cached
-  0.1.0 copy.
+- **Local update** version 0.1.2 lets the marketplace replace its cached
+  0.1.1 copy.
 
 ## Acceptance and verification
 
 - Open Claude Desktop with Aurora enabled. The first Aurora frame shows the
-  shader sky and the camera tilts down once to the rendered mountains.
+  star field or the shader sky. The camera tilts down once to the rendered
+  mountains.
 - Toggle `/flight` and check the same opening. Verify that a host that cannot
-  run the shader shows its own background.
+  run the shader shows the static star field.
 - Rebuild the plugin shaders, check the generated files and run the available
   Claude plugin checks. The browser demos are separate from the mod.
 
@@ -45,8 +46,8 @@ fixed view and the drone view selected by `/flight`.
 
 ## Continuation
 
-Branch `fix/aurora-shader-startup`. Verify the opening in Claude Desktop
-after updating to 0.1.1.
+Branch `fix/aurora-shader-child`. Verify the opening in Claude Desktop
+after updating to 0.1.2.
 
 The dashboard test fails on both the baseline and the fix because the test
 host lacks the theme plugin. TypeScript checking requires the generated Claude
@@ -61,7 +62,9 @@ starts opaque and owns the only camera tilt.
 
 - [ ] SKY02. Give both shader variants one static star-field SVG. Test the
   child requirement for desktop and mobile. Keep the shader startup frames
-  unchanged. Publish 0.1.2 and check the installed copy.
+  unchanged. The hook check passed in both modes on desktop and mobile.
+  The SVG parses and the generated shaders are current. Desktop visual
+  acceptance is pending.
 
 ## Changes
 
