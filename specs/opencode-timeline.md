@@ -29,13 +29,13 @@ Use the GPU shader capability alone. The plugin has no network or browser access
 ## Implementation checklist
 
 - [x] AB01: Register the timeline-only shader and a persistent toggle. Paths `integrations/opencode-timeline/`. WebGPU compilation and the mock-host checks passed.
-- [ ] AB02: Verify the effect in OpenCode Desktop on Windows. The first build rendered behind live chat messages. OpenCode is waiting for approval of the revised shader.
+- [x] AB02: Verify the effect in OpenCode Desktop on Windows. The revised shader rendered behind live messages with brighter stars and no foreground ridge. The WebGPU comparison kept text pixels intact.
 
 ## Continuation
 
 - Updated 2026-12-21. Baseline `4a906da`.
 - Branch `feat/aurora-timeline`.
-- Next task AB02. Inspect the revised scene after the local approval.
+- Local Windows installation verified. Publication is pending on [Aurora PR #2](https://github.com/workbench-soft/claude-aurora-mod/pull/2).
 
 ## Changes
 
