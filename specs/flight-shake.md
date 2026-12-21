@@ -31,6 +31,6 @@ The step is now a slope, so the land glides.
 - **Measured** in the demo at 11 places on the route. Moving the far block one plane changed the picture
   by up to 0.196, now by up to 0.007. Unevenness per frame at 0.043, 0.06 and 0.15 of the lap went
   from 2.9%, 6.1% and 5.5% to 0.5%, 0.7% and 1.0%.
-- **Left** moving the middle block one plane still changes up to 0.024 at 0.15 of the lap: the land
+- **Left** moving the middle block one plane still changes up to 0.028 at 0.15 of the lap: the land
   between two planes is a straight line, and the line changes with the gap.
 - **Not checked** the look inside the Claude app.
