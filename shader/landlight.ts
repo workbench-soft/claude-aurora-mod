@@ -4,7 +4,7 @@ import { clamp, dot, exp, length, max, min, mix, normalize, pow, smoothstep, vec
 import { ELEV, MOON, NIGHT, SUN, SUN_COLOR } from './daylight'
 import { banks, fogAt, fogTint } from './fog'
 import { EYE } from './flight'
-import { canopy } from './forest'
+import { canopy, forestFloor } from './forest'
 import { land } from './land'
 import { noise2 } from './noise'
 import { meadowOn, patchAt, rockmap, roughly } from './rock'
@@ -35,6 +35,7 @@ export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   let meadow = vec3(mix(vec3(0.06, 0.05, 0.035), vec3(0.05, 0.1, 0.025), GREEN))
   meadow = vec3(mix(meadow, vec3(0.14, 0.085, 0.03), AUTUMN_GOLD))
   let albedo = vec3(mix(rock, meadow, mead))
+  albedo = vec3(forestFloor(albedo, height, n.y, grain))
   // The forest, its crowns fading to an even dark green with distance; larches turn gold in autumn.
   const far = smoothstep(10, 30, t)
   const crown = canopy(pos.xz)

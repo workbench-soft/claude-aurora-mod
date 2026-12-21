@@ -2,31 +2,33 @@
 
 ## One-pager
 
-- **What** the camera leans a little toward the mouse, in both views and in the flight demo.
-- **Feel** the lean starts slowly and drifts on for about 5 seconds after the mouse stops. It passes its goal by under 2 % and settles.
-- **Fixed view** whole layers slide: the land and the veils the most, the sky and the far ranges half as far.
-- **Flight view** the camera turns toward the mouse and rises or sinks a little with it.
+- **What** the camera answers the mouse, in both views and in the flight demo.
+- **Look** it looks a little toward the pointer: most of the move at once, the rest over about 5 seconds.
+- **Edges** with the pointer near an edge of the window the camera keeps panning that way, to the scene's limit.
+- **By itself** left alone it floats back and wanders slowly.
 - **Source** the shader reads the app's pointer itself. The mod's hooks get no mouse moves.
 
 ## What it does for the person
 
-The person moves the mouse over the Claude window. The mountains shift a little
-against the sky, as near things do against far ones. The picture gains depth and
-stays calm. With the mouse outside the window the camera eases back to the middle.
+The person moves the mouse over the Claude window and the mountains shift against
+the sky, as near things do against far ones. Holding the mouse at an edge pans
+the view that way. With the mouse away the view floats back and wanders.
 
 ## How it works: modules, files, data
 
 - **Pointer** the shader language gives `pointers`, the app's pointers with `where` from 0 to 1. A `ui.pointer` hook hears clicks only, so the hooks stay as they are.
-- **Spring** `shader/drift.ts` and `shader-fixed/drift.ts` hold `lean`, a buffer of one texel. It keeps the lean and its speed. Each frame a spring pulls the lean toward the first live pointer, from -1 to 1 on each axis.
-- **Numbers** the spring's rate is 1.1 a second and its damping is 0.8. The step is `dt`, capped at 0.05 s.
+- **State** `shader/drift.ts` and `shader-fixed/drift.ts` hold `lean`, a buffer of 2 texels. Texel 0 keeps the pan's place and speed. Texel 1 keeps the look, once with a time of 0.35 s and once with 1.6 s.
+- **Pan** past 0.7 of the way to the window's edge the pan's speed rises to 0.25 of the range a second. The speed falls to 0 over the last 0.3 before the limit.
+- **Wander** with no push the pan eases toward two slow sines, periods 57 and 82 seconds, with a time of 25 s.
+- **Lean** the lean is 0.7 of the pan plus 0.3 of the look, from -1 to 1 on each axis.
 - **Fixed view** `shader-fixed/pan.ts` turns the lean into screen heights. `landUV` slides the land layer. `nearPoint` shifts the veils in `veils.ts`, and `farPoint` shifts the sky, the stars and the far ranges half as far.
-- **Flight view** `shader/flight.ts` adds the lean to the camera's heading, up to 0.025 radians, and to its height, up to 0.03.
-- **Demo** `demo/drone/src/page.html` runs the same spring in JavaScript from `pointermove` on the picture and adds it to `yaw` and `cam`.
+- **Flight view** `shader/flight.ts` adds the lean to the camera's heading, up to 0.15 radians, and to its height, up to 0.07.
+- **Demo** `demo/drone/src/page.html` runs the same steps in JavaScript from `pointermove` on the picture.
 
 ## Limits
 
-- **Margin** the land layer is 6 % wider than the window. The slow turn uses part of that, and the lean gets 0.9 of the rest.
-- **Vertical** the land layer has no spare rows. The picture sits 0.9 % of its height lower, and the lean moves the land inside that band. So the bottom edge stays covered.
+- **Room** `bakedView` in `shader-fixed/terrain.ts` bakes the land 20 % wider and 10 % taller than the window (`MARGIN`, `MARGIN_Y`). The lean gets 0.97 of that room after the slow turn: about 9 % of the width at 16:10 and 5 % of the height.
+- **Sharpness** the wider bake spreads the same texels over more land, so the land is softer across. The check gives 1.03.
 - **No pitch in flight** the flight camera stays level, and its horizon line is written into many engines. The mouse's height moves the camera up and down instead.
 - **Reduce Motion** the lean is 0.
 
@@ -34,14 +36,14 @@ stays calm. With the mouse outside the window the camera eases back to the middl
 
 - **Whole layers only** a sway worked out per pixel made the forest crawl. The land moves as one smooth read of its layer.
 - **Veils with the land** the summit clouds sit on the peaks, so the veils take the land's full shift.
-- **No timer** the lean comes from the pointer alone.
+- **No enlargement** a picture enlarged by 10 % gave room to slide, but showed too little of the scene. The room comes from a wider bake.
 
 ## Checks
 
 - Build, `--check`, `tsc`, `claude plugin validate .` and `claude plugin test .` pass.
 - The fixed view keeps sharpness at 1.0 or above and memory under 160 MB.
-- The demo is checked in a browser: at rest, mid move and settled.
-- The fixed view is checked in the Claude app with the worktree loaded as a plugin folder.
+- The demo is checked in a browser.
+- The fixed view is checked in the Claude app by the owner after `/reload-plugins`.
 
 ## Changes
 
@@ -52,3 +54,5 @@ stays calm. With the mouse outside the window the camera eases back to the middl
 - **Steps** the spec, the engines, the demo, the README.
 - **Docs** `README.md`.
 - **More inertia** the owner asked for a drift that runs on for up to 5 seconds. The spring's rate went from 5 to 1.1 and its damping from 0.75 to 0.8, in both engines and in the demo.
+- **Wider, and by itself** the owner found the drift almost static and asked for a slow drift with no mouse. The fixed view got `ZOOM`, the flight lean grew to 0.07, and the goal got the wander.
+- **Edges, more scene, quicker answer** the owner found the drift unnatural and the picture too tight, and asked for a pan that keeps going at the edges. The engine got the pan and look model, the enlargement went, and the land is baked with spare room.

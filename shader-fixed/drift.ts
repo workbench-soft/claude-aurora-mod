@@ -1,34 +1,52 @@
-// The camera leans toward the mouse, as a camera with weight would: it starts slowly, drifts on for about
-// 5 seconds after the mouse stops, passes its goal by a hair and settles. The app hands the shader its pointers, so the lean is kept here,
-// in one texel that holds the lean and its speed, and a spring pulls it toward the pointer each frame.
-import { buffer, clamp, dt, first, min, pointers, still, vec2, vec4 } from 'claude-code/shader'
+// The camera answers the mouse, as a camera with weight would. It looks a little toward the pointer: most of
+// that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
+// that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
+// The app hands the shader its pointers, so the state is kept here, in two texels, and stepped each frame.
+import { abs, buffer, clamp, dt, exp, first, min, pointers, sin, smoothstep, still, time, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
-/** How fast the spring pulls, a second, and how much it is damped: 1 would not pass the goal at all. */
-const PULL = 1.1
-const GRIP = 0.8
+/** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
+const EDGE = 0.7
+const SPEED = 0.25
 
 /** Where the first live pointer is, from -1 to 1 each way, y up. The middle with no pointer, or under Reduce Motion. */
-const aim = () => {
+const mouse = () => {
   let to = vec2(0, 0)
   let found = 0
-  for (const mouse of pointers) {
-    if (found < 0.5 && mouse.gone < 0.001) {
-      to = vec2(vec2(mouse.where.xy) * 2 - 1)
+  for (const m of pointers) {
+    if (found < 0.5 && m.gone < 0.001) {
+      to = vec2(vec2(m.where.xy) * 2 - 1)
       found = 1
     }
   }
 
   return vec2(to * (1 - still))
 }
+/** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
+const push = (m: number, at: number) => {
+  const way = m > 0 ? 1 : -1
 
-/** The lean in xy and its speed in zw. */
-export const lean: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
-  const was = vec4(lean.at(vec2(0, 0)))
+  return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
+}
+
+/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. */
+export const lean: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
-  const speed = vec2(was.zw + (vec2(aim() - was.xy) * PULL * PULL - was.zw * 2 * GRIP * PULL) * step)
+  const m = mouse()
+  const pan = vec4(lean.at(vec2(0, 0)))
+  const look = vec4(lean.at(vec2(1, 0)))
+  const want = vec2(push(m.x, pan.x), push(m.y, pan.y))
+  const speed = vec2(pan.zw + vec2(want - pan.zw) * (1 - exp(-step / 0.5)))
+  // With no push the pan floats back, over a minute or so, toward a slow figure of its own.
+  const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.6 * (1 - still)
+  const idle = 1 - smoothstep(0, 0.05, abs(want.x) + abs(want.y))
+  const place = vec2(clamp(vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle), -1, 1))
+  const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
+  const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
-  return first ? vec4(0, 0, 0, 0) : vec4(was.xy + speed * step, speed)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : vec4(quick, slow)
 })
-/** The lean this frame, from -1 to 1 each way and a hair past. The clamp tells the cost check its range. */
-export const LEAN = vec2(clamp(vec2(vec4(lean.at(vec2(0, 0))).xy), -1.1, 1.1))
+const PLACE = vec4(lean.at(vec2(0, 0)))
+const LOOK = vec4(lean.at(vec2(1, 0)))
+/** The lean this frame, from -1 to 1 each way: 0.7 pan and 0.3 look. The clamp tells the cost check its range. */
+export const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.3), -1, 1))
