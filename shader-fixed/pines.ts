@@ -13,7 +13,7 @@ import { bakedView, EYE } from './terrain'
 
 const SLICES = 16
 /** The room each tree has, side to side. */
-const SPACING = 0.11
+const SPACING = 0.13
 
 export const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   const rd = bakedView(p.point)
@@ -38,7 +38,7 @@ export const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       // No tree holds on a steep face: the forest keeps to ground it can stand on.
       const steep = abs(heightAt(vec2(at + vec2(0.2, 0))) - heightAt(vec2(at - vec2(0.2, 0)))) + abs(heightAt(vec2(at + vec2(0, 0.2))) - base)
       const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(0.08, 0.3, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * a) * smoothstep(0.34, 0.16, steep)
-      const tall = (0.28 + 0.24 * b * b + 0.09 * c) * mix(0.45, 1, grows)
+      const tall = (0.22 + 0.3 * b * b + 0.1 * c) * mix(0.45, 1, grows)
       const y = EYE.y + (rd.y / rd.z) * z
       const up = (y - base + 0.02) / tall
       const dx = ax * z - at.x - (c - 0.5) * 0.05 * tall * clamp(up, 0, 1)
@@ -53,7 +53,7 @@ export const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       // The crown narrows again at its foot, so it ends in hanging tips and not in a flat cut.
       const crown = pow(clamp((1 - up) / 0.88, 0, 1), 1.05) * (0.35 + 0.65 * smoothstep(0.02, 0.2, up + 0.04 * (a - 0.5)))
       // The boughs hang almost to the ground; only a stub of trunk shows below them.
-      const half = up > 0.05 ? tall * ((0.18 + 0.07 * a) * crown * (1 - 0.45 * tier) * bough + 0.008) : tall * 0.01
+      const half = up > 0.05 ? tall * ((0.21 + 0.09 * a) * crown * (1 - 0.45 * tier) * bough + 0.008) : tall * 0.01
       const edge = (2 * z) / (1.5 * size.y)
       const shape = smoothstep(half + edge, half - edge, abs(dx)) * smoothstep(0, 0.03, up) * step01(1 - up) * step01(grows - 0.15)
       // Needles, not a cut-out: the heart is solid and the rim breaks up into sprays with sky between.

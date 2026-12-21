@@ -64,5 +64,5 @@ export const groundShade = (uv: vec2, bright: number, sunny: number) => {
   // A tree in a peak's shadow throws none. The moon stands on the left and throws a faint one to the right.
   const dark = max(byDay * SUN_SHADE * sunny, smoothstep(0.96, 0.6, 1 - kept.y) * MOON_SHADE)
 
-  return vec3(mix(vec3(1), mix(vec3(0.52, 0.56, 0.66), vec3(0.42, 0.52, 0.76), smoothstep(0.35, 0.85, bright)), dark))
+  return vec3(mix(vec3(1), mix(vec3(0.55, 0.58, 0.64), vec3(0.6, 0.65, 0.76), smoothstep(0.35, 0.85, bright)), min(dark, 0.8)))
 }

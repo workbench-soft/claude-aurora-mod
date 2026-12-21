@@ -1179,11 +1179,11 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   // Alpenglow: the pink on high snow just as the sun goes down or comes up.
   col = vec3(col + vec3(1, 0.45, 0.5) * snow * 0.6 * exp(-pow((ELEV + 0.01) / 0.05, 2)) * smoothstep(2, 3.4, height))
   col = vec3(col * mix(0.8, 1, smoothstep(2, 18, t)))
-  col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
+  col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.25, DAYLIGHT)))), vec3(0.4545)))
   // Haze in the sky's own color, so far slopes melt into it; fog in the valleys on foggy days.
-  col = vec3(mix(col, sky, 1 - exp(-0.04 * t)))
+  col = vec3(mix(col, sky, 1 - exp(-mix(0.04, 0.03, DAYLIGHT) * t)))
   // A thin veil of mist on the lower slopes of the range softens it.
-  col = vec3(mix(col, sky, 0.42 * smoothstep(2.8, 0.9, height) * smoothstep(6, 16, t)))
+  col = vec3(mix(col, sky, mix(0.42, 0.3, DAYLIGHT) * smoothstep(2.8, 0.9, height) * smoothstep(6, 16, t)))
   col = vec3(mix(col, fogTint(sky), fogAt(height, t, pos.xz)))
 
   // The land ends behind the front range, its low ground first: past it the far ranges show.
@@ -1206,7 +1206,7 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
 
 const SLICES = 16
 /** The room each tree has, side to side. */
-const SPACING = 0.11
+const SPACING = 0.13
 
 const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   const rd = bakedView(p.point)
@@ -1231,7 +1231,7 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       // No tree holds on a steep face: the forest keeps to ground it can stand on.
       const steep = abs(heightAt(vec2(at + vec2(0.2, 0))) - heightAt(vec2(at - vec2(0.2, 0)))) + abs(heightAt(vec2(at + vec2(0, 0.2))) - base)
       const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(0.08, 0.3, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * a) * smoothstep(0.34, 0.16, steep)
-      const tall = (0.28 + 0.24 * b * b + 0.09 * c) * mix(0.45, 1, grows)
+      const tall = (0.22 + 0.3 * b * b + 0.1 * c) * mix(0.45, 1, grows)
       const y = EYE.y + (rd.y / rd.z) * z
       const up = (y - base + 0.02) / tall
       const dx = ax * z - at.x - (c - 0.5) * 0.05 * tall * clamp(up, 0, 1)
@@ -1246,7 +1246,7 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       // The crown narrows again at its foot, so it ends in hanging tips and not in a flat cut.
       const crown = pow(clamp((1 - up) / 0.88, 0, 1), 1.05) * (0.35 + 0.65 * smoothstep(0.02, 0.2, up + 0.04 * (a - 0.5)))
       // The boughs hang almost to the ground; only a stub of trunk shows below them.
-      const half = up > 0.05 ? tall * ((0.18 + 0.07 * a) * crown * (1 - 0.45 * tier) * bough + 0.008) : tall * 0.01
+      const half = up > 0.05 ? tall * ((0.21 + 0.09 * a) * crown * (1 - 0.45 * tier) * bough + 0.008) : tall * 0.01
       const edge = (2 * z) / (1.5 * size.y)
       const shape = smoothstep(half + edge, half - edge, abs(dx)) * smoothstep(0, 0.03, up) * step01(1 - up) * step01(grows - 0.15)
       // Needles, not a cut-out: the heart is solid and the rim breaks up into sprays with sky between.
@@ -1325,7 +1325,7 @@ const groundShade = (uv: vec2, bright: number, sunny: number) => {
   // A tree in a peak's shadow throws none. The moon stands on the left and throws a faint one to the right.
   const dark = max(byDay * SUN_SHADE * sunny, smoothstep(0.96, 0.6, 1 - kept.y) * MOON_SHADE)
 
-  return vec3(mix(vec3(1), mix(vec3(0.52, 0.56, 0.66), vec3(0.42, 0.52, 0.76), smoothstep(0.35, 0.85, bright)), dark))
+  return vec3(mix(vec3(1), mix(vec3(0.55, 0.58, 0.64), vec3(0.6, 0.65, 0.76), smoothstep(0.35, 0.85, bright)), min(dark, 0.8)))
 }
 
 // ---- shader-fixed/pinelight.ts
@@ -1352,9 +1352,9 @@ const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, sky
   const lit = sunny * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * 1.2 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 1.1 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
-  col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
+  col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.25, DAYLIGHT)))), vec3(0.4545)))
   // The same air as the ground at its foot, by the rules of `landlight`: haze by distance, the veil on the lower slopes, the valley fog.
-  col = vec3(mix(haze, col, exp(-0.04 * t) * (1 - 0.42 * smoothstep(2.8, 0.9, y) * smoothstep(6, 16, t))))
+  col = vec3(mix(haze, col, exp(-mix(0.04, 0.03, DAYLIGHT) * t) * (1 - mix(0.42, 0.3, DAYLIGHT) * smoothstep(2.8, 0.9, y) * smoothstep(6, 16, t))))
   col = vec3(mix(col, tint, fogAt(y, t, at)))
 
   return vec3(mix(under * groundShade(uv, under.g, sunny), col, tree.x))
@@ -1432,7 +1432,7 @@ const grade = (col: vec3, uv: vec2, rd: vec3, air: vec3) => {
   c = vec3(c + (min(air, vec3(1)) * 0.5 + vec3(0.012, 0.014, 0.022)) * 0.045 * (1 - c))
   // A touch less color, cool in the shadows and warm in the lights.
   const light = dot(c, vec3(0.3, 0.5, 0.2))
-  c = vec3(mix(vec3(light), c, 0.95) + mix(vec3(-0.004, 0.003, 0.012), vec3(0.014, 0.004, -0.012), smoothstep(0.1, 0.8, light)))
+  c = vec3(mix(vec3(light), c, mix(0.95, 1, DAYLIGHT)) + mix(vec3(-0.004, 0.003, 0.012), vec3(0.014, 0.004, -0.012), smoothstep(0.1, 0.8, light)))
   // The corners fall off; the middle, where the chat sits, stays as it is.
   const v = vec2(uv - 0.5)
 
