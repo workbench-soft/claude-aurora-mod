@@ -1,6 +1,8 @@
 // How far the camera has flown, summed frame by frame, so the snow and the rain can hang in the air (`snow`, `storm`).
 // A turn changes which way is right, so the sum follows the path: the camera's place alone can't give it.
-import { cos, first, fract, sin, vec4 } from 'claude-code/shader'
+// It also keeps where the sky was when the lightning struck, so the bolt stays in its place in the sky.
+import { cos, first, floor, fract, sin, vec4 } from 'claude-code/shader'
+import { T } from './daylight'
 
 /** The cells a snow layer shifts for one world unit sideways or up: the layer of 24 cells a screen height is 4 units away. */
 export const CELLS = 9
@@ -17,3 +19,8 @@ export const travelled = (cam: vec4, was: vec4, from: vec4) => {
 
   return first ? vec4(0) : vec4(fract((was.x + right + nearer * 25.5 * cam.w) / 4096) * 4096, fract((was.y + nearer) / 4) * 4, fract((was.z + right) / 4096) * 4096, 0)
 }
+
+/** The lightning's 3.5 second slot: each slot can bring one bolt (`storm`). */
+export const STRIKE = floor(T / 3.5)
+/** The texel after `was` for the camera `cam`: in x the slot, in y how far the sky had slid, `PAN`, when the slot began. */
+export const struck = (cam: vec4, was: vec4) => (first ? vec4(STRIKE, 1.5 * cam.w, 0, 0) : was.x === STRIKE ? was : vec4(STRIKE, 1.5 * cam.w, 0, 0))

@@ -28,7 +28,7 @@ import { rockTile } from './rocktile'
 import { AURORA_SEASON } from './seasons'
 import { snowfall } from './snow'
 import { waters } from './water'
-import { rainAndLightning } from './storm'
+import { lightning, rainfall } from './storm'
 import { heights } from './heights'
 import { runs, skyline, strata } from './strata'
 import { backVeil, capShows, capVeil, veiled } from './veil'
@@ -56,6 +56,8 @@ const sky = picture(p => {
     full = vec3(veiled(vec3(moon(rd, full, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
     col = vec3(mix(col, vec3(rainbow(full, rd)), mix(1, smoothstep(0.36, 0.8, H), TILTING)))
   }
+  // The lightning strikes far off: the ranges and the land in front hide it.
+  col = vec3(lightning(col, X + PAN, Y, W))
   const tint = fogTint(haze)
   // The land only moves down the screen in the tilt, so each line it stays under holds on the screen too.
   if (H <= 0.64) {
@@ -71,7 +73,7 @@ const sky = picture(p => {
   if (H <= 0.2) {
     col = vec3(groundMist(col, tint, X, Y))
   }
-  col = vec3(snowfall(vec3(rainAndLightning(col, haze, X, Y, W)), haze, X, Y))
+  col = vec3(snowfall(vec3(rainfall(col, haze, X, Y)), haze, X, Y))
   if (H <= 0.36) {
     col = vec3(col + fireflies(X, Y))
   }

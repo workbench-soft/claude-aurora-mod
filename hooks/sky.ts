@@ -383,6 +383,7 @@ const clouds = (rd: vec3, under: vec4) => {
 // ---- shader/travel.ts
 // How far the camera has flown, summed frame by frame, so the snow and the rain can hang in the air (`snow`, `storm`).
 // A turn changes which way is right, so the sum follows the path: the camera's place alone can't give it.
+// It also keeps where the sky was when the lightning struck, so the bolt stays in its place in the sky.
 
 /** The cells a snow layer shifts for one world unit sideways or up: the layer of 24 cells a screen height is 4 units away. */
 const CELLS = 9
@@ -399,6 +400,11 @@ const travelled = (cam: vec4, was: vec4, from: vec4) => {
 
   return first ? vec4(0) : vec4(fract((was.x + right + nearer * 25.5 * cam.w) / 4096) * 4096, fract((was.y + nearer) / 4) * 4, fract((was.z + right) / 4096) * 4096, 0)
 }
+
+/** The lightning's 3.5 second slot: each slot can bring one bolt (`storm`). */
+const STRIKE = floor(T / 3.5)
+/** The texel after `was` for the camera `cam`: in x the slot, in y how far the sky had slid, `PAN`, when the slot began. */
+const struck = (cam: vec4, was: vec4) => (first ? vec4(STRIKE, 1.5 * cam.w, 0, 0) : was.x === STRIKE ? was : vec4(STRIKE, 1.5 * cam.w, 0, 0))
 
 // ---- shader/flight.ts
 // The flight: the camera flies like a drone, a new route each lap, picked by the lap's number. Every route
@@ -463,11 +469,11 @@ const flown = () => {
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
 const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.15)))
-/** Four texels in one pass: the heading's sine with the sky overhead, the two summits on screen, how far the camera has flown (`travel`), where it was. */
-const heading: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p => {
+/** Five texels in one pass: the heading's sine with the sky overhead, the two summits on screen, how far the camera has flown (`travel`), where it was, the lightning's place. */
+const heading: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
-  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : vec4(cam.xz, 0, 0)
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, 0, 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
@@ -632,23 +638,33 @@ const stormDeck = (rd: vec3, under: vec4, haze: vec3) => {
   return vec4(mix(under, vec4(dark * (1 + 0.5 * fbm2(vec2(at * 2))) + glow, 1), deck * STORM * 0.96))
 }
 
-/** Fine slanted rain, and a bolt that strikes on about half of each 3.5 seconds and flickers out. */
+const SINCE = fract(T / 3.5)
+/** How bright this frame's lightning is: a bolt strikes on about half of each 3.5 second slot and flickers out. */
+const FLASH = step01(hash1(STRIKE * 7.3) - 0.55) * STORM * (1 - COLD) * exp(-SINCE * 9) * (0.55 + 0.45 * sin(SINCE * 70))
+/** The sky's slide when this bolt struck (`struck`). */
+const STRUCK_AT = vec4(heading.at(vec2(4, 0))).y
+
+/** The bolt and its glow, far behind the land. `X` is the sky's own across, `X + PAN`, so a turn left slides the bolt right as it does the stars. */
+// It strikes where the view was when its slot began, so it keeps that place in the sky. The ranges and the land are drawn over it.
+const lightning = (under: vec3, X: number, Y: number, W: number) => {
+  const at = STRUCK_AT + W * (0.15 + 0.7 * hash1(STRIKE * 3.1))
+  const lean = (Y - 0.9) * 0.2 * (hash1(STRIKE + 0.5) - 0.5)
+  const off = abs(X - at - 0.06 * (noise1(Y * 14 + STRIKE) - 0.5) - 0.02 * (noise1(Y * 55 + STRIKE * 2) - 0.5) - lean)
+  const bolt = (smoothstep(0.004, 0, off) + 0.2 * exp(-off * 50)) * smoothstep(0.44, 0.52, Y)
+
+  return vec3(under + vec3(0.75, 0.8, 1) * FLASH * (bolt * 3 + 0.3 * exp(-abs(X - at) * 2.5)))
+}
+
+/** Fine slanted rain over the whole view, lit by the flash. */
 // The rain hangs in the air 6 units away: it slides with the camera's heading, and against its way sideways and up.
-const rainAndLightning = (under: vec3, haze: vec3, X: number, Y: number, W: number) => {
+const rainfall = (under: vec3, haze: vec3, X: number, Y: number) => {
   const wet0 = STORM * (1 - COLD)
   const slant = X + PAN + FLOWN.z / 36 + Y * 0.18
   const up = Y + EYE.y * 0.25
   const rain = noise2(vec2(slant * 330, up * 7 + T * 6)) * (0.5 + 0.5 * noise2(vec2(slant * 9 + T * 0.2, up * 2 + T * 1.5)))
   const wet = vec3(mix(under, haze * 0.9 + vec3(0.04, 0.04, 0.04), wet0 * (0.16 + 0.22 * smoothstep(0.45, 0.85, rain))))
-  const strike = floor(T / 3.5)
-  const since = fract(T / 3.5)
-  const flash = step01(hash1(strike * 7.3) - 0.55) * wet0 * exp(-since * 9) * (0.55 + 0.45 * sin(since * 70))
-  const at = W * (0.15 + 0.7 * hash1(strike * 3.1))
-  const lean = (Y - 0.9) * 0.2 * (hash1(strike + 0.5) - 0.5)
-  const off = abs(X - at - 0.06 * (noise1(Y * 14 + strike) - 0.5) - 0.02 * (noise1(Y * 55 + strike * 2) - 0.5) - lean)
-  const bolt = (smoothstep(0.004, 0, off) + 0.2 * exp(-off * 50)) * smoothstep(0.44, 0.52, Y)
 
-  return vec3(wet + vec3(0.75, 0.8, 1) * flash * (bolt * 3 + 0.15 + 0.3 * exp(-abs(X - at) * 2.5)))
+  return vec3(wet + vec3(0.75, 0.8, 1) * FLASH * 0.15)
 }
 
 // ---- shader/rainbow.ts
@@ -1977,6 +1993,8 @@ const sky = picture(p => {
     full = vec3(veiled(vec3(moon(rd, full, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
     col = vec3(mix(col, vec3(rainbow(full, rd)), mix(1, smoothstep(0.36, 0.8, H), TILTING)))
   }
+  // The lightning strikes far off: the ranges and the land in front hide it.
+  col = vec3(lightning(col, X + PAN, Y, W))
   const tint = fogTint(haze)
   // The land only moves down the screen in the tilt, so each line it stays under holds on the screen too.
   if (H <= 0.64) {
@@ -1992,7 +2010,7 @@ const sky = picture(p => {
   if (H <= 0.2) {
     col = vec3(groundMist(col, tint, X, Y))
   }
-  col = vec3(snowfall(vec3(rainAndLightning(col, haze, X, Y, W)), haze, X, Y))
+  col = vec3(snowfall(vec3(rainfall(col, haze, X, Y)), haze, X, Y))
   if (H <= 0.36) {
     col = vec3(col + fireflies(X, Y))
   }

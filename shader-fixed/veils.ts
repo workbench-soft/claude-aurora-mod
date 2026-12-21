@@ -8,7 +8,7 @@ import { fogTint, groundMist } from './fog'
 import { lensClouds } from './highclouds'
 import { nearPoint, PAN } from './pan'
 import { snowfall } from './snow'
-import { rainAndLightning } from './storm'
+import { rainfall } from './storm'
 import { summitClouds } from './summitclouds'
 import { view } from './terrain'
 
@@ -23,7 +23,7 @@ const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number, H: num
     }
     col = vec3(mix(under, capped, mix(1, smoothstep(0.35, 0.5, H), TILTING)))
   }
-  col = vec3(rainAndLightning(vec3(groundMist(col, fogTint(haze), X, Y)), haze, X, Y, W))
+  col = vec3(rainfall(vec3(groundMist(col, fogTint(haze), X, Y)), haze, X, Y))
 
   return vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
 }

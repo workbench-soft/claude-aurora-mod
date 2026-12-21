@@ -89,6 +89,7 @@ is in `specs/snow-in-flight.md`.
 - **Travel** `shader/travel.ts` sums the camera's steps to its right and forward, frame by frame, in a texel of the `heading` buffer.
 - **Snow** each layer in `shader/snow.ts` has a depth. Near flakes shift more than far ones, and they spread out as the camera flies forward.
 - **Rain** the streaks in `shader/storm.ts` slide with the heading and against the camera's way.
+- **Lightning** the bolt strikes in the sky behind the land and keeps its place there, so a turn left slides it right. Ridges in front hide it, in both views.
 
 ## Demo pages
 
