@@ -24,7 +24,7 @@ import { rainbow } from './rainbow'
 import { relief, surface } from './relief'
 import { AURORA_SEASON } from './seasons'
 import { sunlit } from './shadows'
-import { overcast } from './storm'
+import { lightning, overcast } from './storm'
 import { bakedView, MARGIN, view } from './terrain'
 import { treeshade } from './treeshadow'
 import { veils } from './veils'
@@ -40,7 +40,8 @@ const heavens: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p =>
   const lights = vec3(vec4(aurora.sample(p.uv)).rgb * 1.15 * NIGHT * AURORA_POWER * AURORA_SEASON)
   const open = vec3(base + lights + milkyWay(rd))
   let col = vec3(rainbow(vec3(overcast(rd, vec3(moon(rd, open, vec3(base + lights), vec3(0, 0, 1)) + sunDisc(rd) + ring), haze, p.uv.y)), rd))
-  col = vec3(farRanges(col, haze, fogTint(haze), at.x / size.y, at.y / size.y))
+  // The lightning strikes far off: the ranges and the land in front hide it.
+  col = vec3(farRanges(vec3(lightning(col, at.x / size.y, at.y / size.y, size.x / size.y)), haze, fogTint(haze), at.x / size.y, at.y / size.y))
 
   return vec4(col, 1 - smoothstep(0.02, 0.12, length(vec3(col - open))))
 })

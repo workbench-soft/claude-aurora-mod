@@ -601,21 +601,29 @@ const stormDeck = (rd: vec3, under: vec3, haze: vec3) => {
   return vec3(mix(under, dark * (1 + 0.5 * cloud2(vec2(at * 2))) + glow, deck * STORM * 0.96))
 }
 
-/** Fine slanted rain, and a bolt that strikes on about half of each 3.5 seconds and flickers out. */
-const rainAndLightning = (under: vec3, haze: vec3, X: number, Y: number, W: number) => {
+const STRIKE = floor(T / 3.5)
+const SINCE = fract(T / 3.5)
+/** How bright this frame's lightning is: a bolt strikes on about half of each 3.5 second slot and flickers out. */
+const FLASH = step01(hash1(STRIKE * 7.3) - 0.55) * STORM * (1 - COLD) * exp(-SINCE * 9) * (0.55 + 0.45 * sin(SINCE * 70))
+
+/** The bolt and its glow, far behind the land, at the sky's point (`farPoint`): it slides with the sky as the camera turns, and the ranges are drawn over it. */
+const lightning = (under: vec3, X: number, Y: number, W: number) => {
+  const at = W * (0.15 + 0.7 * hash1(STRIKE * 3.1))
+  const lean = (Y - 0.9) * 0.2 * (hash1(STRIKE + 0.5) - 0.5)
+  const off = abs(X - at - 0.06 * (noise1(Y * 14 + STRIKE) - 0.5) - 0.02 * (noise1(Y * 55 + STRIKE * 2) - 0.5) - lean)
+  const bolt = (smoothstep(0.005, 0, off) + 0.2 * exp(-off * 50)) * smoothstep(0.44, 0.52, Y)
+
+  return vec3(under + vec3(0.75, 0.8, 1) * FLASH * (bolt * 3 + 0.3 * exp(-abs(X - at) * 2.5)))
+}
+
+/** Fine slanted rain over the whole view, lit by the flash. */
+const rainfall = (under: vec3, haze: vec3, X: number, Y: number) => {
   const wet0 = STORM * (1 - COLD)
   const slant = X + Y * 0.18
   const rain = noise2(vec2(slant * 330, Y * 7 + T * 6)) * (0.5 + 0.5 * noise2(vec2(slant * 9 + T * 0.2, Y * 2 + T * 1.5)))
   const wet = vec3(mix(under, haze * 0.9 + vec3(0.04, 0.04, 0.04), wet0 * (0.16 + 0.22 * smoothstep(0.45, 0.85, rain))))
-  const strike = floor(T / 3.5)
-  const since = fract(T / 3.5)
-  const flash = step01(hash1(strike * 7.3) - 0.55) * wet0 * exp(-since * 9) * (0.55 + 0.45 * sin(since * 70))
-  const at = W * (0.15 + 0.7 * hash1(strike * 3.1))
-  const lean = (Y - 0.9) * 0.2 * (hash1(strike + 0.5) - 0.5)
-  const off = abs(X - at - 0.06 * (noise1(Y * 14 + strike) - 0.5) - 0.02 * (noise1(Y * 55 + strike * 2) - 0.5) - lean)
-  const bolt = (smoothstep(0.004, 0, off) + 0.2 * exp(-off * 50)) * smoothstep(0.44, 0.52, Y)
 
-  return vec3(wet + vec3(0.75, 0.8, 1) * flash * (bolt * 3 + 0.15 + 0.3 * exp(-abs(X - at) * 2.5)))
+  return vec3(wet + vec3(0.75, 0.8, 1) * FLASH * 0.15)
 }
 
 /** Every cloud of the sky over `clear`. `H` is the height on the screen: the land hides the sky under 0.265 of it, and in the opening tilt the clouds fade out toward that line. */
@@ -1389,7 +1397,7 @@ const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number, H: num
     }
     col = vec3(mix(under, capped, mix(1, smoothstep(0.35, 0.5, H), TILTING)))
   }
-  col = vec3(rainAndLightning(vec3(groundMist(col, fogTint(haze), X, Y)), haze, X, Y, W))
+  col = vec3(rainfall(vec3(groundMist(col, fogTint(haze), X, Y)), haze, X, Y))
 
   return vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
 }
@@ -1447,7 +1455,8 @@ const heavens: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p =>
   const lights = vec3(vec4(aurora.sample(p.uv)).rgb * 1.15 * NIGHT * AURORA_POWER * AURORA_SEASON)
   const open = vec3(base + lights + milkyWay(rd))
   let col = vec3(rainbow(vec3(overcast(rd, vec3(moon(rd, open, vec3(base + lights), vec3(0, 0, 1)) + sunDisc(rd) + ring), haze, p.uv.y)), rd))
-  col = vec3(farRanges(col, haze, fogTint(haze), at.x / size.y, at.y / size.y))
+  // The lightning strikes far off: the ranges and the land in front hide it.
+  col = vec3(farRanges(vec3(lightning(col, at.x / size.y, at.y / size.y, size.x / size.y)), haze, fogTint(haze), at.x / size.y, at.y / size.y))
 
   return vec4(col, 1 - smoothstep(0.02, 0.12, length(vec3(col - open))))
 })
