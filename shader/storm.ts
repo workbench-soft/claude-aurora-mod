@@ -2,10 +2,14 @@
 // then fine rain over the whole view and a lightning bolt every few seconds. Winter storms snow: see `snow`.
 import { abs, dot, exp, floor, fract, max, mix, normalize, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { DAYLIGHT, SUN, T } from './daylight'
+import { EYE, heading, PAN } from './flight'
 import { LIGHT } from './highclouds'
 import { fbm2, hash1, hash2, noise1, noise2, step01 } from './noise'
 import { COLD } from './seasons'
 import { STORM } from './weather'
+
+/** How far the camera has flown (`travel`): x in snow cells to its right as the snow takes them, y in snow layers forward, z the cells alone. */
+export const FLOWN = vec3(vec4(heading.at(vec2(2, 0))).xyz)
 
 /** The storm deck over the sky: dark, with rows of soft pouches the low sun lights from the side. */
 export const stormDeck = (rd: vec3, under: vec4, haze: vec3) => {
@@ -37,10 +41,12 @@ export const stormDeck = (rd: vec3, under: vec4, haze: vec3) => {
 }
 
 /** Fine slanted rain, and a bolt that strikes on about half of each 3.5 seconds and flickers out. */
+// The rain hangs in the air 6 units away: it slides with the camera's heading, and against its way sideways and up.
 export const rainAndLightning = (under: vec3, haze: vec3, X: number, Y: number, W: number) => {
   const wet0 = STORM * (1 - COLD)
-  const slant = X + Y * 0.18
-  const rain = noise2(vec2(slant * 330, Y * 7 + T * 6)) * (0.5 + 0.5 * noise2(vec2(slant * 9 + T * 0.2, Y * 2 + T * 1.5)))
+  const slant = X + PAN + FLOWN.z / 36 + Y * 0.18
+  const up = Y + EYE.y * 0.25
+  const rain = noise2(vec2(slant * 330, up * 7 + T * 6)) * (0.5 + 0.5 * noise2(vec2(slant * 9 + T * 0.2, up * 2 + T * 1.5)))
   const wet = vec3(mix(under, haze * 0.9 + vec3(0.04, 0.04, 0.04), wet0 * (0.16 + 0.22 * smoothstep(0.45, 0.85, rain))))
   const strike = floor(T / 3.5)
   const since = fract(T / 3.5)
