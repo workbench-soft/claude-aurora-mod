@@ -67,7 +67,8 @@ export const cards = shapes(
     const rise = max(dot(vec2(tree.zw), vec2(AHEAD.xz)) + (EYE.y - tree.x) / max(depth, 0.05), 0.03)
     const tip = vec2(vec2(SHADOW_WAY.x, across * SHADOW_WAY.x + rise * SHADOW_WAY.y) * (SHADOW_RUN * tall))
     const x = vertex % 2 < 0.5 ? min(-wide, tip.x - 0.3 * tall) : max(wide, tip.x + 0.3 * tall)
-    const y = mix(min(-0.02, tip.y) - 0.3 * tall * min(1, abs(across) + rise), tall * 1.04, floor(vertex / 2))
+    const spill = 0.3 * tall * min(1, abs(across) + rise)
+    const y = mix(min(-0.02, tip.y) - spill, max(tall * 1.04, tip.y + spill), floor(vertex / 2))
 
     return {
       at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - 0.21 * depth) * 2, 0, depth),

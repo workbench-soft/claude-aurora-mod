@@ -108,6 +108,8 @@ void main(){
 uniform sampler2D grove;uniform float W,NX,NZ,G;uniform vec2 GO;
 out vec4 va,vb;
 vec3 sunDir(){float A=6.2832*(ph-.25);return normalize(vec3(cos(A)*mix(.3,.75,clamp(sin(A)*2.,0.,1.)),sin(A)*.62,mix(.8,-.05,clamp(sin(A),0.,1.))));}
+// What throws the shadow: the sun by day, the moon once the sun is down.
+vec3 lightDir(){vec3 s=sunDir();return s.y<-.02?normalize(vec3(-.8,.35,.45)):s;}
 void main(){
   float inst=float(gl_InstanceID);float ir=floor(inst/NX),ic=inst-ir*NX;
   float rc=clamp(floor((cam.z-GO.y)/G),0.,NZ),cc=clamp(floor((cam.x-GO.x)/G),0.,NX);
@@ -127,13 +129,14 @@ void main(){
   float sx=float(gl_VertexID%2)*2.-1.,sy=float(gl_VertexID/2);
   float zc=dot(g.zw-cam.xz,fw);float wq=.5*tall+.006*max(zc,0.);
   // The shadow: where its tip falls on the sloping ground, as the card sees it.
-  vec3 sun=sunDir();float hor=length(sun.xz);vec2 dg=-sun.xz/max(hor,.001);
-  float L=min(tall*hor/max(sun.y,.05),2.2*tall);
+  vec3 sun=lightDir();float hor=length(sun.xz);vec2 dg=-sun.xz/max(hor,.001);
+  float L=tall*clamp(hor/max(sun.y,.05),.8,2.4);
   vec2 sl=vec2(ground(g.zw+vec2(.04,0.),0.)-ground(g.zw-vec2(.04,0.),0.),ground(g.zw+vec2(0.,.04),0.)-ground(g.zw-vec2(0.,.04),0.))/.08;
   vec2 ds=vec2(dot(dg,rr),dot(dg,fw));float gx=dot(sl,rr),k=max(dot(sl,fw)+(cam.y-g.x)/max(zc,.05),.03);
   vec2 tip=vec2(ds.x*L,(gx*ds.x+k*ds.y)*L);float pad=.3*tall;
-  float x0=min(-wq,tip.x-pad),x1=max(wq,tip.x+pad),y0=min(-.02,tip.y)-pad*min(1.,abs(gx)+k);
-  float cx=sx<0.?x0:x1,cy=mix(y0,tall*1.04,sy);
+  float lie=pad*min(1.,abs(gx)+k);
+  float x0=min(-wq,tip.x-pad),x1=max(wq,tip.x+pad),y0=min(-.02,tip.y)-lie,y1=max(tall*1.04,tip.y+lie);
+  float cx=sx<0.?x0:x1,cy=mix(y0,y1,sy);
   vec2 xz=g.zw+rr*cx;float y=g.x+cy;
   float zd=dot(xz-cam.xz,fw),xr=dot(xz-cam.xz,rr);
   va=vec4(cx,cy/tall,tall,zd);vb=vec4(h2,gx,k,c*1.+r*57.+5000.*kind);
@@ -144,6 +147,8 @@ void main(){
 // The tree's own outline inside its card, and its shadow on the ground. x depth, y leaf shade, z side and kind, all times cover.
 in vec4 va,vb;out vec4 o;
 vec3 sunDir(){float A=6.2832*(ph-.25);return normalize(vec3(cos(A)*mix(.3,.75,clamp(sin(A)*2.,0.,1.)),sin(A)*.62,mix(.8,-.05,clamp(sin(A),0.,1.))));}
+// What throws the shadow: the sun by day, the moon once the sun is down.
+vec3 lightDir(){vec3 s=sunDir();return s.y<-.02?normalize(vec3(-.8,.35,.45)):s;}
 void main(){
   vec4 land=texelFetch(gb,ivec2(gl_FragCoord.xy),0);float z=va.w;
   float up=va.y,tall=va.z,b=vb.x;
@@ -193,19 +198,24 @@ void main(){
   float lum=mix(needles*(1.-sn)+8.*sn,4.6,bark);
   if(land.y>.5&&z>land.x+.3)tree=0.;
   // The shadow: this pixel's place on the ground around the foot of the tree, measured along and across the way the shadow falls.
-  vec3 sun=sunDir();float hor=length(sun.xz);vec2 dg=-sun.xz/max(hor,.001);
+  // The tree's outline is laid down there: along the shadow is up the tree, across it is out from the trunk.
+  vec3 sun=sunDir(),lt=lightDir();float hor=length(lt.xz);vec2 dg=-lt.xz/max(hor,.001);
   vec2 rr=vec2(cos(yaw),-sin(yaw)),fw=vec2(sin(yaw),cos(yaw));vec2 ds=vec2(dot(dg,rr),dot(dg,fw));
-  float L=min(tall*hor/max(sun.y,.05),2.2*tall);
+  float L=tall*clamp(hor/max(lt.y,.05),.8,2.4);
   float gz=(up*tall-vb.y*va.x)/vb.z;vec2 q=vec2(va.x,gz);
-  float along=dot(q,ds)/L,across=abs(q.x*ds.y-q.y*ds.x);
-  float wd=tall*mix(.02,.2+.1*broad-.06*birch,smoothstep(.04,.3,along)*mix(1.-along,sqrt(max(1.-along,0.)),pads));
-  float blur=edge*(.5+.5/vb.z)+.05*tall*along;
-  float dark=smoothstep(wd+blur,wd-blur,across)*smoothstep(-.03,.0,along)*smoothstep(1.,.9,along);
-  dark*=.75+.25*noise2(q*45.+cell);
-  float day=smoothstep(-.01,.06,sun.y)*(.35+.65*smoothstep(0.,.2,sun.y));
-  float lineT=mix(3.8,-1.,smoothstep(-.02,.25,sun.y));
+  float along=dot(q,ds)/L,across=abs(q.x*ds.y-q.y*ds.x),left=clamp(1.-along,0.,1.);
+  float cone=(.2+.05*lr)*pow(left,.9)*(.84+.16*pow(1.-fract(along*(6.+6.*b)),1.5))*smoothstep(0.,.05,along);
+  float rnd=(along-.56)/.44;float ball=(.25+.11*broad-.08*birch)*sqrt(clamp(1.-rnd*rnd,0.,1.));
+  float wd=tall*(mix(cone,ball,pads)+.014);
+  // One pixel covers more ground across the shadow the flatter the ground lies to the eye. The far end is soft.
+  float blur=z/(1.5*size.y)*(abs(ds.y)+abs(ds.x)/vb.z)+tall*(.045*along+.03*pads);
+  float dark=smoothstep(wd+blur,wd-blur,across)*smoothstep(-.03,.0,along)*smoothstep(1.,.82,along);
+  // The sun throws it where its light reaches the ground. At dawn and dusk the bright horizon throws a faint one, at night the moon.
   float hgt=cam.y+(gl_FragCoord.y/size.y-.29)*land.x/1.5;
-  dark*=.5*smoothstep(WATER,WATER+.03,hgt)*day*mix(1.,.45,bare)*exp(-.05*z)*step(.5,land.y)*smoothstep(.25,.1,abs(land.x-z-gz));
+  float lineT=mix(3.8,-1.,smoothstep(-.02,.25,sun.y));
+  float direct=smoothstep(-.01,.05,sun.y)*smoothstep(lineT,lineT+.9,hgt)*(.55+.45*smoothstep(0.,.2,sun.y));
+  float power=sun.y<-.02?.4*smoothstep(.02,-.16,sun.y)*mf*(2.-mf):max(direct,.45*smoothstep(-.02,.01,sun.y));
+  dark*=power*smoothstep(WATER,WATER+.03,hgt)*mix(1.-.2*pads,.45,bare)*exp(-.025*z)*step(.5,land.y)*smoothstep(.25,.1,abs(land.x-z-gz));
   float cover=tree+(1.-tree)*dark;
   if(cover<=0.)discard;
   o=vec4(z*cover,lum*tree,((clamp(dx/(half_+1e-4),-1.,1.)*.5+.5)*.3*tree+.15*(1.-tree)*dark)+kind*.35*cover,cover);

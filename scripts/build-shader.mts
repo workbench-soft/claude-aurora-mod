@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** Each view's engines, each engine after the ones it reads. */
 const VIEWS = [
   { folder: 'shader', target: 'sky.ts', order: ['noise', 'terrain', 'daylight', 'weather', 'seasons', 'flight', 'atmosphere', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'forest', 'atlas', 'strata', 'land', 'veil', 'fog', 'ranges', 'aurora', 'night', 'milkyway', 'lake', 'falls', 'water', 'landlight', 'treeshape', 'treeshadow', 'pines', 'boats', 'pinelight', 'fireflies', 'main'] },
-  { folder: 'shader-fixed', target: 'fixed.ts', order: ['noise', 'noisetex', 'terrain', 'daylight', 'pan', 'weather', 'seasons', 'atmosphere', 'clouds', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'fog', 'ranges', 'aurora', 'night', 'milkyway', 'forest', 'heightmap', 'relief', 'shadows', 'landlight', 'pines', 'pinelight', 'fireflies', 'main'] },
+  { folder: 'shader-fixed', target: 'fixed.ts', order: ['noise', 'noisetex', 'terrain', 'daylight', 'pan', 'weather', 'seasons', 'atmosphere', 'clouds', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'fog', 'ranges', 'aurora', 'night', 'milkyway', 'forest', 'heightmap', 'relief', 'shadows', 'landlight', 'pines', 'treeshadow', 'pinelight', 'fireflies', 'main'] },
 ]
 const IMPORT = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+'([^']+)'\n?/g
 const sorted = (set: Set<string>) => [...set].sort().join(', ')

@@ -31,16 +31,16 @@ Measured in the flight demo at noon, in a close pass over spruces (flight slider
 - **Flight, strength** full where the sun's light reaches the ground, by the same line of light the land uses. A low sun gives 0.45 below that line.
 - **Flight, colour** `shader/pinelight.ts`. A pixel of the tree picture with no leaf shade is a shadow. There the land's colour is multiplied by a cool tint, scaled by how far the ground faces the light.
 - **Flight, card** `shader/pines.ts` stretches each tree's card to hold the shadow, up the screen too when the shadow falls away from the camera.
-- **Fixed, bake** `shader-fixed/treeshadow.ts`. The `treeshade` buffer is drawn once at half size. For each pixel it walks sideways and up through the `pines` buffer. A tree pixel whose height above its foot matches the walk casts on this pixel. x holds the shadow thrown to the left, y the one thrown to the right, as nearness to the trunk.
-- **Fixed, by the hour** `groundShade` picks the side away from the sun and shows the baked shadow out to a length set by the sun's height. `sunOn` from `shadows.ts` removes it in a peak's shadow.
+- **Fixed, bake** `shader-fixed/treeshadow.ts`. The `treeshade` buffer is drawn once at half size. For each pixel it walks sideways and up through the `pines` buffer. A tree pixel whose height above its foot matches the walk casts on this pixel. x holds the long shadow thrown to the left and y the one thrown to the right, as nearness to the trunk. z and w hold the short noon shadows.
+- **Fixed, by the hour** `groundShade` picks the side away from the sun. At noon it shows the short shadow. As the sun sinks the long one grows out from the trunk and the short one fades. `sunOn` from `shadows.ts` removes it in a peak's shadow.
 - **Fixed, colour** `shader-fixed/pinelight.ts` multiplies the land under the trees by the same cool tint.
 - **Demo** `demo/drone/src/passes.glsl` and `demo/drone/build.mjs` hold the flight maths in GLSL.
 
 ## Limits
 
-- **Fixed view** the baked shadow has one slant. A short shadow is the foot end of the long one, cut soft.
+- **Fixed view** the bake holds two lengths per side. Between them the long shadow is cut soft at the length the sun gives.
 - **Tree on tree** a shadow darkens ground. A tree standing in another tree's shadow keeps its light.
-- **Sunrise and Sunset buttons** the forest is below the line of light then, so only the faint low-sun shadow shows.
+- **Sunrise and Sunset buttons** the forest is below the line of light then, so only the faint low-sun shadow shows. The long shadows come once the sun reaches the trees, near 0.31 and 0.69 of the day.
 
 ## Checks
 

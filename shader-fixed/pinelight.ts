@@ -7,6 +7,7 @@ import { pines } from './pines'
 import { AUTUMN_GOLD, SNOWLINE } from './seasons'
 import { sunOn } from './shadows'
 import { EYE } from './terrain'
+import { groundShade } from './treeshadow'
 
 /** Lights the pines by the hour and lays them over the scene, hazed and fogged by distance. */
 export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, skyAbove: vec3, X: number, Y: number) => {
@@ -31,5 +32,5 @@ export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: ve
   col = vec3(mix(col, vec3(haze * 0.8), 0.02 + 0.42 * (1 - exp(-0.025 * z))))
   col = vec3(mix(col, tint, fogAt(y, z, at)))
 
-  return vec3(mix(under, col, tree.x))
+  return vec3(mix(under * groundShade(uv, under.g), col, tree.x))
 }

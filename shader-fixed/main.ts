@@ -1,7 +1,6 @@
 // The picture, put together each frame in three steps. The sky with its lights, clouds and far ranges
 // is soft, so it is drawn at half size, and so are the veils in front: summit clouds, mist, rain and snow.
-// That leaves the frame's time for the land, its pines and the stars, drawn as sharp as the screen. The camera turns slowly (`pan`): the land slides, the sky half as far.
-// Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines, forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, clouds, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
+// That leaves the frame's time for the land, its pines and the stars, drawn as sharp as the screen. The camera turns slowly (`pan`): the land slides, the sky half as far. Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines, treeshadow, forest, fog, fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, clouds, aurora, night, milkyway, daylight (the clock), weather (each day's draw) and seasons.
 import { buffer, dot, length, mix, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { halo, moon, skyColor, sunDisc } from './atmosphere'
@@ -29,6 +28,7 @@ import { snowfall } from './snow'
 import { rainAndLightning, stormDeck } from './storm'
 import { summitClouds } from './summitclouds'
 import { bakedView, MARGIN, view } from './terrain'
+import { treeshade } from './treeshadow'
 import { AURORA_POWER } from './weather'
 
 /** The sky and all that stands in it: rgb, and in a how clearly the stars show through. */
@@ -97,4 +97,4 @@ const sky = picture(p => {
   return vec4(col * veil.a + veil.rgb, 1)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, aurora, galaxy, heavens, veils, landscape, sky] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, aurora, galaxy, heavens, veils, landscape, sky] })

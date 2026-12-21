@@ -134,7 +134,12 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     float lineT=mix(3.8,-1.,smoothstep(-.02,.25,E));float litH=smoothstep(lineT,lineT+.9,pp.y)*smoothstep(-.035,.01,E);
     vec3 lc=pa*(pow(skyCol(vec3(0,1,0)),vec3(2.2))*.84+SC*sd*3.*litH*(.35+.65*smoothstep(0.,.2,E))+vec3(.62,.7,.92)*.5*NIGHT);
     lc=pow(1.-exp(-lc*1.5),vec3(.4545));lc=mix(lc,haze*.8,.08+.92*(1.-exp(-.03*z)));
-    lc=mix(lc,fogTint,fogAt(pp.y,z,pp.xz));col=mix(col,lc,min(tr.a,1.));}
+    lc=mix(lc,fogTint,fogAt(pp.y,z,pp.xz));
+    // A shadow has no leaf shade: there the ground keeps its own color, cooled to the blue of the sky that still lights it.
+    // It shows only where the ground faces the light: a slope turned away is in shade already.
+    vec3 gp=ro+rdu*(g4.x/1.5);vec4 ga=texture(atlas,(gp.xz-AO)/AS);
+    float faces=dot(normalize(vec3(ga.x,min(sqrt(max(1.-ga.x*ga.x-ga.y*ga.y,0.)),ga.z),ga.y)),E<-.02?MOON:SUN);
+    lc=mix(lc,col*mix(vec3(1.),mix(vec3(.52,.56,.66),vec3(.4,.5,.74),smoothstep(.35,.85,col.g)),smoothstep(0.,.2,faces)),1.-smoothstep(0.,.12,lum));col=mix(col,lc,min(tr.a,1.));}
 ` + m.slice(p1)
 m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(col,1);')
 const NU = 'uniform vec3 cam,sumL,sumR;uniform float yaw;uniform vec2 AO,AS;uniform sampler2D gb,atlas,pinesTex;\n'
