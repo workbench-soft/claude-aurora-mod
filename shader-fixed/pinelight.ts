@@ -24,7 +24,8 @@ export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: ve
   needle = vec3(mix(needle, vec3(0.92, 0.95, 1), dusted))
   // A tree stands in the light of its own foot, not of the slope seen behind it.
   const foot = vec2(uv.x, uv.y - kept.w / 4.5)
-  const lit = sunOn(foot) * smoothstep(-0.035, 0.01, ELEV)
+  const sunny = sunOn(foot)
+  const lit = sunny * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * 1.2 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
@@ -32,5 +33,5 @@ export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: ve
   col = vec3(mix(col, vec3(haze * 0.8), 0.03 + 0.48 * (1 - exp(-0.032 * z))))
   col = vec3(mix(col, tint, fogAt(y, z, at)))
 
-  return vec3(mix(under * groundShade(uv, under.g), col, tree.x))
+  return vec3(mix(under * groundShade(uv, under.g, sunny), col, tree.x))
 }

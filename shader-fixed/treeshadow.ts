@@ -7,7 +7,6 @@ import type { Buffer } from 'claude-code/shader'
 import { ELEV, NIGHT, SUN } from './daylight'
 import { pines } from './pines'
 import { depthOf, relief } from './relief'
-import { sunOn } from './shadows'
 import { bakedView } from './terrain'
 import { MOON_FULL } from './weather'
 
@@ -57,12 +56,13 @@ const MOON_SHADE = 0.35 * NIGHT * MOON_FULL * (2 - MOON_FULL)
 /** The short shadow fades as the long one grows out of the trunk. */
 const thrown = (long: number, short: number) => max(short * (1 - SUN_LOW), smoothstep(SHOWN, SHOWN * 0.6, 1 - long) * smoothstep(0, 0.3, SUN_LOW))
 
-/** What the ground at `uv` keeps of its color under the trees' shadows: cooled to the blue of the sky that still lights it. */
-export const groundShade = (uv: vec2, bright: number) => {
+/** What the ground at `uv` keeps of its color under the trees' shadows, `sunny` where the sun reaches it: cooled to the blue of the sky that still lights it. */
+export const groundShade = (uv: vec2, bright: number, sunny: number) => {
   const kept = vec4(treeshade.sample(uv))
-  const byDay = mix(thrown(kept.y, kept.w), thrown(kept.x, kept.z), THROWN_LEFT)
+  const side = vec2(mix(vec2(kept.yw), vec2(kept.xz), THROWN_LEFT))
+  const byDay = thrown(side.x, side.y)
   // A tree in a peak's shadow throws none. The moon stands on the left and throws a faint one to the right.
-  const dark = max(byDay * SUN_SHADE * sunOn(uv), smoothstep(0.96, 0.6, 1 - kept.y) * MOON_SHADE)
+  const dark = max(byDay * SUN_SHADE * sunny, smoothstep(0.96, 0.6, 1 - kept.y) * MOON_SHADE)
 
   return vec3(mix(vec3(1), mix(vec3(0.52, 0.56, 0.66), vec3(0.42, 0.52, 0.76), smoothstep(0.35, 0.85, bright)), dark))
 }
