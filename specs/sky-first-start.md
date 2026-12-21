@@ -52,6 +52,17 @@ The dashboard test fails on both the baseline and the fix because the test
 host lacks the theme plugin. TypeScript checking requires the generated Claude
 SDK types, which are absent from this checkout.
 
+### Restore the shader on Claude Desktop
+
+In 0.1.1, Claude can discard the entire backdrop because Shader requires
+one SVG child. Both modes should give it the same static star field. The
+star field has no aurora curtains, mountains or animation. The shader still
+starts opaque and owns the only camera tilt.
+
+- [ ] SKY02. Give both shader variants one static star-field SVG. Test the
+  child requirement for desktop and mobile. Keep the shader startup frames
+  unchanged. Publish 0.1.2 and check the installed copy.
+
 ## Changes
 
 ### 2026-12-21 Show the rendered sky first
