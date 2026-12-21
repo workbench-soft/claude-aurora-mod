@@ -14,13 +14,14 @@ Aurora’s Claude shader renders a mountain scene with folded curtains of light.
 
 ## Design
 
-Attach a WGSL shader to OpenCode’s active timeline. Draw dark mountains and slowly move the aurora curtains. Match the shade of the active theme’s canvas before adding scenery. Preserve other colors and follow the host’s reduced-motion setting.
+Attach a WGSL shader to OpenCode’s active timeline. Draw a faint distant ridge under the moving aurora. Keep the lower edge free of foreground mountains and make the star points visible. Match the shade of the active theme’s canvas before adding scenery. Preserve other colors and follow the host’s reduced-motion setting.
 
 Use the GPU shader capability alone. The plugin has no network or browser access. Installing the package makes the effect available after the user approves the capability. The initial setting is on in dark mode. The command `/aurora-background` toggles it for all OpenCode windows.
 
 ## Acceptance
 
 - The shader compiles and repaints the timeline behind a chat in dark mode.
+- The foreground ridge is removed and the stars are brighter than in the first installed build.
 - The effect preserves bright foreground pixels and does not affect the title bar, sidebar or composer.
 - Turning the effect off restores the regular timeline. Reduced motion stops the animation.
 - Light mode uses the regular timeline. Disabling the plugin removes the shader.
@@ -41,3 +42,4 @@ Use the GPU shader capability alone. The plugin has no network or browser access
 ### 2026-12-21
 
 - Planned the timeline effect and documented the dark-mode and motion behavior.
+- After viewing the first install, the user asked to remove the lowest ridge and brighten the stars.
