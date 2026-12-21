@@ -65,18 +65,18 @@ seconds from the middle to the limit. The sky, the stars and the
 far ranges move half as far. In the flight view the camera turns up to 0.15
 radians and rises or sinks up to 0.07 (`shader/flight.ts`).
 
-## How the flight view starts
+## How the backdrop starts
 
-The flight view opens on the sky alone, then the camera tilts down to the
+Both views open on the sky alone, then the camera tilts down to the
 mountains. The plan is in `specs/sky-first-start.md`.
 
-- **Still scene** the Svg under the flight shader (`SKY_FIRST` in
-  `hooks/scene.ts`) shows the sky only. Its land waits 4 seconds, then rises
-  into place over 5.
+- **Still scene** the Svg under the shader (`SCENE` in `hooks/scene.ts`)
+  shows the sky only. Its land waits 4 seconds, then rises into place over 5.
 - **Fade** the shader's first frame is clear and the picture fades in over
   1.2 seconds, so the swap from the Svg shows no jump.
 - **Tilt** the horizon starts 0.8 of a screen height under its place and
-  rises over 6 seconds (`DIP` in `shader/drift.ts`).
+  rises over 6 seconds (`DIP` in `shader/drift.ts` and
+  `shader-fixed/drift.ts`).
 - **Weak GPU** the app shows the Svg alone there, so the Svg's own rise
   brings the mountains.
 - **Reduce Motion** the land stands from the first moment, with no tilt.

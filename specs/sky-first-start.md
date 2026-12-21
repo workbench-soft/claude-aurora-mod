@@ -2,7 +2,7 @@
 
 ## One-pager
 
-- **What** the drone flight view opens on the sky alone. Then the camera tilts down to the mountains.
+- **What** both views open on the sky alone. Then the camera tilts down to the mountains.
 - **Still scene** the Svg under the flight shader shows sky only at first. Its land waits 4 seconds, then rises into place over 5.
 - **Swap** the shader's first frame is clear, so the Svg sky shows through. The shader fades in over 1.2 seconds, in light and in dark mode alike.
 - **Tilt** the horizon starts 0.8 of a screen height below its place. It rises to 0.29 over 6 seconds, with an eased start and end.
@@ -19,7 +19,7 @@ and the mountains come up from the bottom edge to where they stand today.
 - **Fast GPU** Svg sky, the shader fades in on the sky, the camera tilts down, the flight goes on as before.
 - **Weak GPU** the app refuses the shader, so the Svg stays. Its sky shows for 4 seconds, then its land rises over 5 seconds.
 - **Reduce Motion** the app shows the Svg alone, with its land in place from the start. A shader that does play under `still` starts on the mountains.
-- **Fixed view** unchanged. Its Svg keeps the land from the first moment.
+- **Fixed view** the same opening as the flight view, from the same still scene.
 
 ## How it works: modules, files, data
 
@@ -61,3 +61,15 @@ and the mountains come up from the bottom edge to where they stand today.
 - **Steps** the spec, the Svg, the engines, the demo, the README.
 - **Docs** `README.md`.
 - **Not proven in the app** the fade over the Svg, the Svg's rise on a weak GPU and the app's handling of the Svg under Reduce Motion were seen only in Chrome.
+
+### 2026-12-21 The fixed view opens on the sky too
+
+- **Why** the owner saw the flight view open on the sky and asked for the same in the 2D view, which still opened on the mountain picture.
+- **Svg** one still scene serves both views again. `SCENE` in `hooks/scene.ts` holds its land back for 4 seconds, then raises it over 5. `SKY_FIRST` is gone.
+- **Clock** `shader-fixed/drift.ts` adds a fourth texel to `lean` for the seconds since the first frame. `DIP`, `TILTING` and `FADE_IN` come from it, with the flight view's numbers.
+- **Tilt** `shader-fixed/pan.ts` adds `DIP` to `landUV`, `nearPoint` and `farPoint`, so the land, the veils and the sky sit lower at the start and rise together. The aurora in `shader-fixed/aurora.ts` adds `DIP` to its height.
+- **Skips on the screen** `overcast` in `shader-fixed/storm.ts` draws the sky's clouds above 0.265 of the screen alone. `shader-fixed/veils.ts` keeps the summit clouds between 0.35 and 0.83. Each fades out toward its line while `TILTING` is above 0.
+- **Fade** the picture in `shader-fixed/main.ts` multiplies its colour and its cover by `FADE_IN`.
+- **Cost** the fixed view stays at sharpness 1.00. The aurora buffer went from 0.32 to 0.31 of the window to pay for the tilt.
+- **Not done** `demo/fixed-view.html` is a hand-made page and does not show the opening.
+- **Docs** `README.md`.

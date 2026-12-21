@@ -18,7 +18,7 @@ const LAND_IN = `
 @keyframes land-in { from { transform: translateY(640px); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .land { animation: none; } }`
 
-const scene = (skyFirst: boolean) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+export const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
 <style>
 .top { stop-color: #d9e0f5; } .mid { stop-color: #e6e3f4; } .bottom { stop-color: #f4eef6; }
 .g1 { stop-color: #6fd0b8; } .g2 { stop-color: #b9f3dc; } .crest { stop-color: #e6fff2; }
@@ -55,7 +55,7 @@ const scene = (skyFirst: boolean) => `<svg xmlns="http://www.w3.org/2000/svg" vi
 @keyframes twinkle { from { opacity: 0.2; } to { opacity: 0.95; } }
 @keyframes sparkle { from { transform: scale(0.5) rotate(0deg); opacity: 0.5; } to { transform: scale(1.3) rotate(20deg); opacity: 1; } }
 @keyframes fall { 0% { opacity: 0; transform: translateX(0); } 2% { opacity: 1; } 9% { opacity: 0; transform: translateX(-720px); } 100% { opacity: 0; transform: translateX(-720px); } }
-${MOUNTAIN_STYLE}${FOREST_STYLE}${skyFirst ? LAND_IN : ''}</style>
+${MOUNTAIN_STYLE}${FOREST_STYLE}${LAND_IN}</style>
 <defs>${MOUNTAIN_DEFS}
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="top"/><stop offset="0.55" class="mid"/><stop offset="1" class="bottom"/></linearGradient>
 ${band('green', 'g1', 0.95)}${band('blue', 'b1', 0.8)}${band('violet', 'v1', 0.75)}${band('pink', 'p1', 0.6)}${band('crest', 'crest', 0.55)}
@@ -82,8 +82,3 @@ ${band('green', 'g1', 0.95)}${band('blue', 'b1', 0.8)}${band('violet', 'v1', 0.7
 <g class="land">${MOUNTAINS}${FOREST}</g>
 <rect width="1600" height="1000" fill="url(#vignette)"/>
 </svg>`
-
-/** The fixed view's still scene: the land stands from the first moment. */
-export const SCENE = scene(false)
-/** The flight view's: the sky alone at first, as the flight starts on the sky and tilts down to the land. */
-export const SKY_FIRST = scene(true)

@@ -206,7 +206,7 @@ const SUN_COLOR = vec3(mix(vec3(1, 0.38, 0.1), vec3(1, 0.94, 0.84), smoothstep(0
 // that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
-// The state sits here, in three texels, stepped each frame.
+// The state sits here, in four texels, stepped each frame. The last one counts the seconds since the first frame, for the opening tilt.
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
 const EDGE = 0.7
@@ -232,8 +232,8 @@ const push = (m: number, at: number) => {
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
 
-/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. Texel 2: where the mouse last was. */
-const lean: Buffer = buffer({ size: [3, 1], float: 32, filter: 'nearest' }, p => {
+/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. Texel 2: where the mouse last was. Texel 3: the seconds since the first frame, up to a minute. */
+const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   const seen = mouse()
   // A mouse that rests, or sits over the app's own panels, stays where it was last seen. Reduce Motion holds it in the middle.
@@ -249,18 +249,29 @@ const lean: Buffer = buffer({ size: [3, 1], float: 32, filter: 'nearest' }, p =>
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : vec4(m, 0, 0)
+  const spent = min(vec4(lean.at(vec2(3, 0))).x + step, 60)
+
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : vec4(spent, 0, 0, 0)
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
 /** The lean this frame, from -1 to 1 each way: 0.85 pan and 0.15 look. The clamp tells the cost check its range. */
 const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.15), -1, 1))
 
+// The view opens on the sky alone and tilts down to the land: the still scene under the shader shows only sky at first.
+const SPENT = clamp(vec4(lean.at(vec2(3, 0))).x, 0, 60)
+/** How far the picture sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion. */
+const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still)
+/** 1 while the camera tilts down, 0 once the land is near its place. */
+const TILTING = smoothstep(0, 0.25, DIP)
+/** The picture fades in over the still scene's sky, so the swap shows no jump. */
+const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
+
 // ---- shader-fixed/pan.ts
 // The camera turns: a slow look to one side and back, about two minutes there and back. It also leans
 // toward the mouse (`drift`). The land and the pines are drawn once, a little wider than the window, lit
 // into one layer each frame, and that layer slides. The sky and the far ranges slide half as far, so the
-// land moves against them as near things do against far ones.
+// land moves against them as near things do against far ones. At the start every layer sits `DIP` lower: the camera tilts down from the sky.
 
 /** How far the land has slid, in screen heights. */
 const PAN = 0.02 * sin(T * 0.05)
@@ -272,11 +283,11 @@ const LEAN_Y = LEAN.y * 0.97 * 0.5 * (MARGIN_Y - 1)
 
 /** Where the picture reads the land's layer: one smooth slide of the whole layer, free of crawl. */
 const landUV = (uv: vec2) =>
-  vec2(0.5 + (uv.x - 0.5 + ((PAN + LEAN_X) * size.y) / size.x) / MARGIN, 0.5 + (uv.y - 0.5 + LEAN_Y) / MARGIN_Y)
+  vec2(0.5 + (uv.x - 0.5 + ((PAN + LEAN_X) * size.y) / size.x) / MARGIN, 0.5 + (uv.y - 0.5 + LEAN_Y + DIP) / MARGIN_Y)
 /** The point the veils are drawn for: they hang on the land, so they shift as far as it does. */
-const nearPoint = (point: vec2) => vec2(point + vec2(LEAN_X, LEAN_Y) * size.y)
+const nearPoint = (point: vec2) => vec2(point + vec2(LEAN_X, LEAN_Y + DIP) * size.y)
 /** The point the sky, the stars and the far ranges are drawn for: half the land's shift. */
-const farPoint = (point: vec2) => vec2(point + vec2(PAN_FAR + LEAN_X * 0.5, LEAN_Y * 0.5) * size.y)
+const farPoint = (point: vec2) => vec2(point + vec2(PAN_FAR + LEAN_X * 0.5, LEAN_Y * 0.5 + DIP) * size.y)
 
 // ---- shader-fixed/weather.ts
 // Each day draws its own weather, so no two days and nights look alike. Every
@@ -607,6 +618,15 @@ const rainAndLightning = (under: vec3, haze: vec3, X: number, Y: number, W: numb
   return vec3(wet + vec3(0.75, 0.8, 1) * flash * (bolt * 3 + 0.15 + 0.3 * exp(-abs(X - at) * 2.5)))
 }
 
+/** Every cloud of the sky over `clear`. `H` is the height on the screen: the land hides the sky under 0.265 of it, and in the opening tilt the clouds fade out toward that line. */
+const overcast = (rd: vec3, clear: vec3, haze: vec3, H: number) => {
+  if (H < 0.265) {
+    return clear
+  }
+
+  return vec3(mix(clear, vec3(stormDeck(rd, vec3(clouds(rd, cirrus(rd, clear))), haze)), mix(1, smoothstep(0.265, 0.45, H), TILTING)))
+}
+
 // ---- shader-fixed/rainbow.ts
 // A rainbow on a rainy day while the sun is up: a bright bow, red outside, and a faint second
 // bow with its colors turned round. It hangs in a fixed direction of the world, so it holds
@@ -776,10 +796,11 @@ const folds = (start: vec2) => {
 const tint = (i: number) =>
   vec3(sin(vec3(1 - 2.15 + AURORA_HUE * 0.9, 1 + 0.5, 1 - 1.2 - AURORA_HUE * 0.6) + i * mix(0.06, 0.11, AURORA_HUE)) * 0.5 + 0.5)
 
-const aurora: Buffer = buffer({ scale: 0.32, filter: 'linear' }, p => {
-  const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y - 0.2)
+const aurora: Buffer = buffer({ scale: 0.31, filter: 'linear' }, p => {
+  const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y + DIP - 0.2)
   const rd = vec3(normalize(vec3(q.x, q.y + 0.1, 0.8)))
-  if (rd.y < 0.01) {
+  // The bottom edge of the screen holds no aurora, at rest and while the camera tilts down.
+  if (p.uv.y < 0.105 || rd.y < 0.01) {
     return vec4(0)
   }
   let sum = vec4(0)
@@ -792,7 +813,8 @@ const aurora: Buffer = buffer({ scale: 0.32, filter: 'linear' }, p => {
     avg = vec4(mix(avg, vec4(tint(i) * glow, glow), 0.5))
     sum = vec4(sum + avg * exp(-i * 0.115 - 2.2) * smoothstep(0, 5, i))
   }
-  const fade = clamp(rd.y * 15 + 0.4, 0, 1)
+  // In the opening tilt the curtains fade out toward the bottom edge, where none are drawn.
+  const fade = clamp(rd.y * 15 + 0.4, 0, 1) * mix(1, smoothstep(0.1, 0.4, p.uv.y), TILTING)
 
   return vec4(clamp(sum * fade * 2.6, 0, 1))
 })
@@ -1357,8 +1379,16 @@ const fireflies = (X: number, Y: number) => {
 // The veils: what hangs in front of the land, so they shift with it as the camera leans. They are soft, so they are drawn at half size and laid over the picture.
 
 /** What hangs in front of the land, laid over `under`: summit and lens clouds, mist, rain, snow, fireflies. */
-const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number) => {
-  let col = vec3(lensClouds(vec3(summitClouds(under, haze, X - W * 0.5 + PAN, Y)), haze, X - W * 0.5 + PAN, Y))
+const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number, H: number) => {
+  let col = vec3(under)
+  // The summits stay inside this band of the screen, `H` being the height on it. Their clouds fade in as the summits rise into it in the opening tilt.
+  if (H > 0.35 && H < 0.83) {
+    let capped = vec3(summitClouds(under, haze, X - W * 0.5 + PAN, Y))
+    if (H > 0.4 && H < 0.75) {
+      capped = vec3(lensClouds(capped, haze, X - W * 0.5 + PAN, Y))
+    }
+    col = vec3(mix(under, capped, mix(1, smoothstep(0.35, 0.5, H), TILTING)))
+  }
   col = vec3(rainAndLightning(vec3(groundMist(col, fogTint(haze), X, Y)), haze, X, Y, W))
 
   return vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
@@ -1372,8 +1402,8 @@ const veils: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
   const Y = at.y / size.y
   const rd = view(at)
   const haze = vec3(skyColor(rd) + halo(rd) * 0.5)
-  const dark = veiled(vec3(0), haze, X, Y, W)
-  const light = veiled(vec3(1), haze, X, Y, W)
+  const dark = veiled(vec3(0), haze, X, Y, W, p.uv.y)
+  const light = veiled(vec3(1), haze, X, Y, W, p.uv.y)
 
   return vec4(dark, dot(vec3(light - dark), vec3(0.3333)))
 })
@@ -1416,8 +1446,7 @@ const heavens: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p =>
   const haze = vec3(base + ring * 0.5)
   const lights = vec3(vec4(aurora.sample(p.uv)).rgb * 1.15 * NIGHT * AURORA_POWER * AURORA_SEASON)
   const open = vec3(base + lights + milkyWay(rd))
-  let col = vec3(clouds(rd, cirrus(rd, vec3(moon(rd, open, vec3(base + lights), vec3(0, 0, 1)) + sunDisc(rd) + ring))))
-  col = vec3(rainbow(vec3(stormDeck(rd, col, haze)), rd))
+  let col = vec3(rainbow(vec3(overcast(rd, vec3(moon(rd, open, vec3(base + lights), vec3(0, 0, 1)) + sunDisc(rd) + ring), haze, p.uv.y)), rd))
   col = vec3(farRanges(col, haze, fogTint(haze), at.x / size.y, at.y / size.y))
 
   return vec4(col, 1 - smoothstep(0.02, 0.12, length(vec3(col - open))))
@@ -1458,7 +1487,7 @@ const sky = picture(p => {
   const at = landUV(p.uv)
   const soft = mix(0.25, 1, smoothstep(0.25, 0.6, Y))
   const r = vec2(soft / size.x / MARGIN, soft / size.y)
-  const land = vec4((landscape.sample(vec2(at + r)) + landscape.sample(vec2(at - r)) + landscape.sample(vec2(at + vec2(r.x, -r.y))) + landscape.sample(vec2(at + vec2(-r.x, r.y)))) * 0.25)
+  const land = vec4((landscape.sample(vec2(at + r)) + landscape.sample(vec2(at - r)) + landscape.sample(vec2(at + vec2(r.x, -r.y))) + landscape.sample(vec2(at + vec2(-r.x, r.y)))) * (at.y < 1 ? 0.25 : 0))
   col = vec3(col * (1 - land.a) + land.rgb)
   const veil = vec4(veils.sample(p.uv))
   col = vec3(col * veil.a + veil.rgb)
@@ -1467,7 +1496,7 @@ const sky = picture(p => {
   const bloom = vec3(vec4(glow.sample(p.uv)).rgb * 0.4 + (vec4(glow.sample(vec2(p.uv + g))).rgb + vec4(glow.sample(vec2(p.uv - g))).rgb + vec4(glow.sample(vec2(p.uv + vec2(g.x, -g.y)))).rgb + vec4(glow.sample(vec2(p.uv + vec2(-g.x, g.y)))).rgb) * 0.15)
   col = vec3(col + bloom * 0.45 * (1 - min(col, vec3(1))))
 
-  return vec4(grade(col, p.uv, view(back), far.rgb), 1)
+  return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
 })
 
 export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, aurora, galaxy, lean, heavens, veils, landscape, glow, sky] })

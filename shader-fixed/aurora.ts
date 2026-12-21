@@ -3,6 +3,7 @@
 import { abs, buffer, clamp, cos, exp, fract, mix, normalize, pow, sin, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { T } from './daylight'
+import { DIP, TILTING } from './drift'
 import { hash2 } from './noise'
 import { AURORA_HUE } from './weather'
 
@@ -34,10 +35,11 @@ const folds = (start: vec2) => {
 const tint = (i: number) =>
   vec3(sin(vec3(1 - 2.15 + AURORA_HUE * 0.9, 1 + 0.5, 1 - 1.2 - AURORA_HUE * 0.6) + i * mix(0.06, 0.11, AURORA_HUE)) * 0.5 + 0.5)
 
-export const aurora: Buffer = buffer({ scale: 0.32, filter: 'linear' }, p => {
-  const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y - 0.2)
+export const aurora: Buffer = buffer({ scale: 0.31, filter: 'linear' }, p => {
+  const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y + DIP - 0.2)
   const rd = vec3(normalize(vec3(q.x, q.y + 0.1, 0.8)))
-  if (rd.y < 0.01) {
+  // The bottom edge of the screen holds no aurora, at rest and while the camera tilts down.
+  if (p.uv.y < 0.105 || rd.y < 0.01) {
     return vec4(0)
   }
   let sum = vec4(0)
@@ -50,7 +52,8 @@ export const aurora: Buffer = buffer({ scale: 0.32, filter: 'linear' }, p => {
     avg = vec4(mix(avg, vec4(tint(i) * glow, glow), 0.5))
     sum = vec4(sum + avg * exp(-i * 0.115 - 2.2) * smoothstep(0, 5, i))
   }
-  const fade = clamp(rd.y * 15 + 0.4, 0, 1)
+  // In the opening tilt the curtains fade out toward the bottom edge, where none are drawn.
+  const fade = clamp(rd.y * 15 + 0.4, 0, 1) * mix(1, smoothstep(0.1, 0.4, p.uv.y), TILTING)
 
   return vec4(clamp(sum * fade * 2.6, 0, 1))
 })

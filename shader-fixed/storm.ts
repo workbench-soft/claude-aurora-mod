@@ -1,8 +1,10 @@
 // A storm day: a dark deck of mammatus, the pouches that hang under a storm cloud,
 // then fine rain over the whole view and a lightning bolt every few seconds. Winter storms snow: see `snow`.
 import { abs, dot, exp, floor, fract, max, mix, normalize, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
+import { clouds } from './clouds'
 import { DAYLIGHT, SUN, T } from './daylight'
-import { LIGHT } from './highclouds'
+import { TILTING } from './drift'
+import { cirrus, LIGHT } from './highclouds'
 import { hash1, hash2, noise1, noise2, step01 } from './noise'
 import { cloud2 } from './noisetex'
 import { COLD } from './seasons'
@@ -52,4 +54,13 @@ export const rainAndLightning = (under: vec3, haze: vec3, X: number, Y: number, 
   const bolt = (smoothstep(0.004, 0, off) + 0.2 * exp(-off * 50)) * smoothstep(0.44, 0.52, Y)
 
   return vec3(wet + vec3(0.75, 0.8, 1) * flash * (bolt * 3 + 0.15 + 0.3 * exp(-abs(X - at) * 2.5)))
+}
+
+/** Every cloud of the sky over `clear`. `H` is the height on the screen: the land hides the sky under 0.265 of it, and in the opening tilt the clouds fade out toward that line. */
+export const overcast = (rd: vec3, clear: vec3, haze: vec3, H: number) => {
+  if (H < 0.265) {
+    return clear
+  }
+
+  return vec3(mix(clear, vec3(stormDeck(rd, vec3(clouds(rd, cirrus(rd, clear))), haze)), mix(1, smoothstep(0.265, 0.45, H), TILTING)))
 }
