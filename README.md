@@ -59,8 +59,9 @@ The camera answers the mouse, with the weight of a real camera.
 - **Reduce Motion** the drift is off.
 
 In the fixed view whole layers slide (`shader-fixed/pan.ts`). The land layer
-is baked 20 % wider and 10 % taller than the window, so it can slide about
-9 % of the width and 5 % of the height each way. The sky, the stars and the
+is baked 50 % wider and 10 % taller than the window, so it can slide about
+24 % of the width and 5 % of the height each way. The pan takes about 10
+seconds from the middle to the limit. The sky, the stars and the
 far ranges move half as far. In the flight view the camera turns up to 0.15
 radians and rises or sinks up to 0.07 (`shader/flight.ts`).
 

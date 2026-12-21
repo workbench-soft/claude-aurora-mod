@@ -963,7 +963,7 @@ const rockTile: Buffer = buffer({ once: true, size: [TILE, TILE], filter: 'mipma
 // looked up in the atlas here too and the picture reads this buffer once.
 //   rockmap: x and y the creased normal's x and z, z how light the rock is, or 2 under snow, w the forest cover from the atlas
 
-const SCALE = 0.44
+const SCALE = 0.42
 /** One read of the tile, `span` world units to a tile. The smaller copy is picked by how many of the tile's texels one texel of this buffer covers at the distance `t`. */
 const tileAt = (q: vec2, span: number, t: number) =>
   vec4(rockTile.sample(vec2(q / span), log(max((t * TILE) / (span * 1.5 * size.y * SCALE), 0.001)) * 1.4427 - 0.5))
@@ -1024,8 +1024,8 @@ const roughly = (r: vec4) => vec3(normalize(vec3(r.x, sqrt(max(1 - r.x * r.x - r
 // `backVeil` holds the high clouds, the cirrus and the storm deck behind the land, `capVeil` the clouds on the summits.
 
 /** The high clouds are the softest, so they are drawn the smallest. The heaps on the summits keep more detail. */
-const WISPS = { scale: 0.3, float: 16, filter: 'linear' } as const
-const HEAPS = { scale: 0.42, float: 16, filter: 'linear' } as const
+const WISPS = { scale: 0.27, float: 16, filter: 'linear' } as const
+const HEAPS = { scale: 0.33, float: 16, filter: 'linear' } as const
 const hazeAt = (rd: vec3) => vec3(skyColor(rd) + halo(rd) * 0.5)
 
 /** Color times cover in rgb, cover in a. */
@@ -1215,7 +1215,7 @@ const folds = (start: vec2) => {
 const tint = (i: number) =>
   vec3(sin(vec3(1 - 2.15 + AURORA_HUE * 0.9, 1 + 0.5, 1 - 1.2 - AURORA_HUE * 0.6) + i * mix(0.06, 0.11, AURORA_HUE)) * 0.5 + 0.5)
 
-const aurora: Buffer = buffer({ scale: 0.25, filter: 'linear' }, p => {
+const aurora: Buffer = buffer({ scale: 0.22, filter: 'linear' }, p => {
   const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y + DIP - 0.2)
   const aim = vec3(normalize(vec3(q.x, q.y + 0.1, 0.8)))
   // The curtains hang in the world, so they turn as the camera does.

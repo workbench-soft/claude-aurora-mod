@@ -150,7 +150,7 @@ const view = (point: vec2) =>
   vec3(normalize(vec3((point.x - size.x * 0.5) / size.y, point.y / size.y - 0.5 + 0.21, 1.5)))
 
 /** The land is drawn once this much wider than the window, so a turned camera still finds land at the edges. */
-const MARGIN = 1.2
+const MARGIN = 1.5
 /** And this much taller, for the same reason. */
 const MARGIN_Y = 1.1
 /** The ray through a point of that wider drawing. */
@@ -210,7 +210,7 @@ const SUN_COLOR = vec3(mix(vec3(1, 0.38, 0.1), vec3(1, 0.94, 0.84), smoothstep(0
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
 const EDGE = 0.7
-const SPEED = 0.25
+const SPEED = 0.12
 
 /** Where the first live pointer is, from -1 to 1 each way, y up, and in z whether there is one. */
 const mouse = () => {
@@ -253,8 +253,8 @@ const lean: Buffer = buffer({ size: [3, 1], float: 32, filter: 'nearest' }, p =>
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
-/** The lean this frame, from -1 to 1 each way: 0.7 pan and 0.3 look. The clamp tells the cost check its range. */
-const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.3), -1, 1))
+/** The lean this frame, from -1 to 1 each way: 0.85 pan and 0.15 look. The clamp tells the cost check its range. */
+const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.15), -1, 1))
 
 // ---- shader-fixed/pan.ts
 // The camera turns: a slow look to one side and back, about two minutes there and back. It also leans
@@ -939,11 +939,11 @@ const forestFloor = (albedo: vec3, height: number, up: number, grain: number) =>
 //   skyline: x the highest y in its column from the camera out to that depth
 
 /** Half the map's width as x over z, wider than any window; its nearest depth; the log of farthest over nearest. */
-const ACROSS = 0.7
+const ACROSS = 1.2
 const NEAREST = 0.5
 const DEPTHS = 4.5
 
-const heights: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+const heights: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   const z = NEAREST * exp(p.uv.y * DEPTHS)
   const h = ground(vec2((p.uv.x * 2 - 1) * ACROSS * z, z), 0)
 
@@ -951,7 +951,7 @@ const heights: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear'
 })
 
 /** The highest y of sixteen texels down a column, `stride` apart. Three rounds of it reach the whole column. */
-const reachNear: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+const reachNear: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   let top = -100
   for (let j = 0; j < 16; j += 1) {
     top = max(top, vec4(heights.at(vec2(p.cell.x, p.cell.y - j))).y)
@@ -959,7 +959,7 @@ const reachNear: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linea
 
   return vec4(top, 0, 0, 1)
 })
-const reachMid: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+const reachMid: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   let top = -100
   for (let j = 0; j < 16; j += 1) {
     top = max(top, vec4(reachNear.at(vec2(p.cell.x, p.cell.y - 16 * j))).x)
@@ -967,7 +967,7 @@ const reachMid: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear
 
   return vec4(top, 0, 0, 1)
 })
-const skyline: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+const skyline: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   let top = -100
   for (let j = 0; j < 2; j += 1) {
     top = max(top, vec4(reachMid.at(vec2(p.cell.x, p.cell.y - 256 * j))).x)

@@ -17,7 +17,7 @@ export const view = (point: vec2) =>
   vec3(normalize(vec3((point.x - size.x * 0.5) / size.y, point.y / size.y - 0.5 + 0.21, 1.5)))
 
 /** The land is drawn once this much wider than the window, so a turned camera still finds land at the edges. */
-export const MARGIN = 1.2
+export const MARGIN = 1.5
 /** And this much taller, for the same reason. */
 export const MARGIN_Y = 1.1
 /** The ray through a point of that wider drawing. */

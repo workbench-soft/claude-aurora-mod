@@ -18,7 +18,7 @@ scan lines. The far view keeps its look.
 
 - **Rock tile** `shader/rocktile.ts` draws a 512 by 512 texture once. It repeats at its edges and keeps smaller copies of itself for far reads.
   Lanes x and y hold the slope of a jointed height field, z its height, w a soft noise.
-- **Rock buffer** `shader/rock.ts` draws `rockmap` every frame at 0.44 of the window. It finds the ground in the `atlas` and reads the tile twice: once for ribs and joints, once along the beds.
+- **Rock buffer** `shader/rock.ts` draws `rockmap` every frame at 0.42 of the window. It finds the ground in the `atlas` and reads the tile twice: once for ribs and joints, once along the beds.
   Each read picks a smaller copy by distance, so the detail fades with no shimmer.
 - **Beds** the bed read uses the height plus a tilt and a slow noise as one axis. Beds dip, bend and break in place of level lines.
 - **Normal** the slopes from the 2 reads tilt the normal from the `atlas`. Snow smooths it again.
@@ -42,7 +42,7 @@ scan lines. The far view keeps its look.
 
 - The skyline of a near ridge stays as smooth as the height field.
 - The view is at its cap of 24 passes. A new buffer needs another one merged away.
-- The rock detail is as fine as `rockmap`, 0.44 of the window against a picture at 0.62.
+- The rock detail is as fine as `rockmap`, 0.42 of the window against a picture at 0.61.
 - The trees keep their size. Their scale belongs to the forest work.
 
 ## Checks
@@ -63,3 +63,13 @@ scan lines. The far view keeps its look.
 - **After the merge with the film look, the far ranges and the mouse drift** sharpness 0.60, memory 130.4 MB, 24 passes.
 - **Steps** the spec, the demo, the mod's engines, the built files.
 - **Docs** this spec. The README names no engine.
+
+### 2026-12-21 Sharpness back over 0.6 after the tree and mouse work
+
+- **Why** with the tree shadows, the steady summits and the wider mouse pan in `main`, the flight view read 0.53. Its buffers took 0.43 ms more, and the validator pays for that by drawing the picture smaller.
+- **Where the time went** the tree cards took 0.16 ms more, the aurora 0.15 ms more with the wider pan, the height planes 0.06 ms more with the height map.
+- **Changes** the buffers with soft content are drawn smaller. `shader/veil.ts`: the summit clouds go from 0.42 to 0.33 of the window, the high clouds from 0.3 to 0.27. `shader/aurora.ts`: the aurora goes from 0.25 to 0.22. `shader/rock.ts`: `rockmap` goes from 0.44 to 0.42.
+- **Left alone** the tree cards, the height map and the mouse pan keep their new cost, since each one is that feature's point.
+- **Measured** sharpness 0.61, memory 147.6 MB, 24 passes. The picture gets 3.11 ms in place of 2.41 ms.
+- **After the merge with the second tree haze round** sharpness 0.64, memory 145.3 MB, 24 passes.
+- **Docs** this file.
