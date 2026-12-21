@@ -15,7 +15,7 @@ void main(){
   float gap=LOD<.5?DZ:LOD>1.5?(floor(gl_FragCoord.y)<192.?.0125:floor(gl_FragCoord.y)<384.?.025:floor(gl_FragCoord.y)<640.?.05:.1):.0125+.0125*smoothstep(1.9,2.65,zd)+.025*smoothstep(6.2,7.45,zd)+.05*smoothstep(17.5,20.25,zd);
   vec2 at=cam.xz+(fw+rr*(qx/1.5))*zd;float t=AS.x/HW,sp=length(vec2(gap,zd*W/(1.5*C)))/t;
   vec4 a=texture(heights,(at-AO)/AS-.5/vec2(HW,HW*.75));float m=a.y;
-  float h=HK<.01?ground(at,0.):sp<1.?mix(a.x,m,smoothstep(.75,1.,sp)):mix(m,a.w,smoothstep(1.5,2.,sp));
+  float h=HK<.01?ground(at,0.):m;
   o=vec4(h,(h-cam.y)/zd,floor(gl_FragCoord.y),1);
 }
 //## blocks

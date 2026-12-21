@@ -1,10 +1,10 @@
 // The land as the camera sees it, rebuilt every frame so the camera can fly. `strata` holds the land's
 // height on upright planes that face the camera, one column per strip of the screen. `skyline` is the
 // steepest slope seen so far along each column, so a pixel can search for where its ray meets the land.
-import { buffer, dot, floor, length, mix, pow, size, smoothstep, turn, vec2, vec4 } from 'claude-code/shader'
+import { buffer, dot, floor, pow, size, turn, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { AHEAD, EYE, RIGHT } from './flight'
-import { HEIGHTS_STEP, heightsAt } from './heights'
+import { heightsAt } from './heights'
 
 export const COLUMNS = 448
 export const PLANES = 768
@@ -27,12 +27,9 @@ export const depthOf = (plane: number) =>
 export const strata: Buffer = buffer({ size: [COLUMNS, PLANES], float: 32, filter: 'linear' }, p => {
   const across = ((p.uv.x - 0.5) * size.x) / size.y
   const depth = depthOf(p.cell.y)
-  // The reach widens with the gap between samples, across and in depth, so a crest keeps its height as the camera turns.
-  // The gap grows over a stretch before each block's first plane: a step there would jump as the block moves on.
-  const gap = 0.0125 + 0.0125 * smoothstep(1.9, 2.65, depth) + 0.025 * smoothstep(6.2, 7.45, depth) + 0.05 * smoothstep(17.5, 20.25, depth)
-  const reach = length(vec2(gap, (depth * size.x) / (size.y * 1.5 * COLUMNS))) / HEIGHTS_STEP
   const h = vec4(heightsAt(vec2(EYE.xz + (AHEAD.xz + RIGHT.xz * (across / 1.5)) * depth)))
-  const height = reach < 1 ? mix(h.x, h.y, smoothstep(0.75, 1, reach)) : mix(h.y, h.z, smoothstep(1.5, 2, reach))
+  // One reach at every depth: a wider one for far planes made a summit grow and change shape as the camera came near or went off.
+  const height = h.y
 
   return vec4(height, (height - EYE.y) / depth, p.cell.y, 1)
 })
