@@ -1,0 +1,9 @@
+id = "aurora-timeline"
+name = "Aurora Timeline"
+version = "0.1.0"
+contract = "1.22"
+entry = "main.ts"
+capabilities = ["shaders"]
+
+[[stores]]
+name = "enabled"

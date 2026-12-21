@@ -28,14 +28,14 @@ Use the GPU shader capability alone. The plugin has no network or browser access
 
 ## Implementation checklist
 
-- [ ] AB01: Register the timeline-only shader and a persistent toggle. Paths `integrations/opencode-timeline/`. Evidence pending.
-- [ ] AB02: Verify the effect in OpenCode Desktop on Windows. Depends on AB01. Evidence pending.
+- [x] AB01: Register the timeline-only shader and a persistent toggle. Paths `integrations/opencode-timeline/`. WebGPU compilation and the mock-host checks passed.
+- [ ] AB02: Verify the effect in OpenCode Desktop on Windows. The first build rendered behind live chat messages. OpenCode is waiting for approval of the revised shader.
 
 ## Continuation
 
 - Updated 2026-12-21. Baseline `4a906da`.
 - Branch `feat/aurora-timeline`.
-- Next task AB01. Confirm the effect draws through OpenCode’s timeline compositor.
+- Next task AB02. Inspect the revised scene after the local approval.
 
 ## Changes
 
