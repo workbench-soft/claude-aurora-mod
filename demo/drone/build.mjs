@@ -38,8 +38,12 @@ m = rep(m, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));vec3 ro=vec3(sw.x,1
   'vec3 ro=cam;vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;vec3 rd=normalize(rdu);float Xs=X+1.5*yaw;vec2 uv=point/size;')
 m = rep(m, 'vec3 moA=vec3(0.,0.,1.);', 'vec3 moA=fw;')
 m = rep(m, 'vec2 cell=floor(vec2(X,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(X,Y)*90.)', 'vec2 cell=floor(vec2(Xs,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(Xs,Y)*90.)')
-m = rep(m, '(ridge1(X*(1.7+.3*float(k))+float(k)*11.3)-.3)', '(ridge1(Xs*(1.7+.3*float(k))+float(k)*11.3)-.3)')
-m = rep(m, 'col=fogBand(col,Y,X,sk-.004,float(k));', 'col=fogBand(col,Y,Xs,sk-.004,float(k));')
+// The far ranges: each one stands on a circle round the home view, so it holds its bearing and its height over the horizon in flight.
+m = rep(m, 'float sk=.455-.06*smoothstep(.75,.1,X)-.018*float(k)+(.11-.006*float(k))*(ridge1(X*(1.7+.3*float(k))+float(k)*11.3)-.3);\n    col=fogBand(col,Y,X,sk-.004,float(k));',
+  `float rad=480.-55.*float(k);vec2 way=rr.xz*q.x+fw.xz*1.5;float al=dot(ro.xz,way),sp=dot(way,way);
+    float tf=(sqrt(al*al-sp*(dot(ro.xz,ro.xz)-rad*rad))-al)/sp;vec2 hit=ro.xz+way*tf;float sx=1.5*atan(hit.x,hit.y)+.8;
+    float sk=.29+((.165-.06*smoothstep(.75,.1,sx)-.018*float(k)+(.11-.006*float(k))*(ridge1(sx*(1.7+.3*float(k))+float(k)*11.3)-.3))*rad/1.5+1.7-ro.y)/tf;
+    col=fogBand(col,Y,1.5*(yaw+atan(q.x,1.5))+.8,sk-.004,float(k));`)
 const l0 = m.indexOf('  // land'), l1 = m.indexOf('  vec3 pos=ro+rd*t;float ee=.002*t+.001;float hc=pos.y;')
 const l2 = m.indexOf('  float grain=fbm2(pos.xz*5.);')
 if (l0 < 0 || l1 < 0 || l2 < 0) throw new Error('land block')

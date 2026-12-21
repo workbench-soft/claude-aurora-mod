@@ -33,6 +33,8 @@ They turn with the camera and stay behind the main ridge from every point of the
 
 - **Why** the far ranges went up and down in flight. Their crests were a function of the screen column, with a 0.06 dip toward the left of the screen that did not turn with the camera. The pattern also slid at one rate per radian of heading, while a real bearing moves faster toward the screen's edge.
 - **Measured before** in the demo, the skyline at one bearing moved between 5.2° and 8.0° above the horizon along the path. The mean spread over all bearings was 2.1°, 41 px on a 725 px canvas.
+- **Measured after** the same skyline stays between 7.9° and 8.6°. The mean spread is 0.4°, 7.5 px, and it is the true parallax of the path.
+- **Guard** `farRanges` skips the screen above 0.64 in place of 0.56, since a crest stands higher toward the edge of a wide window. The flight view keeps sharpness 0.66.
 - **Changes** `shader/ranges.ts` places each range on a world circle. `shader/main.ts` drops the screen `X` it passed to `farRanges`. `demo/drone/build.mjs` patches the demo the same way.
 - **Steps** the spec, then the mod and the demo with rebuilt `hooks/sky.ts` and `demo/drone/aurora-drone.html`.
 - **Docs** this spec. The README has no line on the far ranges.
