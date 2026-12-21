@@ -180,7 +180,7 @@ void main(){
   // In the cold a larch, a birch and a broadleaf keep their shape and stand white with hoarfrost.
   float frost=(larch+leafy)*cold;float pads=pine+leafy;
   float lean=(c-.5)*.06*tall*clamp(up,0.,1.);float dx=va.x-lean;
-  float edge=2.5*z/(1.5*size.y);float inside=step01(up)*step01(1.-up);
+  float edge=2.5*z/(1.5*size.y)*(1.+.8*smoothstep(7.,22.,z));float inside=step01(up)*step01(1.-up);
   // Spruce, larch and snag: a cone of tiers. The spruce is narrow with drooping tiers, the larch wider with fine ragged twigs.
   float lr=larch+snag;
   float tier=fract(up*mix(5.+9.*c,8.+8.*c,lr)+b+.35*noise1(up*3.+cell));
