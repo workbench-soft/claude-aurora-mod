@@ -200,13 +200,13 @@ const TWILIGHT = exp(-pow((ELEV + 0.02) / 0.14, 2))
 const SUN_COLOR = vec3(mix(vec3(1, 0.38, 0.1), vec3(1, 0.94, 0.84), smoothstep(0, 0.28, ELEV)))
 
 // ---- shader-fixed/drift.ts
-// The camera leans toward the mouse, as a camera with weight would: it eases in over about a second,
-// passes its goal by a hair and settles. The app hands the shader its pointers, so the lean is kept here,
+// The camera leans toward the mouse, as a camera with weight would: it starts slowly, drifts on for about
+// 5 seconds after the mouse stops, passes its goal by a hair and settles. The app hands the shader its pointers, so the lean is kept here,
 // in one texel that holds the lean and its speed, and a spring pulls it toward the pointer each frame.
 
 /** How fast the spring pulls, a second, and how much it is damped: 1 would not pass the goal at all. */
-const PULL = 5
-const GRIP = 0.75
+const PULL = 1.1
+const GRIP = 0.8
 
 /** Where the first live pointer is, from -1 to 1 each way, y up. The middle with no pointer, or under Reduce Motion. */
 const aim = () => {

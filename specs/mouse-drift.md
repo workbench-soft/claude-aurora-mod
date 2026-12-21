@@ -3,7 +3,7 @@
 ## One-pager
 
 - **What** the camera leans a little toward the mouse, in both views and in the flight demo.
-- **Feel** the lean eases in over about a second, passes its goal by under 3 % and settles.
+- **Feel** the lean starts slowly and drifts on for about 5 seconds after the mouse stops. It passes its goal by under 2 % and settles.
 - **Fixed view** whole layers slide: the land and the veils the most, the sky and the far ranges half as far.
 - **Flight view** the camera turns toward the mouse and rises or sinks a little with it.
 - **Source** the shader reads the app's pointer itself. The mod's hooks get no mouse moves.
@@ -18,7 +18,7 @@ stays calm. With the mouse outside the window the camera eases back to the middl
 
 - **Pointer** the shader language gives `pointers`, the app's pointers with `where` from 0 to 1. A `ui.pointer` hook hears clicks only, so the hooks stay as they are.
 - **Spring** `shader/drift.ts` and `shader-fixed/drift.ts` hold `lean`, a buffer of one texel. It keeps the lean and its speed. Each frame a spring pulls the lean toward the first live pointer, from -1 to 1 on each axis.
-- **Numbers** the spring's rate is 5 a second and its damping is 0.75. The step is `dt`, capped at 0.05 s.
+- **Numbers** the spring's rate is 1.1 a second and its damping is 0.8. The step is `dt`, capped at 0.05 s.
 - **Fixed view** `shader-fixed/pan.ts` turns the lean into screen heights. `landUV` slides the land layer. `nearPoint` shifts the veils in `veils.ts`, and `farPoint` shifts the sky, the stars and the far ranges half as far.
 - **Flight view** `shader/flight.ts` adds the lean to the camera's heading, up to 0.025 radians, and to its height, up to 0.03.
 - **Demo** `demo/drone/src/page.html` runs the same spring in JavaScript from `pointermove` on the picture and adds it to `yaw` and `cam`.
@@ -51,3 +51,4 @@ stays calm. With the mouse outside the window the camera eases back to the middl
 - **Changes** a new `drift` engine in both shader folders, `pan.ts` and `main.ts` in the fixed view, `flight.ts` in the flight view, the demo page, the build order, the README.
 - **Steps** the spec, the engines, the demo, the README.
 - **Docs** `README.md`.
+- **More inertia** the owner asked for a drift that runs on for up to 5 seconds. The spring's rate went from 5 to 1.1 and its damping from 0.75 to 0.8, in both engines and in the demo.

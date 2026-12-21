@@ -43,8 +43,9 @@ it back on.
 
 ## Mouse drift
 
-Move the mouse over the Claude window and the camera leans toward it. The lean
-eases in over about a second, passes its goal by under 3 % and settles.
+Move the mouse over the Claude window and the camera leans toward it. The camera
+has weight: the lean starts slowly and drifts on for about 5 seconds after the
+mouse stops. It passes its goal by under 2 % and settles.
 
 - **Where the mouse comes from** the app gives the shader its pointers. The
   `drift` engine in `shader/` and `shader-fixed/` reads the first one.

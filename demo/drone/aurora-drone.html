@@ -119,7 +119,7 @@ const toggle=(id,on,off,flip)=>{const b=document.getElementById(id);b.onclick=()
 toggle('fly','Fly','Stop',()=>flying=!flying);toggle('play','Run the clock','Stop the clock',()=>clock=!clock);
 // The camera leans toward the mouse: the same spring as the shader's `drift` engine, a small turn and a little up or down.
 const lean={x:0,y:0,vx:0,vy:0,ax:0,ay:0,t:0,on:false};
-const leanStep=now=>{const h=Math.min((now-lean.t)/1000,.05);lean.t=now;for(const k of['x','y']){lean['v'+k]+=(25*(lean['a'+k]-lean[k])-7.5*lean['v'+k])*h;lean[k]+=lean['v'+k]*h}
+const leanStep=now=>{const h=Math.min((now-lean.t)/1000,.05);lean.t=now;for(const k of['x','y']){lean['v'+k]+=(1.21*(lean['a'+k]-lean[k])-1.76*lean['v'+k])*h;lean[k]+=lean['v'+k]*h}
  lean.on=Math.abs(lean.ax-lean.x)+Math.abs(lean.ay-lean.y)+Math.abs(lean.vx)+Math.abs(lean.vy)>1e-4;if(!flying&&!clock)draw();if(lean.on)requestAnimationFrame(leanStep)};
 const leanTo=(x,y)=>{lean.ax=x;lean.ay=y;if(!lean.on){lean.on=true;lean.t=performance.now();requestAnimationFrame(leanStep)}};
 live.addEventListener('pointermove',e=>{const r=live.getBoundingClientRect();leanTo((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)});
