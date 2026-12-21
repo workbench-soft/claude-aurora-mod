@@ -31,7 +31,7 @@ Build the bundled scene from the checked-in drone demo. Keep a separate embed pe
 ## Implementation checklist
 
 - [x] O01: Package and register the desktop scene. Paths are `integrations/opencode/` and `scripts/build-opencode.mjs`. Bundle, renderer syntax, locale keys and panel lifecycle checks passed.
-- [ ] O02: Verify the registered scene on Windows. Depends on O01. Windows detects Aurora and shows the enable prompt. Live rendering awaits local approval.
+- [ ] O02: Verify the registered scene on Windows. Depends on O01. Windows loaded the command and opened the panel. The first installed build painted a blank web view. The layout update awaits local approval and another render check.
 
 ## Continuation
 

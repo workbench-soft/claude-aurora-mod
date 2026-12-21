@@ -8,7 +8,6 @@ export default plugin.defineWindow((ctx) => {
   const embeds = ctx.GetService("Embeds");
   const layout = ctx.GetService("Layout");
   const i18n = ctx.GetService("I18n");
-  const changed = ctx.CreateSignal();
   const scenes = new Map<string, Scene>();
 
   ctx.Disposing.Connect(() => scenes.clear());
@@ -21,7 +20,7 @@ export default plugin.defineWindow((ctx) => {
     run: () => layout.OpenPanel("scene"),
   });
 
-  ctx.AddPanel({
+  const panel = ctx.AddPanel({
     id: "scene",
     title: "Aurora",
     wide: true,
@@ -42,7 +41,7 @@ export default plugin.defineWindow((ctx) => {
       } catch {
         entry.failed = true;
       } finally {
-        changed.Fire();
+        panel.Refresh();
       }
     },
     onClose: ({ sessionId }) => {
@@ -50,18 +49,15 @@ export default plugin.defineWindow((ctx) => {
       scenes.delete(sessionId);
       if (entry?.embed) embeds.Close(entry.embed);
     },
-    render: (view, { sessionId }) => {
+    render: (_view, { sessionId }) => {
       const entry = scenes.get(sessionId);
       const status = entry?.embed ? embeds.State(entry.embed).status : undefined;
-      const message = i18n.T("unavailable");
-      return view.Memo("aurora-scene", `${sessionId}:${changed.Version()}:${status}:${message}`, () => {
-        if (entry?.failed || status === "error" || status === "unavailable" || status === "closed") {
-          return ui.text(message, { color: "text-weak", pad: 16 });
-        }
-        return entry?.embed
-          ? ui.embed({ embed: entry.embed, label: "Aurora", w: "full", h: "full" })
-          : ui.loader({});
-      });
+      if (entry?.failed || status === "error" || status === "unavailable" || status === "closed") {
+        return ui.text(i18n.T("unavailable"), { color: "text-weak", pad: 16 });
+      }
+      return entry?.embed
+        ? ui.embed({ embed: entry.embed, label: "Aurora", grow: 1 })
+        : ui.loader({});
     },
   });
 });
