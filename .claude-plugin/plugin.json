@@ -1,6 +1,6 @@
 {
   "name": "aurora",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A dusk aurora look with soft message cards, a band with the last turn's numbers, and a live session dashboard pane",
   "types": "./types/index.d.ts"
 }

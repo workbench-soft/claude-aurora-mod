@@ -73,7 +73,7 @@ the mountains. See [the startup spec](specs/sky-first-start.md).
 - **Tilt** the horizon starts 0.8 of a screen height under its place and
   rises over 6 seconds (`DIP` in `shader/drift.ts` and
   `shader-fixed/drift.ts`).
-- **Shader support** Claude uses its own background while the shader loads
+- **Shader support** Claude shows a static star field while the shader loads
   and on devices where the shader cannot run.
 - **Reduce Motion** when the shader runs with motion reduced, the mountains
   appear in their settled position.
