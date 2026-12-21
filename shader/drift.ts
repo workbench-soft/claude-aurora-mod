@@ -1,15 +1,16 @@
 // The camera answers the mouse, as a camera with weight would. It looks a little toward the pointer: most of
 // that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
-// The app hands the shader its pointers, so the state is kept here, in three texels, and stepped each frame.
-import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, vec2, vec4 } from 'claude-code/shader'
+// The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
+// The state sits here, in four texels, stepped each frame.
+import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
 const EDGE = 0.7
 const SPEED = 0.25
 
-/** Where the first live pointer is, from -1 to 1 each way, y up. The middle with no pointer, or under Reduce Motion. */
+/** Where the first live pointer is, from -1 to 1 each way, y up, and in z whether there is one. */
 const mouse = () => {
   let to = vec2(0, 0)
   let found = 0
@@ -20,7 +21,7 @@ const mouse = () => {
     }
   }
 
-  return vec2(to * (1 - still))
+  return vec3(to, found)
 }
 /** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
 const push = (m: number, at: number) => {
@@ -30,10 +31,12 @@ const push = (m: number, at: number) => {
 }
 
 /** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. */
-/** Texel 2: the seconds since the first frame, up to a minute. */
-export const lean: Buffer = buffer({ size: [3, 1], float: 32, filter: 'nearest' }, p => {
+/** Texel 2: the seconds since the first frame, up to a minute. Texel 3: where the mouse last was. */
+export const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
-  const m = mouse()
+  const seen = mouse()
+  // A mouse that rests, or sits over the app's own panels, stays where it was last seen. Reduce Motion holds it in the middle.
+  const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(3, 0))).xy) * (1 - still))
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
   const want = vec2(push(m.x, pan.x), push(m.y, pan.y))
@@ -47,7 +50,7 @@ export const lean: Buffer = buffer({ size: [3, 1], float: 32, filter: 'nearest' 
 
   const spent = vec4(min(vec4(lean.at(vec2(2, 0))).x + step, 60), 0, 0, 0)
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : spent
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : vec4(m, 0, 0)
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))

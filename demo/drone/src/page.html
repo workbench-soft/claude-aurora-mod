@@ -88,7 +88,6 @@ const leanStep=now=>{const h=Math.min((now-lean.t)/1000,.05),t=now/1000,m=[lean.
  lean.x=.7*lean.p[0]+.3*(.6*lean.q[0]+.4*lean.l[0]);lean.y=.7*lean.p[1]+.3*(.6*lean.q[1]+.4*lean.l[1]);if(!flying&&!clock)draw();requestAnimationFrame(leanStep)};
 const leanTo=(x,y)=>{lean.ax=x;lean.ay=y};requestAnimationFrame(leanStep);
 live.addEventListener('pointermove',e=>{const r=live.getBoundingClientRect();leanTo((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)});
-live.addEventListener('pointerleave',()=>leanTo(0,0));
 // The opening, as in the shader's `drift` engine: `s` is the seconds since the first frame. ?tilt= holds the page at that many seconds, for still shots.
 const ease=(a,b,x)=>{const t=Math.min(Math.max((x-a)/(b-a),0),1);return t*t*(3-2*t)};
 const opening=s=>{u.dip=.8*(1-ease(.4,6.4,s));u.fadeIn=ease(0,1.2,s)};

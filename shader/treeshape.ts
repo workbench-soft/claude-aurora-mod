@@ -13,7 +13,7 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   const kind = floor(b4.w / 5000 + 0.1)
   const cell = b4.w - kind * 5000
   const a = hash1(cell * 0.731 + 3.1)
-  const c = hash1(cell * 1.37 + 7.7)
+  const c = fract(a * 57.31 + cell * 0.137)
   const pine = kind > 0.5 && kind < 1.5 ? 1 : 0
   const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
   const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
@@ -38,7 +38,7 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   let best = 9
   let lift = 0
   for (let i = 0; i < 4; i += 1) {
-    const h = hash1(cell * 0.37 + i * 7.31)
+    const h = fract(a * 23.17 + c * 3.1 + i * 0.618)
     const k = fract(h * 37.7)
     const q = vec2(
       (dx - tall * reach * (k - 0.5) * (1.3 - 0.27 * i)) / (tall * (0.15 + 0.1 * h) * (1 - 0.15 * i) * (1 + 0.6 * broad - 0.35 * birch)),
@@ -49,6 +49,9 @@ export const drawTree = (a4: vec4, b4: vec4) => {
       lift = q.y
     }
   }
+  // The pads of a crown stay inside one round dome that fits the card, so no pad is cut off square.
+  const dome = vec2(dx / (0.38 * tall), (up - trunk0 - (1 - trunk0) * 0.56) / ((1 - trunk0) * 0.33))
+  best = max(best, pads * dot(dome, dome))
   const rag = noise2(vec2((dx / tall) * 15 + cell, up * 15 + cell * 0.3))
   best += (rag - 0.5) * mix(1.3, 1.5, broad)
   const soft = (8 * edge) / tall
@@ -77,9 +80,10 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   // A tuft of grass overlaps the foot, a mound of snow in the cold, so the tree grows out of the land: a low lens with a soft lower edge.
   const out = a4.x / (0.2 * tall)
   const lens = max(1 - out * out, 0)
-  const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, COLD) * lens * noise1((a4.x / tall) * mix(60, 9, COLD) + cell * 3)
+  const blade = noise1((a4.x / tall) * mix(60, 9, COLD) + cell * 3)
+  const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, COLD) * lens * blade
   const tuft = smoothstep(top + edge / tall, top - edge / tall, up) * smoothstep(-0.05 * lens - 0.012, -0.02 * lens, up) > 0.5 && abs(out) < 1 ? 1 : 0
-  const blades = mix(0.5 + 0.7 * noise1((a4.x / tall) * 90 + cell), 7.5, COLD)
+  const blades = mix(0.5 + 0.7 * blade, 7.5, COLD)
 
   // x depth, y the needles' shade, pushed past 1.4 under snow, z which side of the tree and its kind, all times cover. The tuft is kind 7.
   return vec4(vec4(z, mix(mix(needles * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), mix((clamp(dx / (half + 0.0001), -1, 1) * 0.5 + 0.5) * 0.3 + kind * 0.35, 2.6, tuft), 1) * max(cover, tuft))

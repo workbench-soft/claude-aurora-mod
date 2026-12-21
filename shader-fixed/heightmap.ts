@@ -10,11 +10,11 @@ import type { Buffer } from 'claude-code/shader'
 import { EYE, ground } from './terrain'
 
 /** Half the map's width as x over z, wider than any window; its nearest depth; the log of farthest over nearest. */
-export const ACROSS = 0.7
+export const ACROSS = 1.2
 export const NEAREST = 0.5
 export const DEPTHS = 4.5
 
-export const heights: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+export const heights: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   const z = NEAREST * exp(p.uv.y * DEPTHS)
   const h = ground(vec2((p.uv.x * 2 - 1) * ACROSS * z, z), 0)
 
@@ -22,7 +22,7 @@ export const heights: Buffer = buffer({ once: true, size: [1024, 512], filter: '
 })
 
 /** The highest y of sixteen texels down a column, `stride` apart. Three rounds of it reach the whole column. */
-export const reachNear: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+export const reachNear: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   let top = -100
   for (let j = 0; j < 16; j += 1) {
     top = max(top, vec4(heights.at(vec2(p.cell.x, p.cell.y - j))).y)
@@ -30,7 +30,7 @@ export const reachNear: Buffer = buffer({ once: true, size: [1024, 512], filter:
 
   return vec4(top, 0, 0, 1)
 })
-export const reachMid: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+export const reachMid: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   let top = -100
   for (let j = 0; j < 16; j += 1) {
     top = max(top, vec4(reachNear.at(vec2(p.cell.x, p.cell.y - 16 * j))).x)
@@ -38,7 +38,7 @@ export const reachMid: Buffer = buffer({ once: true, size: [1024, 512], filter: 
 
   return vec4(top, 0, 0, 1)
 })
-export const skyline: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+export const skyline: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   let top = -100
   for (let j = 0; j < 2; j += 1) {
     top = max(top, vec4(reachMid.at(vec2(p.cell.x, p.cell.y - 256 * j))).x)

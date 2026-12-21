@@ -71,4 +71,5 @@ scan lines. The far view keeps its look.
 - **Changes** the buffers with soft content are drawn smaller. `shader/veil.ts`: the summit clouds go from 0.42 to 0.33 of the window, the high clouds from 0.3 to 0.27. `shader/aurora.ts`: the aurora goes from 0.25 to 0.22. `shader/rock.ts`: `rockmap` goes from 0.44 to 0.42.
 - **Left alone** the tree cards, the height map and the mouse pan keep their new cost, since each one is that feature's point.
 - **Measured** sharpness 0.61, memory 147.6 MB, 24 passes. The picture gets 3.11 ms in place of 2.41 ms.
+- **After the merge with the second tree haze round** sharpness 0.64, memory 145.3 MB, 24 passes.
 - **Docs** this file.

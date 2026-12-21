@@ -150,7 +150,7 @@ const view = (point: vec2) =>
   vec3(normalize(vec3((point.x - size.x * 0.5) / size.y, point.y / size.y - 0.5 + 0.21, 1.5)))
 
 /** The land is drawn once this much wider than the window, so a turned camera still finds land at the edges. */
-const MARGIN = 1.2
+const MARGIN = 1.5
 /** And this much taller, for the same reason. */
 const MARGIN_Y = 1.1
 /** The ray through a point of that wider drawing. */
@@ -205,13 +205,14 @@ const SUN_COLOR = vec3(mix(vec3(1, 0.38, 0.1), vec3(1, 0.94, 0.84), smoothstep(0
 // The camera answers the mouse, as a camera with weight would. It looks a little toward the pointer: most of
 // that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
-// The app hands the shader its pointers, so the state is kept here, in two texels, and stepped each frame.
+// The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
+// The state sits here, in three texels, stepped each frame.
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
 const EDGE = 0.7
-const SPEED = 0.25
+const SPEED = 0.12
 
-/** Where the first live pointer is, from -1 to 1 each way, y up. The middle with no pointer, or under Reduce Motion. */
+/** Where the first live pointer is, from -1 to 1 each way, y up, and in z whether there is one. */
 const mouse = () => {
   let to = vec2(0, 0)
   let found = 0
@@ -222,7 +223,7 @@ const mouse = () => {
     }
   }
 
-  return vec2(to * (1 - still))
+  return vec3(to, found)
 }
 /** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
 const push = (m: number, at: number) => {
@@ -231,10 +232,12 @@ const push = (m: number, at: number) => {
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
 
-/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. */
-const lean: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
+/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. Texel 2: where the mouse last was. */
+const lean: Buffer = buffer({ size: [3, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
-  const m = mouse()
+  const seen = mouse()
+  // A mouse that rests, or sits over the app's own panels, stays where it was last seen. Reduce Motion holds it in the middle.
+  const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(2, 0))).xy) * (1 - still))
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
   const want = vec2(push(m.x, pan.x), push(m.y, pan.y))
@@ -246,12 +249,12 @@ const lean: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p =>
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : vec4(quick, slow)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : vec4(m, 0, 0)
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
-/** The lean this frame, from -1 to 1 each way: 0.7 pan and 0.3 look. The clamp tells the cost check its range. */
-const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.3), -1, 1))
+/** The lean this frame, from -1 to 1 each way: 0.85 pan and 0.15 look. The clamp tells the cost check its range. */
+const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.15), -1, 1))
 
 // ---- shader-fixed/pan.ts
 // The camera turns: a slow look to one side and back, about two minutes there and back. It also leans
@@ -936,11 +939,11 @@ const forestFloor = (albedo: vec3, height: number, up: number, grain: number) =>
 //   skyline: x the highest y in its column from the camera out to that depth
 
 /** Half the map's width as x over z, wider than any window; its nearest depth; the log of farthest over nearest. */
-const ACROSS = 0.7
+const ACROSS = 1.2
 const NEAREST = 0.5
 const DEPTHS = 4.5
 
-const heights: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+const heights: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   const z = NEAREST * exp(p.uv.y * DEPTHS)
   const h = ground(vec2((p.uv.x * 2 - 1) * ACROSS * z, z), 0)
 
@@ -948,7 +951,7 @@ const heights: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear'
 })
 
 /** The highest y of sixteen texels down a column, `stride` apart. Three rounds of it reach the whole column. */
-const reachNear: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+const reachNear: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   let top = -100
   for (let j = 0; j < 16; j += 1) {
     top = max(top, vec4(heights.at(vec2(p.cell.x, p.cell.y - j))).y)
@@ -956,7 +959,7 @@ const reachNear: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linea
 
   return vec4(top, 0, 0, 1)
 })
-const reachMid: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+const reachMid: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   let top = -100
   for (let j = 0; j < 16; j += 1) {
     top = max(top, vec4(reachNear.at(vec2(p.cell.x, p.cell.y - 16 * j))).x)
@@ -964,7 +967,7 @@ const reachMid: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear
 
   return vec4(top, 0, 0, 1)
 })
-const skyline: Buffer = buffer({ once: true, size: [1024, 512], filter: 'linear', float: 16 }, p => {
+const skyline: Buffer = buffer({ once: true, size: [1792, 512], filter: 'linear', float: 16 }, p => {
   let top = -100
   for (let j = 0; j < 2; j += 1) {
     top = max(top, vec4(reachMid.at(vec2(p.cell.x, p.cell.y - 256 * j))).x)
@@ -1318,7 +1321,7 @@ const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, sky
   const sunny = sunOn(foot)
   const lit = sunny * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * 1.2 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
-  let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
+  let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 1.1 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // The same air as the ground at its foot, by the rules of `landlight`: haze by distance, the veil on the lower slopes, the valley fog.
   col = vec3(mix(haze, col, exp(-0.04 * t) * (1 - 0.42 * smoothstep(2.8, 0.9, y) * smoothstep(6, 16, t))))

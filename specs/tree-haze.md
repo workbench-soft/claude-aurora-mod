@@ -53,3 +53,16 @@ The owner sent a crop at sunset: "the trees are too distinctive here - they shou
 - **Tuning** a first pass with edges 3 times wider and a melt of 0.4 erased the far trees and left their shadows, so both came down and the shadow got the same air.
 - **Seen** the flight demo at sunset, sunrise, noon and night, summer, autumn and winter, at the home position and at flight 0.48 and 0.88.
 - **Docs** this spec.
+
+### 2026-12-21 Silhouettes in thick air, lighter near trees, round crowns, cost
+
+- **Why** the owner said "do all" to four follow-ups: the flight view's sharpness, faint trees at sunset, near trees darker than their grass, square crowns.
+- **Silhouette** `shader/pinelight.ts`. Where the air hides more than half of a tree, the tree stays at most 0.86 as bright as the slope behind it. The rule fades out from a distance of 16 to 30 and skips snowy trees.
+- **Tree light** the sky's light on a tree rose from 0.84 to 1.1, close to the 1.2 the ground gets. Both views.
+- **Crowns** `shader/treeshape.ts`. The pads of a pine, a birch and a broadleaf stay inside one round dome that fits the card. Before, the card cut a wide or tall pad off square.
+- **Cost** the tree picture went from 0.6 to 0.5 of the window. The flight view's sharpness rose from 0.53 to 0.57, so the trees are now a little softer than the rest and the rest is sharper.
+- **Cost, measured** the validator charges the tree cards by their pixels: 1.49 ms at 0.6, 1.21 ms at 0.5. Cutting 21 steps from the outline won 0.02 ms, and a cheaper vertex won none.
+- **Left** the flight view is at 0.57, under the floor of 0.60. It read 0.58 before `main` gained the `heights` buffer and 0.53 after it.
+- **Left** where a near tree overlaps another of a different kind, the blended kind gives a pale or dotted edge a few pixels wide. It predates this work.
+- **Fixed view** it takes the lighter tree light only. The silhouette rule costs steps that tip it under 1.00.
+
