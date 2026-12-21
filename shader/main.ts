@@ -5,7 +5,7 @@
 // fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
 // weather (each day's draw), seasons and film (the grade laid over the finished picture).
 import { dot, max, mix, normalize, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
-import { halo, moon, OVERHEAD, skyColor, sunDisc, zenith } from './atmosphere'
+import { halo, moon, skyColor, sunDisc } from './atmosphere'
 import { atlas } from './atlas'
 import { aurora } from './aurora'
 import { fleet } from './boats'
@@ -13,9 +13,9 @@ import { NIGHT } from './daylight'
 import { lean } from './drift'
 import { grade } from './film'
 import { fireflies } from './fireflies'
-import { AHEAD, heading, lens, PAN, pose, summits } from './flight'
+import { AHEAD, heading, lens, OVERHEAD, PAN, pose, summits } from './flight'
 import { banks, fogTint, groundMist } from './fog'
-import { land, lay } from './land'
+import { land } from './land'
 import { shadeLand } from './landlight'
 import { galaxy, milkyWay } from './milkyway'
 import { meteors, stars } from './night'
@@ -23,6 +23,8 @@ import { shadePines } from './pinelight'
 import { cards, grove, pines } from './pines'
 import { crests, farRanges } from './ranges'
 import { rainbow } from './rainbow'
+import { rockmap } from './rock'
+import { rockTile } from './rocktile'
 import { AURORA_SEASON } from './seasons'
 import { snowfall } from './snow'
 import { waters } from './water'
@@ -65,4 +67,4 @@ const sky = picture(p => {
   return vec4(grade(col, p.uv, rd, haze), 1)
 })
 
-export default shader({ fps: 30, passes: [lean, pose, heading, summits, zenith, atlas, strata, runs, skyline, land, lay, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })
+export default shader({ fps: 30, passes: [lean, pose, heading, summits, atlas, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })

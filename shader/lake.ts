@@ -1,7 +1,8 @@
 // The lake the river widens into: ripples drawn out along the flow, the sky and the far shore
 // mirrored in them, the glitter of the sun and the moon, and ice in winter.
 import { abs, dot, exp, max, mix, normalize, pow, smoothstep, vec2, vec3 } from 'claude-code/shader'
-import { OVERHEAD, skyColor } from './atmosphere'
+import { skyColor } from './atmosphere'
+import { OVERHEAD } from './flight'
 import { ELEV, MOON, NIGHT, SUN, SUN_COLOR, T } from './daylight'
 import { noise1, noised } from './noise'
 import { COLD } from './seasons'

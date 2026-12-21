@@ -1,6 +1,7 @@
 // Builds aurora-drone.html: the old one-pass picture (reference) beside the new drone renderer.
 import { readFileSync, writeFileSync } from 'node:fs'
 const here = new URL('.', import.meta.url).pathname
+const rockParts = Object.fromEntries(readFileSync(here + 'src/rock.glsl', 'utf8').split('//## ').slice(1).map(s => [s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n') + 1)]))
 const base = readFileSync(here + '../base/fs.glsl', 'utf8')
 const cut = base.indexOf('void main(){')
 let lib = base.slice(0, cut).replace(/^precision highp float;\n/, '').replace(/^uniform [^\n]*\n/, '')
@@ -53,13 +54,13 @@ m = m.slice(0, l0) + `  // land: the depth comes from the land pass, the fine no
   vec4 g4=texture(gb,uv);float cover=g4.y;float t=0.;
   if(cover>0.){
   float zd=g4.x;vec3 pos=ro+rdu*(zd/1.5);t=zd*length(rdu)/1.5;float hc=pos.y;
-  vec4 a4=texture(atlas,(pos.xz-AO)/AS);vec3 n=normalize(vec3(a4.x,min(sqrt(max(1.-a4.x*a4.x-a4.y*a4.y,0.)),a4.z),a4.y));
-  // Close to a rock face the atlas is too coarse, so two fine ridged octaves crease the normal there.
-  vec3 d1=noised(pos.xz*8.3+3.),d2=noised(pos.xz*19.+7.);float nearby=(1.-smoothstep(3.,11.,t))*smoothstep(.97,.7,n.y);
-  vec2 crease=(1.-abs(d1.x))*sign(d1.x)*d1.yz*.1+(1.-abs(d2.x))*sign(d2.x)*d2.yz*.045;
-  n=normalize(n+vec3(crease.x,0.,crease.y)*nearby);
-  float grain=fbm2(pos.xz*5.);float forest=max(a4.w,0.),wet=clamp(-a4.w*2.5,0.,1.);
-` + rep(m.slice(l2), '  float grain=fbm2(pos.xz*5.);float clump=fbm2(pos.xz*.9);\n  float forest=smoothstep(1.8,1.25,hc+.6*(clump-.5))*smoothstep(.55,.72,n.y)*smoothstep(.25,.45,clump+.3);\n', '')
+` + rockParts.surface + rep(rep(rep(rep(rep(rep(m.slice(l2), '  float grain=fbm2(pos.xz*5.);float clump=fbm2(pos.xz*.9);\n  float forest=smoothstep(1.8,1.25,hc+.6*(clump-.5))*smoothstep(.55,.72,n.y)*smoothstep(.25,.45,clump+.3);\n', ''),
+  '  float snow=smoothstep(.42,.66,n.y+.22*(grain-.5))*smoothstep(P.x,P.x+.6,hc+.5*(grain-.5));\n  vec3 rock=mix(vec3(.06,.055,.05),vec3(.2,.17,.15),fbm2(vec2(pos.x*9.,pos.y*30.)))*mix(.55,1.,smoothstep(.3,.8,n.y));\n', ''),
+  'vec3 alb=mix(rock,meadow,smoothstep(.72,.88,n.y)*smoothstep(1.7,1.1,hc));', 'vec3 alb=mix(rock,meadow,mead);'),
+  'alb=mix(alb,vec3(.92,.95,1.),snow*(1.-.7*tree*crown));', 'alb=mix(alb,vec3(.84,.89,.97),snow*(1.-.7*tree*crown));'),
+  '*(.5+.5*n.y)*1.2;\n', '*(.5+.5*n.y)*1.2*occ;\n'),
+  // A little warm light bounced up from the sunlit ground, and a rim from the sky on edges seen side on.
+  '  vec3 lc=alb*(sunL+amb);\n', '  vec3 lc=alb*(sunL+amb+SC*lit*.25*max(SUN.y,0.)*(1.-n.y)+amb*.6*pow(1.-max(dot(n,-rd),0.),4.));\n')
 m = rep(m, '  lc=pow(1.-exp(-lc*1.5),vec3(.4545));\n  lc=mix(lc,haze,1.-exp(-.028*t));', `  lc=pow(1.-exp(-lc*1.5),vec3(.4545));
   if(wet>0.){
     // The river: ripples drawn out along the flow, the sky mirrored in them, the banks as a dark band low in the mirror.
@@ -147,7 +148,7 @@ m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(grade(col,uv,rd,haze),1);')
 const NU = 'uniform vec3 cam,sumL,sumR;uniform float yaw;uniform vec2 AO,AS;uniform sampler2D gb,atlas,pinesTex;\n'
 const H = '#version 300 es\nprecision highp float;\n'
 const passes = Object.fromEntries(readFileSync(here + 'src/passes.glsl', 'utf8').split('//## ').slice(1).map(s => [s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n') + 1)]))
-const S = { ref, sky: H + U + NU + 'out vec4 o;\n' + lib + m }
+const S = { ref, sky: H + U + NU + 'out vec4 o;\n' + lib + rockParts.lib + m }
 for (const [k, v] of Object.entries(passes)) S[k] = H + U + NU + lib + v
 const html = readFileSync(here + 'src/page.html', 'utf8').replace('/*SHADERS*/', () => 'const SH=' + JSON.stringify(S) + ';').replace('/*PATH*/', () => readFileSync(here + 'src/path.js', 'utf8')).replace('/*TOOLS*/', () => readFileSync(here + 'src/tools.js', 'utf8'))
 writeFileSync(here + 'aurora-drone.html', html)

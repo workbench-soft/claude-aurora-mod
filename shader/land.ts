@@ -1,12 +1,9 @@
 // Where each pixel's ray meets the land, every frame: a search over `skyline` for the first run of
 // planes the ray dips under, a scan of that run, and the crossing between two planes.
 //   land: x depth ahead of the camera, y how much of the pixel the land covers
-//   lay: the ground there, looked up in the atlas once here: a lookup at a worked out place is dear in the picture.
-//        Under half size it is still finer than the atlas out to the summits.
 import { buffer, clamp, floor, max, mix, size, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
-import { atlasAt } from './atlas'
-import { EYE, lens } from './flight'
+import { EYE } from './flight'
 import { COLUMNS, depthOf, PLANES, RUNS, skyline, strata } from './strata'
 
 export const land: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 }, p => {
@@ -56,8 +53,3 @@ export const land: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 }, 
 
   return vec4(depth, 1, 0, 0)
 })
-
-/** xz the ground's slope east and north, y how far it faces up, w its forest cover. */
-export const lay: Buffer = buffer({ scale: 0.44, filter: 'linear', float: 16 }, p =>
-  atlasAt(vec2(EYE.xz + lens(p.point).xz * (land.at(p.cell).x / 1.5))),
-)
