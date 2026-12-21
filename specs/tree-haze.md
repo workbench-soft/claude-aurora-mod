@@ -63,6 +63,16 @@ The owner sent a crop at sunset: "the trees are too distinctive here - they shou
 - **Cost** the tree picture went from 0.6 to 0.5 of the window. The flight view's sharpness rose from 0.53 to 0.57, so the trees are now a little softer than the rest and the rest is sharper.
 - **Cost, measured** the validator charges the tree cards by their pixels: 1.49 ms at 0.6, 1.21 ms at 0.5. Cutting 21 steps from the outline won 0.02 ms, and a cheaper vertex won none.
 - **Left** the flight view is at 0.57, under the floor of 0.60. It read 0.58 before `main` gained the `heights` buffer and 0.53 after it.
-- **Left** where a near tree overlaps another of a different kind, the blended kind gives a pale or dotted edge a few pixels wide. It predates this work.
 - **Fixed view** it takes the lighter tree light only. The silhouette rule costs steps that tip it under 1.00.
+
+### 2026-12-21 Clean edges where trees overlap
+
+- **Why** where a near tree overlapped another, a light and dark hairline and coloured dots ran along its edge. The owner said "Fix the edges".
+- **Cause** the tree picture kept the kind and the sunny side in one number. Where two trees blend, at an edge or between two texels, that number lands between them. It then read as a third kind, such as a gold larch or a white sail, and as a random side.
+- **Kind** a new engine `shader/treekind.ts`. Kinds sit in slots in the order of their colours: spruce, pine, broadleaf, larch, birch, tuft, snag, boat. A blend of two now reads as a kind whose colour lies between them.
+- **Side** the sunny side left that number. `sideLight` makes the needles lighter toward the sun in `shader/treeshape.ts`, inside the shade, which blends cleanly. It takes the sun's side as the camera sees it, so it stays right when the camera turns.
+- **Changes** `shader/treekind.ts`, `shader/treeshape.ts`, `shader/pines.ts`, `shader/boats.ts`, `shader/pinelight.ts`, `shader/main.ts`, `scripts/build-shader.mts`, the demo's `build.mjs` and `passes.glsl`.
+- **Seen** 4 times zoom in the flight demo at noon in summer and autumn: the hairline and the dots are gone.
+- **Unproven** the boats' slot in the mod. The demo draws boats as sprites, so no shot covers `shader/boats.ts`.
+- **Cost** flight view 0.57 as before, fixed view 1.00.
 

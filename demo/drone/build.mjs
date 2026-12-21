@@ -34,6 +34,9 @@ vec4 boat(vec2 p,float e){
   return vec4(c,max(a,sail));
 }
 // How well a tree grows at a spot: under the treeline, in clumps, inside the belt, above the water, on ground that is not steep. luck is the tree's own draw.
+// Where a kind sits in the tree picture, in the order of the kinds' colours, so two kinds blended at an edge give a colour between them.
+float slotOf(float k){return k<1.5?k:k<2.5?3.:k<3.5?4.:k<4.5?2.:k<5.5?6.:k<6.5?7.:5.;}
+float kindOf(float s){return s<1.5?s:s<2.5?4.:s<3.5?2.:s<4.5?3.:s<5.5?7.:s<6.5?5.:6.;}
 float treeline(vec2 at){return 1.75+.8*(noise2(at*.45)-.5);}
 float stand(vec2 at,float base,float steep,float luck){float tl=treeline(at);
   return smoothstep(tl,tl-.45,base)*smoothstep(.18,.4,noise2(at*.7+3.)+.3*luck)*smoothstep(6.4,7.6,at.y)*(1.-smoothstep(22.2,23.4,at.y))*step(WATER+.03,base)*smoothstep(1.15,.75,steep);}
@@ -139,7 +142,7 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
       col=mix(col,bc,b.a*vis);}}}
   // pines: drawn as cards into their own picture, lit here
   vec4 tr=texture(pinesTex,uv);
-  if(tr.a>0.001){float z=tr.r/tr.a,lum=tr.g/tr.a,sv=tr.b/tr.a;float kind=floor(sv/.35+.02),side=clamp((sv-kind*.35)/.3,0.,1.)*2.-1.;vec3 pp=ro+rdu*(z/1.5);
+  if(tr.a>0.001){float z=tr.r/tr.a,lum=tr.g/tr.a,sv=tr.b/tr.a;float kind=kindOf(floor(sv/.35+.02));vec3 pp=ro+rdu*(z/1.5);
     float coldT=smoothstep(1.4,.8,P.x);
     float snowy=clamp((lum-.9)/7.1,0.,1.)*step(1.4,lum);float needles=lum>1.4?.9:lum;
     // Each tree gets a tone of its own from where it stands, on top of the slow drift from grove to grove.
@@ -155,9 +158,8 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     if(kind>6.5)pa=mix(mix(vec3(.075,.06,.04),vec3(.045,.085,.024),P.w),vec3(.17,.115,.035),P.z);
     pa*=needles*(.8+.4*own);
     pa=mix(pa,vec3(.92,.95,1.),snowy);
-    float sd=clamp(.3+.7*side*sign(SUN.x),0.,1.)*(.8+.2*side*side);
     float lineT=mix(3.8,-1.,smoothstep(-.02,.25,E));float litH=smoothstep(lineT,lineT+.9,pp.y)*smoothstep(-.035,.01,E);
-    vec3 lc=pa*(pow(skyCol(vec3(0,1,0)),vec3(2.2))*1.1+SC*sd*3.*litH*(.35+.65*smoothstep(0.,.2,E))+vec3(.62,.7,.92)*.5*NIGHT);
+    vec3 lc=pa*(pow(skyCol(vec3(0,1,0)),vec3(2.2))*1.1+SC*1.65*litH*(.35+.65*smoothstep(0.,.2,E))+vec3(.62,.7,.92)*.5*NIGHT);
     lc=pow(1.-exp(-lc*1.5),vec3(.4545));
     // The same air as the ground at its foot: haze by distance, the veil on the lower slopes, the valley fog.
     float tt=z*length(rdu)/1.5,veilT=.42*smoothstep(2.8,.9,pp.y)*smoothstep(6.,16.,tt),fogT=fogAt(pp.y,tt,pp.xz),airT=exp(-.04*tt)*(1.-veilT),clearT=airT*(1.-fogT);

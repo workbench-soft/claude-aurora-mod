@@ -1,6 +1,6 @@
 // The picture: sky, lights, clouds, the far ranges, the lit land and its pines, put together each frame.
 // Engines: flight (the camera's path), terrain (the land), strata and land (where each pixel meets it),
-// atlas (the ground from above), landlight, ranges (the far ridgelines), pines, treeshape, pinelight, forest, fog,
+// atlas (the ground from above), landlight, ranges (the far ridgelines), pines, treekind, treeshape, pinelight, forest, fog,
 // lake, falls, water (both, drawn small), boats,
 // fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
 // weather (each day's draw), seasons and film (the grade laid over the finished picture).

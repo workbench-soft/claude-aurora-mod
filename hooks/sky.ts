@@ -1528,6 +1528,19 @@ const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   return vec4(col, found.y * (1 - smoothstep(30, 38, t)) * (1 - low))
 }
 
+// ---- shader/treekind.ts
+// How a tree's kind and its sunny side are written into the tree picture, so that two trees blended at an edge
+// give a colour between them and no stray line.
+
+/** Where a kind sits in the tree picture. The slots run in the order of the kinds' colours: spruce, pine, broadleaf, larch, birch, tuft, snag, boat. */
+const slotOf = (kind: number) => (kind < 1.5 ? kind : kind < 2.5 ? 3 : kind < 3.5 ? 4 : kind < 4.5 ? 2 : kind < 5.5 ? 6 : kind < 6.5 ? 7 : 5)
+/** Which side of a tree the sun is on, as the camera sees it, and how far the sun is up. */
+const SUNWARD = dot(vec2(SUN.xz), vec2(RIGHT.xz)) > 0 ? 1 : -1
+const SUN_UP = smoothstep(-0.035, 0.01, ELEV)
+
+/** How much lighter or darker the needles are at `side`, -1 at the left rim and 1 at the right: by day the side toward the sun is lighter. */
+const sideLight = (side: number) => mix(1, 0.6 + 0.8 * clamp(0.3 + 0.7 * side * SUNWARD, 0, 1) * (0.8 + 0.2 * side * side), SUN_UP)
+
 // ---- shader/treeshape.ts
 // The outline of one tree inside its card. Six kinds: the spruce, a narrow dark cone of drooping tiers, the pine,
 // a bare trunk under pads of needles, the larch, an airy cone, the slim birch, the wide broadleaf, and the dead snag.
@@ -1598,6 +1611,8 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const cover = clamp(crown + stem * (1 - crown), 0, 1) * step01(up) * step01(1 - up)
   const shade = mix(mix(1.08, 0.62, tier), (0.8 + 0.3 * clamp(lift, -1, 1)) * mix(1, 0.55 + 0.9 * rag, leafy), pads) * mix(1, 0.5, stem * (1 - crown))
   const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a) * mix(0.72, 1.08, clamp(rim, 0, 1))
+  // By day the side toward the sun is lighter. It goes into the shade, which blends cleanly where two trees overlap.
+  const sunny = min(needles * sideLight(clamp(dx / (half + 0.0001), -1, 1)), 1.35)
   // Snow lies on the top of each tier or pad in the cold months.
   const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pads) * (1 - 0.6 * bare)
   const snow = max(COLD * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
@@ -1613,8 +1628,8 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const tuft = smoothstep(top + edge / tall, top - edge / tall, up) * smoothstep(-0.05 * lens - 0.012, -0.02 * lens, up) > 0.5 && abs(out) < 1 ? 1 : 0
   const blades = mix(0.5 + 0.7 * blade, 7.5, COLD)
 
-  // x depth, y the needles' shade, pushed past 1.4 under snow, z which side of the tree and its kind, all times cover. The tuft is kind 7.
-  return vec4(vec4(z, mix(mix(needles * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), mix((clamp(dx / (half + 0.0001), -1, 1) * 0.5 + 0.5) * 0.3 + kind * 0.35, 2.6, tuft), 1) * max(cover, tuft))
+  // x depth, y the needles' shade, pushed past 1.4 under snow, z its kind's slot as `slotOf` gives it, all times cover. The tuft is kind 7.
+  return vec4(vec4(z, mix(mix(sunny * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), 0.15 + mix(kind + larch + birch - 2 * broad, 5, tuft) * 0.35, 1) * max(cover, tuft))
 }
 
 // ---- shader/treeshadow.ts
@@ -1740,7 +1755,7 @@ const cards = shapes(
     const drawn = vec4(behind.y > 0.5 && spot.a.w > behind.x + 0.3 ? vec4(0) : vec4(drawTree(spot.a, spot.b)))
     const dark = shadowOf(spot.a, spot.b, behind, spot.uv.y) * (1 - drawn.w)
 
-    return vec4(drawn + vec4(spot.a.w, 0, 0.15 + floor(spot.b.w / 5000 + 0.1) * 0.35, 1) * dark)
+    return vec4(drawn + vec4(spot.a.w, 0, 0.15 + slotOf(floor(spot.b.w / 5000 + 0.1)) * 0.35, 1) * dark)
   },
 )
 
@@ -1793,7 +1808,7 @@ const fleet = shapes(
     // The mirror image lies on water nearer than the boat, and fades away from the hull.
     const clear = behind.y < 0.5 || behind.x > depth - 0.2 - 0.12 * depth * below ? 1 : 0
 
-    return vec4(vec4(depth, boat.x * mix(1, 0.5, below), 2.25, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
+    return vec4(vec4(depth, boat.x * mix(1, 0.5, below), 2.6, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
   },
 )
 
@@ -1811,27 +1826,25 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
   const pos = vec3(EYE + ray * (z / 1.5))
   const t = (z * length(ray)) / 1.5
   const snowy = shade > 1.4 ? clamp((shade - 0.9) / 7.1, 0, 1) : 0
-  // The card packs the tree's kind above its side: 0 spruce, 1 pine, 2 larch, 3 birch, 4 broadleaf, 5 snag, 6 a boat, 7 the tuft at a foot.
+  // The card packs the tree's kind as a slot, in the order of `treekind`: 0 spruce, 1 pine, 2 broadleaf, 3 larch, 4 birch, 5 the tuft at a foot, 6 snag, 7 a boat.
   const packed = drawn.z / drawn.w
-  const kind = floor(packed / 0.35 + 0.02)
-  const side = clamp((packed - kind * 0.35) / 0.3, 0, 1) * 2 - 1
+  const slot = floor(packed / 0.35 + 0.02)
   const grain = noise2(vec2(pos.xz * 2))
   const own = fract(grain * 5.3)
-  const twig = vec3(mix(vec3(0.07, 0.055, 0.045), vec3(0.085, 0.075, 0.068), kind > 4.5 ? 1 : 0))
-  const conifer = vec3(kind < 0.5 ? mix(vec3(0.016, 0.034, 0.012), vec3(0.038, 0.062, 0.018), grain) : mix(vec3(0.024, 0.042, 0.014), vec3(0.052, 0.074, 0.024), grain))
+  const twig = vec3(mix(vec3(0.07, 0.055, 0.045), vec3(0.085, 0.075, 0.068), slot > 4.5 ? 1 : 0))
+  const conifer = vec3(slot < 0.5 ? mix(vec3(0.016, 0.034, 0.012), vec3(0.038, 0.062, 0.018), grain) : mix(vec3(0.024, 0.042, 0.014), vec3(0.052, 0.074, 0.024), grain))
   // Larch and birch turn gold in autumn, the broadleaf orange and red; all three are grey twigs in winter.
-  const green = vec3(kind < 2.5 ? mix(vec3(0.03, 0.065, 0.018), vec3(0.075, 0.115, 0.035), grain) : kind < 3.5 ? mix(vec3(0.05, 0.1, 0.022), vec3(0.1, 0.16, 0.04), own) : mix(vec3(0.022, 0.058, 0.014), vec3(0.06, 0.105, 0.028), own))
-  const turned = vec3(kind < 2.5 ? vec3(0.26, 0.15, 0.025) * (0.7 + 0.6 * grain) : kind < 3.5 ? vec3(0.42, 0.3, 0.03) * (0.7 + 0.6 * own) : mix(vec3(0.36, 0.09, 0.02), vec3(0.42, 0.21, 0.03), own))
-  let needle = vec3(kind < 1.5 ? conifer : mix(mix(green, turned, AUTUMN_GOLD), twig, kind > 4.5 ? 1 : COLD))
-  // The tuft at a tree's foot is the seventh kind: grass by the season.
-  needle = vec3(mix(needle, mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD), kind > 6.5 ? 1 : 0))
+  const green = vec3(slot < 2.5 ? mix(vec3(0.022, 0.058, 0.014), vec3(0.06, 0.105, 0.028), own) : slot < 3.5 ? mix(vec3(0.03, 0.065, 0.018), vec3(0.075, 0.115, 0.035), grain) : mix(vec3(0.05, 0.1, 0.022), vec3(0.1, 0.16, 0.04), own))
+  const turned = vec3(slot < 2.5 ? mix(vec3(0.36, 0.09, 0.02), vec3(0.42, 0.21, 0.03), own) : slot < 3.5 ? vec3(0.26, 0.15, 0.025) * (0.7 + 0.6 * grain) : vec3(0.42, 0.3, 0.03) * (0.7 + 0.6 * own))
+  let needle = vec3(slot < 1.5 ? conifer : mix(mix(green, turned, AUTUMN_GOLD), twig, slot > 4.5 ? 1 : COLD))
+  // The tuft at a tree's foot: grass by the season.
+  needle = vec3(mix(needle, mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD), slot > 4.5 && slot < 5.5 ? 1 : 0))
   needle = vec3(mix(needle * ((shade > 1.4 ? 0.9 : shade)), vec3(0.92, 0.95, 1), snowy))
-  // A boat is the last kind: its shade runs from the dark hull to the pale sails.
-  needle = vec3(mix(needle, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), shade), kind > 5.5 && kind < 6.5 ? 1 : 0))
-  const facing = clamp(0.3 + (0.7 * side) * (SUN.x > 0 ? 1 : -1), 0, 1) * (0.8 + 0.2 * side * side)
+  // A boat is the last slot: its shade runs from the dark hull to the pale sails.
+  needle = vec3(mix(needle, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), shade), slot > 6.5 ? 1 : 0))
   const line = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
   const lit = smoothstep(line, line + 0.9, pos.y) * smoothstep(-0.035, 0.01, ELEV)
-  const sun = vec3(SUN_COLOR * facing * 3 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
+  const sun = vec3(SUN_COLOR * 1.65 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 1.1 + sun + vec3(0.62, 0.7, 0.92) * 0.5 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // The same air as the ground at its foot, by the rules of `landlight`: haze by distance, the veil on the lower slopes, the valley fog.
@@ -1904,7 +1917,7 @@ const grade = (col: vec3, uv: vec2, rd: vec3, air: vec3) => {
 // ---- shader/main.ts
 // The picture: sky, lights, clouds, the far ranges, the lit land and its pines, put together each frame.
 // Engines: flight (the camera's path), terrain (the land), strata and land (where each pixel meets it),
-// atlas (the ground from above), landlight, ranges (the far ridgelines), pines, treeshape, pinelight, forest, fog,
+// atlas (the ground from above), landlight, ranges (the far ridgelines), pines, treekind, treeshape, pinelight, forest, fog,
 // lake, falls, water (both, drawn small), boats,
 // fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
 // weather (each day's draw), seasons and film (the grade laid over the finished picture).

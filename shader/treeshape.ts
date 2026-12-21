@@ -3,6 +3,7 @@
 import { abs, clamp, dot, floor, fract, max, min, mix, pow, size, smoothstep, vec2, vec4 } from 'claude-code/shader'
 import { hash1, noise1, noise2, step01 } from './noise'
 import { COLD } from './seasons'
+import { sideLight } from './treekind'
 
 /** `a4` is x across the card, y up it, z the tree's height, w its depth. `b4` is x a draw, w the tree's number plus 5000 times its kind. */
 export const drawTree = (a4: vec4, b4: vec4) => {
@@ -70,6 +71,8 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   const cover = clamp(crown + stem * (1 - crown), 0, 1) * step01(up) * step01(1 - up)
   const shade = mix(mix(1.08, 0.62, tier), (0.8 + 0.3 * clamp(lift, -1, 1)) * mix(1, 0.55 + 0.9 * rag, leafy), pads) * mix(1, 0.5, stem * (1 - crown))
   const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a) * mix(0.72, 1.08, clamp(rim, 0, 1))
+  // By day the side toward the sun is lighter. It goes into the shade, which blends cleanly where two trees overlap.
+  const sunny = min(needles * sideLight(clamp(dx / (half + 0.0001), -1, 1)), 1.35)
   // Snow lies on the top of each tier or pad in the cold months.
   const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pads) * (1 - 0.6 * bare)
   const snow = max(COLD * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
@@ -85,6 +88,6 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   const tuft = smoothstep(top + edge / tall, top - edge / tall, up) * smoothstep(-0.05 * lens - 0.012, -0.02 * lens, up) > 0.5 && abs(out) < 1 ? 1 : 0
   const blades = mix(0.5 + 0.7 * blade, 7.5, COLD)
 
-  // x depth, y the needles' shade, pushed past 1.4 under snow, z which side of the tree and its kind, all times cover. The tuft is kind 7.
-  return vec4(vec4(z, mix(mix(needles * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), mix((clamp(dx / (half + 0.0001), -1, 1) * 0.5 + 0.5) * 0.3 + kind * 0.35, 2.6, tuft), 1) * max(cover, tuft))
+  // x depth, y the needles' shade, pushed past 1.4 under snow, z its kind's slot as `slotOf` gives it, all times cover. The tuft is kind 7.
+  return vec4(vec4(z, mix(mix(sunny * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), 0.15 + mix(kind + larch + birch - 2 * broad, 5, tuft) * 0.35, 1) * max(cover, tuft))
 }

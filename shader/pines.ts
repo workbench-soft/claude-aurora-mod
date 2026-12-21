@@ -11,6 +11,7 @@ import { slopeAt, stand, treelineAt } from './forest'
 import { land } from './land'
 import { hash2, noise2 } from './noise'
 import { ground } from './terrain'
+import { slotOf } from './treekind'
 import { drawTree } from './treeshape'
 import { SHADOW_RUN, SHADOW_WAY, shadowOf } from './treeshadow'
 
@@ -83,6 +84,6 @@ export const cards = shapes(
     const drawn = vec4(behind.y > 0.5 && spot.a.w > behind.x + 0.3 ? vec4(0) : vec4(drawTree(spot.a, spot.b)))
     const dark = shadowOf(spot.a, spot.b, behind, spot.uv.y) * (1 - drawn.w)
 
-    return vec4(drawn + vec4(spot.a.w, 0, 0.15 + floor(spot.b.w / 5000 + 0.1) * 0.35, 1) * dark)
+    return vec4(drawn + vec4(spot.a.w, 0, 0.15 + slotOf(floor(spot.b.w / 5000 + 0.1)) * 0.35, 1) * dark)
   },
 )

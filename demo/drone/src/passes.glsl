@@ -218,7 +218,10 @@ void main(){
   float sn=cold*.55*smoothstep(.4,.7,noise2(vec2(dx*45.+cell,up*tall*28.+cell)))*mix(smoothstep(.7,.2,tier),smoothstep(-.2,.6,lift),pads)*crown*(1.-.6*bare);sn=max(sn,frost*(.45+.4*smoothstep(.3,.7,rag))*crown);
   // A birch trunk is white with dark marks: it goes through the snow lane, half way.
   float bark=birch*stem*(1.-crown)*step(.35,noise1(up*40.+cell));
-  float lum=mix(needles*(1.-sn)+8.*sn,4.6,bark);
+  // By day the side toward the sun is lighter. It goes into the shade, which blends cleanly where two trees overlap.
+  float sideT=clamp(dx/(half_+1e-4),-1.,1.),sunward=sign(dot(sunDir().xz,vec2(cos(yaw),-sin(yaw))));
+  float sunny=min(needles*mix(1.,.6+.8*clamp(.3+.7*sideT*sunward,0.,1.)*(.8+.2*sideT*sideT),smoothstep(-.035,.01,sunDir().y)),1.35);
+  float lum=mix(sunny*(1.-sn)+8.*sn,4.6,bark);
   // A tuft of grass overlaps the foot, a mound of snow in the cold, so the tree grows out of the land.
   // It is a low lens: blades of grass on top, a soft lower edge that melts into the ground.
   float reach=va.x/(.2*tall),lens=max(1.-reach*reach,0.);
@@ -247,7 +250,7 @@ void main(){
   dark*=power*smoothstep(WATER,WATER+.03,hgt)*mix(1.-.2*pads,.45,bare)*exp(-.025*z)*step(.5,land.y)*smoothstep(.25,.1,abs(land.x-z-gz));
   float cover=tree+(1.-tree)*dark;
   if(cover<=0.)discard;
-  o=vec4(z*cover,lum*tree,((clamp(dx/(half_+1e-4),-1.,1.)*.5+.5)*.3*tree+.15*(1.-tree)*dark)+kind*.35*cover,cover);
+  o=vec4(z*cover,lum*tree,(.15+slotOf(kind)*.35)*cover,cover);
 }
 //## rocktile
 // A tile of jointed rock that repeats, drawn once: x and y the slope of its height, z the height, w a soft noise.
