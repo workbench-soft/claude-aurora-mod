@@ -1,7 +1,6 @@
 // The sky by time of day: night, the burning bands of dawn and dusk, the blue of
 // day, the sun and its halo, the moon with its phase, and clouds the light colors.
-import { buffer, cos, dot, exp, max, mix, normalize, pow, sin, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
-import type { Buffer } from 'claude-code/shader'
+import { cos, dot, exp, max, mix, normalize, pow, sin, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import { DAYLIGHT, ELEV, MOON_SKY, NIGHT, SUN, SUN_COLOR, T, TWILIGHT } from './daylight'
 import { fbm2 } from './noise'
 import { CLOUDS, ECLIPSE, FIRE, MOON_FULL, MOON_SIDE, WIND } from './weather'
@@ -21,10 +20,6 @@ export const skyColor = (rd: vec3) => {
 
   return vec3((night * wn + dusk * wt + day * wd) / (wn + wt + wd + 0.0001))
 }
-
-/** The sky straight overhead, worked out once a frame: it lights the land, the trees and the water. */
-export const zenith: Buffer = buffer({ size: [1, 1], float: 16, filter: 'nearest' }, () => vec4(skyColor(vec3(0, 1, 0)), 1))
-export const OVERHEAD = vec3(zenith.at(vec2(0, 0)).rgb)
 
 /** The broad warm glow round the sun, kept apart so far haze can borrow it. */
 export const halo = (rd: vec3) =>

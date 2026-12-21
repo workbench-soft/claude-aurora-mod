@@ -1,12 +1,11 @@
 // Lights the trees and the boats by the hour and lays them over the scene, hazed and fogged by distance.
 import { clamp, dot, exp, floor, fract, min, mix, pow, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
-import { lie } from './atlas'
 import { ELEV, NIGHT, SUN, SUN_COLOR } from './daylight'
 import { EYE } from './flight'
 import { banks, fogAt } from './fog'
-import { lay } from './land'
 import { noise2 } from './noise'
 import { pines } from './pines'
+import { rockmap, roughly } from './rock'
 import { AUTUMN_GOLD, COLD, GREEN } from './seasons'
 import { SHADOW_LIGHT } from './treeshadow'
 
@@ -44,11 +43,11 @@ export const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: v
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.62, 0.7, 0.92) * 0.5 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // Mist between the trees: even the near ones sit in the air, the far ones melt into it.
-  col = vec3(mix(col, vec3(haze * 0.8), 0.08 + 0.92 * (1 - exp(-0.03 * z))))
+  col = vec3(mix(col, vec3(haze * 0.8), 0.08 + 0.92 * (1 - exp(-0.04 * z))))
   col = vec3(mix(col, tint, fogAt(pos.y, z, banks.sample(uv).x)))
   // A shadow has no leaf shade: there the ground keeps its own color, cooled to the blue of the sky that still lights it.
   // It shows only where the ground faces the light: a slope turned away is in shade already.
-  const faces = dot(vec3(vec4(lie(vec4(lay.sample(uv)))).xyz), SHADOW_LIGHT)
+  const faces = dot(roughly(vec4(rockmap.sample(uv))), SHADOW_LIGHT)
   const cool = vec3(mix(vec3(0.52, 0.56, 0.66), vec3(0.4, 0.5, 0.74), smoothstep(0.35, 0.85, under.g)))
   col = vec3(mix(col, under * mix(vec3(1), cool, smoothstep(0, 0.2, faces)), 1 - smoothstep(0, 0.12, shade)))
 

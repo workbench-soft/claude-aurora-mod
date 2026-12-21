@@ -10,7 +10,7 @@ input[type=range]{width:100%}.buttons{margin:8px 20px;display:flex;gap:8px;flex-
 button{background:#23284a;color:#e8ebff;border:1px solid #3b4278;border-radius:6px;padding:6px 12px;cursor:pointer}
 </style></head><body>
 <h1>Aurora drone</h1>
-<p>The new renderer: the land and the pines are redrawn every frame, so the camera can fly. Press Fly, or drag the flight slider.</p>
+<p>The new renderer: the land and the pines are redrawn every frame, so the camera can fly. Press Fly, or drag the flight slider. Move the mouse over the picture and the camera leans toward it.</p>
 <canvas id="live" class="view"></canvas>
 <div class="buttons">
 <button id="fly">Fly</button><button id="play">Run the clock</button>
@@ -37,9 +37,9 @@ const tri=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,tri);gl.bufferData(gl.
 const target=(w,h,fmt,filter)=>{const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,gl.RGBA,fmt===gl.RGBA32F?gl.FLOAT:gl.HALF_FLOAT,null);
  for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,filter);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
  const fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);return{tex,fbo,w,h}};
-const P={};for(const k of ['strata','blocks','crest','land','atlas','grove','sky'])P[k]=prog(VS,SH[k]);P.pines=prog(SH.pinesV,SH.pinesF);
+const P={};for(const k of ['strata','blocks','crest','land','atlas','grove','rocktile','rockmap','sky'])P[k]=prog(VS,SH[k]);P.pines=prog(SH.pinesV,SH.pinesF);
 const T={strata:target(C,D,gl.RGBA32F,gl.LINEAR),blocks:target(C,NB,gl.RGBA32F,gl.LINEAR),crestA:target(C,NB,gl.RGBA32F,gl.LINEAR),crestB:target(C,NB,gl.RGBA32F,gl.LINEAR),
- atlas:target(2048,1536,gl.RGBA16F,gl.LINEAR),grove:target(NX,NZ,gl.RGBA32F,gl.NEAREST)};
+ atlas:target(2048,1536,gl.RGBA16F,gl.LINEAR),grove:target(NX,NZ,gl.RGBA32F,gl.NEAREST),rock:target(512,512,gl.RGBA16F,gl.LINEAR)};
 const lod={on:+(QS.get('lod')||1),tent:+(QS.get('tent')||0)};let baked=false;const cfg=(c,d,dz)=>{C=c;D=d;DZ=dz;NB=D/8;T.strata=target(C,D,gl.RGBA32F,gl.LINEAR);T.blocks=target(C,NB,gl.RGBA32F,gl.LINEAR);T.crestA=target(C,NB,gl.RGBA32F,gl.LINEAR);T.crestB=target(C,NB,gl.RGBA32F,gl.LINEAR)};
 const run=(p,tg,un,draw)=>{gl.useProgram(p);gl.bindFramebuffer(gl.FRAMEBUFFER,tg?tg.fbo:null);gl.viewport(0,0,tg?tg.w:live.width,tg?tg.h:live.height);let unit=0;
  for(const k in un){const l=gl.getUniformLocation(p,k);if(!l)continue;const v=un[k];if(v&&v.tex){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,v.tex);gl.uniform1i(l,unit++)}else if(typeof v==='number')gl.uniform1f(l,v);else if(v.length===2)gl.uniform2fv(l,v);else if(v.length===4)gl.uniform4fv(l,v);else gl.uniform3fv(l,v)}
@@ -48,20 +48,25 @@ const SCALE=()=>+(new URLSearchParams(location.search).get('scale')||1);
 function frame(){
  const W=live.width/live.height,cam=u.cam,yaw=u.yaw;const fw=[Math.sin(yaw),Math.cos(yaw)];const c0=(fw[0]*cam[0]+fw[1]*cam[2])/DZ;const ZD0=(Math.floor(c0)+6-c0)*DZ;
  const gw=Math.round(live.width*SCALE()),gh=Math.round(live.height*SCALE());if(!T.land||T.land.w!==gw||T.land.h!==gh){T.land=target(gw,gh,gl.RGBA16F,gl.LINEAR);T.pines=target(gw,gh,gl.RGBA16F,gl.LINEAR)}
+ // The rock pass is smaller than the picture by the same share as in the mod: 0.44 of the window against a picture at 0.62.
+ const RS=+(QS.get('rs')||.71),rw=Math.round(live.width*RS),rh=Math.round(live.height*RS);if(!T.rockmap||T.rockmap.w!==rw||T.rockmap.h!==rh)T.rockmap=target(rw,rh,gl.RGBA16F,gl.LINEAR);
  const a0=Math.floor((c0*DZ)/.0125)+24,b0=Math.ceil((a0+192)/2),c1=Math.ceil((b0+192)/2),d0=Math.ceil((c1+256)/2);const base={...u,size:[live.width,live.height],W,ZD0,DZ,C,NB,D,AO,AS,G,GO,NX,NZ,PL:[a0,b0,c1,d0],S0:c0*DZ,LOD:lod.on,TENT:lod.tent};
- if(!baked){run(P.atlas,T.atlas,{...base,asize:[2048,1536],asH:0});run(P.grove,T.grove,base);baked=true}
+ if(!baked){run(P.atlas,T.atlas,{...base,asize:[2048,1536],asH:0});run(P.grove,T.grove,base);run(P.rocktile,T.rock,base);
+  // The rock tile repeats and keeps smaller copies of itself for far reads.
+  gl.bindTexture(gl.TEXTURE_2D,T.rock.tex);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);baked=true}
  run(P.strata,T.strata,base);run(P.blocks,T.blocks,{...base,strata:T.strata});
  let src=T.blocks,dst=T.crestA;for(let s=1;s<NB;s*=2){run(P.crest,dst,{prev:src,stride:s});src=dst;dst=dst===T.crestA?T.crestB:T.crestA}
  const gsize=[gw,gh];run(P.land,T.land,{...base,size:gsize,strata:T.strata,skyline:src});
+ run(P.rockmap,T.rockmap,{...base,RS,gb:T.land,atlas:T.atlas,rockTex:T.rock});
  gl.bindFramebuffer(gl.FRAMEBUFFER,T.pines.fbo);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  run(P.pines,T.pines,{...base,size:gsize,grove:T.grove,gb:T.land},()=>gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,NX*NZ));gl.disable(gl.BLEND);
- run(P.sky,null,{...base,gb:T.land,atlas:T.atlas,pinesTex:T.pines});
+ run(P.sky,null,{...base,gb:T.land,atlas:T.atlas,pinesTex:T.pines,rockMap:T.rockmap});
 }
 // the old picture
 const rgl=refc.getContext('webgl',{preserveDrawingBuffer:true});const rp=rgl.createProgram();rgl.attachShader(rp,sh(rgl,rgl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));rgl.attachShader(rp,sh(rgl,rgl.FRAGMENT_SHADER,SH.ref));rgl.linkProgram(rp);rgl.useProgram(rp);
 {const b=rgl.createBuffer();rgl.bindBuffer(rgl.ARRAY_BUFFER,b);rgl.bufferData(rgl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),rgl.STATIC_DRAW);const l=rgl.getAttribLocation(rp,'a');rgl.enableVertexAttribArray(l);rgl.vertexAttribPointer(l,2,rgl.FLOAT,false,0,0)}
 const drawRef=()=>{rgl.viewport(0,0,refc.width,refc.height);rgl.uniform2f(rgl.getUniformLocation(rp,'size'),refc.width,refc.height);for(const k in u)if(typeof u[k]==='number'){const l=rgl.getUniformLocation(rp,k);if(l)rgl.uniform1f(l,u[k])}rgl.drawArrays(rgl.TRIANGLES,0,3)};
-const pose=()=>{const f=flight(u.fl);u.cam=f.cam;u.yaw=f.yaw;u.sumL=summit(SUMMITS[0],[-.368,.555]);u.sumR=summit(SUMMITS[1],[.154,.535])};
+const pose=()=>{const f=flight(u.fl);u.cam=[f.cam[0],f.cam[1]+lean.y*.03,f.cam[2]];u.yaw=f.yaw+lean.x*.025;u.sumL=summit(SUMMITS[0],[-.368,.555]);u.sumR=summit(SUMMITS[1],[.154,.535])};
 const summit=(w,home)=>{if(!w)return [...home,1];const dx=w[0]-u.cam[0],dz=w[2]-u.cam[2],zd=dx*Math.sin(u.yaw)+dz*Math.cos(u.yaw),xr=dx*Math.cos(u.yaw)-dz*Math.sin(u.yaw);if(zd<1)return[9,9,1];return[xr/zd*1.5,(w[1]-u.cam[1])/zd*1.5-.21+.5,zd]};
 const fmt=(k,v)=>k==='ph'?(()=>{const m=Math.round(v*1440);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')})():v.toFixed(k==='fl'?3:2);
 for(const [k,name,min,max,val,step] of S){u[k]=val;const l=document.createElement('label');l.innerHTML=`<span>${name}: <b></b></span>`;const i=document.createElement('input');Object.assign(i,{type:'range',min,max,step,value:val});
@@ -74,6 +79,13 @@ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>set('ph',+b.datas
 let flying=false,clock=false,last=0;const tick=now=>{if(!flying&&!clock)return;const dt=(now-last)/1000;last=now;u.tm+=dt;if(flying){if(u.fl+dt/LAP>=1)WAY=ROUTES[(ROUTES.indexOf(WAY)+1+Math.floor(Math.random()*3))%4];u.fl=(u.fl+dt/LAP)%1;inputs.fl.value=u.fl}if(clock){u.ph=(u.ph+dt/30)%1;inputs.ph.value=u.ph}drawNow();requestAnimationFrame(tick)};
 const toggle=(id,on,off,flip)=>{const b=document.getElementById(id);b.onclick=()=>{const v=flip();b.textContent=v?off:on;last=performance.now();requestAnimationFrame(tick)}};
 toggle('fly','Fly','Stop',()=>flying=!flying);toggle('play','Run the clock','Stop the clock',()=>clock=!clock);
-window.lab={u,set,drawNow,gl,T,P,run,frame,pose,cfg,lod};tools(window.lab);
+// The camera leans toward the mouse: the same spring as the shader's `drift` engine, a small turn and a little up or down.
+const lean={x:0,y:0,vx:0,vy:0,ax:0,ay:0,t:0,on:false};
+const leanStep=now=>{const h=Math.min((now-lean.t)/1000,.05);lean.t=now;for(const k of['x','y']){lean['v'+k]+=(1.21*(lean['a'+k]-lean[k])-1.76*lean['v'+k])*h;lean[k]+=lean['v'+k]*h}
+ lean.on=Math.abs(lean.ax-lean.x)+Math.abs(lean.ay-lean.y)+Math.abs(lean.vx)+Math.abs(lean.vy)>1e-4;if(!flying&&!clock)draw();if(lean.on)requestAnimationFrame(leanStep)};
+const leanTo=(x,y)=>{lean.ax=x;lean.ay=y;if(!lean.on){lean.on=true;lean.t=performance.now();requestAnimationFrame(leanStep)}};
+live.addEventListener('pointermove',e=>{const r=live.getBoundingClientRect();leanTo((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)});
+live.addEventListener('pointerleave',()=>leanTo(0,0));
+window.lab={u,lean,leanTo,set,drawNow,gl,T,P,run,frame,pose,cfg,lod};tools(window.lab);
 draw();
 </script></body></html>

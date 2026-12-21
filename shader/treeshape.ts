@@ -58,7 +58,7 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   const twigs = (0.5 + 0.4 * smoothstep(0.35, 0.65, rag)) * (0.5 + 0.5 * (1 - abs(dx) / (half + 0.0001)))
   // The lowest boughs hang ragged and lift toward the rim, so the cone has no flat cut at its foot.
   const rim = abs(dx) / (cone + 0.0001)
-  const hem = 0.015 + 0.07 * noise1((dx / tall) * 16 + cell) + 0.05 * rim * rim
+  const hem = 0.015 + 0.07 * rag + 0.05 * rim * rim
   const crown = mix(smoothstep(cone + edge, cone - edge, abs(dx)) * smoothstep(hem - 0.012, hem + 0.012, up), smoothstep(1 + soft, 1 - soft, best), pads) * mix(kind > 1.5 && kind < 2.5 ? airy : 1, twigs, bare) * mix(1, 0.8 + 0.2 * smoothstep(0.3, 0.6, rag), frost)
   // The trunk flares where it meets the ground.
   const trunk = tall * (0.011 + 0.006 * pine + 0.004 * broad) * (1 - 0.5 * up) * (1 + 1.6 * smoothstep(0.08, 0, up))
@@ -78,7 +78,7 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   const lens = max(1 - out * out, 0)
   const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, COLD) * lens * noise1((a4.x / tall) * mix(60, 9, COLD) + cell * 3)
   const tuft = smoothstep(top + edge / tall, top - edge / tall, up) * smoothstep(-0.05 * lens - 0.012, -0.02 * lens, up) > 0.5 && abs(out) < 1 ? 1 : 0
-  const blades = mix(0.5 + 0.7 * noise1((a4.x / tall) * 90 + cell), 1.4 + 6.6 * (0.86 + 0.12 * noise1((a4.x / tall) * 7 + cell)), COLD)
+  const blades = mix(0.5 + 0.7 * noise1((a4.x / tall) * 90 + cell), 7.5, COLD)
 
   // x depth, y the needles' shade, pushed past 1.4 under snow, z which side of the tree and its kind, all times cover. The tuft is kind 7.
   return vec4(vec4(z, mix(mix(needles * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), mix((clamp(dx / (half + 0.0001), -1, 1) * 0.5 + 0.5) * 0.3 + kind * 0.35, 2.6, tuft), 1) * max(cover, tuft))

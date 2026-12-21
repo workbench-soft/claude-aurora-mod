@@ -1,9 +1,13 @@
 // The flight: the camera flies like a drone, a new route each lap, picked by the lap's number. Every route
 // leaves home and comes back the same way, so laps join smoothly. Between, it rounds a summit, drops
 // through the saddle, skims the lake or runs low up the river. It keeps facing the range.
+// It leans toward the mouse (`drift`): a small turn, and a little up or down.
 // The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
-import { buffer, cos, dot, floor, fract, sin, size, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
+// A shader holds 24 passes, so the texel with the heading also holds the sky's color overhead.
+import { buffer, cos, dot, floor, fract, sin, size, sqrt, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
+import { skyColor } from './atmosphere'
+import { LEAN } from './drift'
 
 /** Seconds a lap takes. */
 const LAP = 210
@@ -58,16 +62,20 @@ const flown = () => {
   return vec4(0.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - 3 * c + d - a) * s * s * s))
 }
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
-/** The camera for this frame, each worked out once: where it is and its heading, the heading's cosine and sine, the two summits on screen. */
-export const pose: Buffer = buffer(ONE, () => flown())
-export const heading: Buffer = buffer(ONE, () => vec4(cos(pose.at(vec2(0, 0)).w), sin(pose.at(vec2(0, 0)).w), 0, 0))
+/** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
+export const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.03, 0, LEAN.x * 0.025)))
+export const heading: Buffer = buffer(ONE, () => vec4(sin(pose.at(vec2(0, 0)).w), skyColor(vec3(0, 1, 0))))
 export const summits: Buffer = buffer(ONE, () => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
   return vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam))
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
-const TURN = vec4(heading.at(vec2(0, 0)))
+const HEADING = vec4(heading.at(vec2(0, 0)))
+// The camera faces within a quarter turn of north, so the cosine is the sine's positive root.
+const TURN = vec2(sqrt(1 - HEADING.x * HEADING.x), HEADING.x)
+/** The sky straight overhead: it lights the land, the trees and the water. */
+export const OVERHEAD = vec3(HEADING.yzw)
 const SUMMITS = vec4(summits.at(vec2(0, 0)))
 
 /** Where the camera is, and its heading. */

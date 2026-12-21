@@ -1,6 +1,7 @@
 // Builds aurora-drone.html: the old one-pass picture (reference) beside the new drone renderer.
 import { readFileSync, writeFileSync } from 'node:fs'
 const here = new URL('.', import.meta.url).pathname
+const rockParts = Object.fromEntries(readFileSync(here + 'src/rock.glsl', 'utf8').split('//## ').slice(1).map(s => [s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n') + 1)]))
 const base = readFileSync(here + '../base/fs.glsl', 'utf8')
 const cut = base.indexOf('void main(){')
 let lib = base.slice(0, cut).replace(/^precision highp float;\n/, '').replace(/^uniform [^\n]*\n/, '')
@@ -43,13 +44,19 @@ vec3 forestFloor(vec3 alb,float hgt,float up,float grain,float green,float gold,
   vec3 turf=mix(vec3(.065,.05,.036),grass,smoothstep(.2,.55,grain+.3*up));
   return mix(mix(alb,turf,cover),vec3(.92,.95,1.),cover*cold*.9);}
 `
+// The film look: a thin valley haze on clear days, stronger haze by distance, and the grade at the end.
+lib = rep(lib, 'clamp(fogAmt*1.5*low', 'clamp(max(fogAmt,.14+.08*WT)*1.5*low') + readFileSync(here + 'src/film.glsl', 'utf8')
 let m = main
 m = rep(m, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));vec3 ro=vec3(sw.x,1.7+sw.y,0);vec3 rd=normalize(vec3(q.x,q.y+.21,1.5));',
   'vec3 ro=cam;vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;vec3 rd=normalize(rdu);float Xs=X+1.5*yaw;vec2 uv=point/size;')
 m = rep(m, 'vec3 moA=vec3(0.,0.,1.);', 'vec3 moA=fw;')
 m = rep(m, 'vec2 cell=floor(vec2(X,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(X,Y)*90.)', 'vec2 cell=floor(vec2(Xs,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(Xs,Y)*90.)')
-m = rep(m, '(ridge1(X*(1.7+.3*float(k))+float(k)*11.3)-.3)', '(ridge1(Xs*(1.7+.3*float(k))+float(k)*11.3)-.3)')
-m = rep(m, 'col=fogBand(col,Y,X,sk-.004,float(k));', 'col=fogBand(col,Y,Xs,sk-.004,float(k));')
+// The far ranges: each one stands on a circle round the home view, so it holds its bearing and its height over the horizon in flight.
+m = rep(m, 'float sk=.455-.06*smoothstep(.75,.1,X)-.018*float(k)+(.11-.006*float(k))*(ridge1(X*(1.7+.3*float(k))+float(k)*11.3)-.3);\n    col=fogBand(col,Y,X,sk-.004,float(k));',
+  `float rad=480.-55.*float(k);vec2 way=rr.xz*q.x+fw.xz*1.5;float al=dot(ro.xz,way),sp=dot(way,way);
+    float tf=(sqrt(al*al-sp*(dot(ro.xz,ro.xz)-rad*rad))-al)/sp;vec2 hit=ro.xz+way*tf;float sx=1.5*atan(hit.x,hit.y)+.8;
+    float sk=.29+((.165-.06*smoothstep(.75,.1,sx)-.018*float(k)+(.11-.006*float(k))*(ridge1(sx*(1.7+.3*float(k))+float(k)*11.3)-.3))*rad/1.5+1.7-ro.y)/tf;
+    col=fogBand(col,Y,1.5*(yaw+atan(q.x,1.5))+.8,sk-.004,float(k));`)
 const l0 = m.indexOf('  // land'), l1 = m.indexOf('  vec3 pos=ro+rd*t;float ee=.002*t+.001;float hc=pos.y;')
 const l2 = m.indexOf('  float grain=fbm2(pos.xz*5.);')
 if (l0 < 0 || l1 < 0 || l2 < 0) throw new Error('land block')
@@ -57,15 +64,15 @@ m = m.slice(0, l0) + `  // land: the depth comes from the land pass, the fine no
   vec4 g4=texture(gb,uv);float cover=g4.y;float t=0.;
   if(cover>0.){
   float zd=g4.x;vec3 pos=ro+rdu*(zd/1.5);t=zd*length(rdu)/1.5;float hc=pos.y;
-  vec4 a4=texture(atlas,(pos.xz-AO)/AS);vec3 n=normalize(vec3(a4.x,min(sqrt(max(1.-a4.x*a4.x-a4.y*a4.y,0.)),a4.z),a4.y));
-  // Close to a rock face the atlas is too coarse, so two fine ridged octaves crease the normal there.
-  vec3 d1=noised(pos.xz*8.3+3.),d2=noised(pos.xz*19.+7.);float nearby=(1.-smoothstep(3.,11.,t))*smoothstep(.97,.7,n.y);
-  vec2 crease=(1.-abs(d1.x))*sign(d1.x)*d1.yz*.1+(1.-abs(d2.x))*sign(d2.x)*d2.yz*.045;
-  n=normalize(n+vec3(crease.x,0.,crease.y)*nearby);
-  float grain=fbm2(pos.xz*5.);float forest=max(a4.w,0.),wet=clamp(-a4.w*2.5,0.,1.);
-` + rep(m.slice(l2), '  float grain=fbm2(pos.xz*5.);float clump=fbm2(pos.xz*.9);\n  float forest=smoothstep(1.8,1.25,hc+.6*(clump-.5))*smoothstep(.55,.72,n.y)*smoothstep(.25,.45,clump+.3);\n', '')
+` + rockParts.surface + rep(rep(rep(rep(rep(rep(m.slice(l2), '  float grain=fbm2(pos.xz*5.);float clump=fbm2(pos.xz*.9);\n  float forest=smoothstep(1.8,1.25,hc+.6*(clump-.5))*smoothstep(.55,.72,n.y)*smoothstep(.25,.45,clump+.3);\n', ''),
+  '  float snow=smoothstep(.42,.66,n.y+.22*(grain-.5))*smoothstep(P.x,P.x+.6,hc+.5*(grain-.5));\n  vec3 rock=mix(vec3(.06,.055,.05),vec3(.2,.17,.15),fbm2(vec2(pos.x*9.,pos.y*30.)))*mix(.55,1.,smoothstep(.3,.8,n.y));\n', ''),
+  'vec3 alb=mix(rock,meadow,smoothstep(.72,.88,n.y)*smoothstep(1.7,1.1,hc));', 'vec3 alb=mix(rock,meadow,mead);'),
+  'alb=mix(alb,vec3(.92,.95,1.),snow*(1.-.7*tree*crown));', 'alb=mix(alb,vec3(.84,.89,.97),snow*(1.-.7*tree*crown));'),
+  '*(.5+.5*n.y)*1.2;\n', '*(.5+.5*n.y)*1.2*occ;\n'),
+  // A little warm light bounced up from the sunlit ground, and a rim from the sky on edges seen side on.
+  '  vec3 lc=alb*(sunL+amb);\n', '  vec3 lc=alb*(sunL+amb+SC*lit*.25*max(SUN.y,0.)*(1.-n.y)+amb*.6*pow(1.-max(dot(n,-rd),0.),4.));\n')
 // the forest floor: earth and grass where the trees stand
-m = rep(m, '  vec3 alb=mix(rock,meadow,smoothstep(.72,.88,n.y)*smoothstep(1.7,1.1,hc));\n', '  vec3 alb=mix(rock,meadow,smoothstep(.72,.88,n.y)*smoothstep(1.7,1.1,hc));\n  alb=forestFloor(alb,hc,n.y,grain,P.w,P.z,smoothstep(1.4,.8,P.x));\n')
+m = rep(m, 'vec3 alb=mix(rock,meadow,mead);', 'vec3 alb=mix(rock,meadow,mead);\n  alb=forestFloor(alb,hc,n.y,grain,P.w,P.z,smoothstep(1.4,.8,P.x));')
 m = rep(m, '  lc=pow(1.-exp(-lc*1.5),vec3(.4545));\n  lc=mix(lc,haze,1.-exp(-.028*t));', `  lc=pow(1.-exp(-lc*1.5),vec3(.4545));
   if(wet>0.){
     // The river: ripples drawn out along the flow, the sky mirrored in them, the banks as a dark band low in the mirror.
@@ -105,7 +112,7 @@ m = rep(m, '  lc=pow(1.-exp(-lc*1.5),vec3(.4545));\n  lc=mix(lc,haze,1.-exp(-.02
     lc=mix(lc,mix(haze,vec3(1.),.5),spray*(.6+.4*noise2(vec2(ac*20.+tm*.1,al*30.-tm*.3))));
     lc=mix(lc,wl,clamp(smoothstep(fw_,fw_*.2,abs(ac))*strand*(.5+.5*st)*(.5+.5*steep)+.3*steep*smoothstep(fw_*2.,fw_*.6,abs(ac))*st,0.,1.)*ends);
   }
-  lc=mix(lc,haze,1.-exp(-.028*t));`)
+  lc=mix(lc,haze,1.-exp(-.04*t));`)
 m = rep(m, 'vec2 cq=vec2(q.x,Y)+sw*1.5/22.;', `vec2 cq=vec2(q.x+1.5*yaw,Y);
   // The summit clouds hang at the summits' depth: land nearer than that hides them, and a summit stands half inside its own cloud.
   float xl=sumL.x+1.5*yaw,xr=sumR.x+1.5*yaw;float reach=sumL.x>5.?(sumR.x>5.?12.:sumR.z):(sumR.x>5.?sumL.z:mix(sumL.z,sumR.z,clamp((cq.x-xl)/(xr-xl+1e-4),0.,1.)));
@@ -123,7 +130,7 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     if(zd>.3){float kk=1.5/zd;vec2 lp=vec2((X-.5*size.x/size.y-dot(rel,rr)*kk)/kk*sign(cos(ph)),(Y-rel.y*kk-.29)/kk);
       float under=step(lp.y,0.);lp=mix(lp,vec2(lp.x+.004*sin(lp.y*500.+tm*3.),-lp.y*1.5),under);
       vec4 b=boat(lp,1.2/(kk*size.y)*(1.+under));
-      vec3 bc=pow(1.-exp(-b.rgb*lightB*1.5),vec3(.4545))*mix(1.,.5,under);bc=mix(bc,haze,1.-exp(-.028*zd));
+      vec3 bc=pow(1.-exp(-b.rgb*lightB*1.5),vec3(.4545))*mix(1.,.5,under);bc=mix(bc,haze,1.-exp(-.04*zd));
       float vis=(1.-coldB)*((cover<.5||g4.x>zd-.2)?1.:0.)*mix(1.,.5*smoothstep(.2,0.,lp.y),under);
       col=mix(col,bc,b.a*vis);}}}
   // pines: drawn as cards into their own picture, lit here
@@ -147,19 +154,19 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     float sd=clamp(.3+.7*side*sign(SUN.x),0.,1.)*(.8+.2*side*side);
     float lineT=mix(3.8,-1.,smoothstep(-.02,.25,E));float litH=smoothstep(lineT,lineT+.9,pp.y)*smoothstep(-.035,.01,E);
     vec3 lc=pa*(pow(skyCol(vec3(0,1,0)),vec3(2.2))*.84+SC*sd*3.*litH*(.35+.65*smoothstep(0.,.2,E))+vec3(.62,.7,.92)*.5*NIGHT);
-    lc=pow(1.-exp(-lc*1.5),vec3(.4545));lc=mix(lc,haze*.8,.08+.92*(1.-exp(-.03*z)));
+    lc=pow(1.-exp(-lc*1.5),vec3(.4545));lc=mix(lc,haze*.8,.08+.92*(1.-exp(-.04*z)));
     lc=mix(lc,fogTint,fogAt(pp.y,z,pp.xz));
     // A shadow has no leaf shade: there the ground keeps its own color, cooled to the blue of the sky that still lights it.
     // It shows only where the ground faces the light: a slope turned away is in shade already.
-    vec3 gp=ro+rdu*(g4.x/1.5);vec4 ga=texture(atlas,(gp.xz-AO)/AS);
-    float faces=dot(normalize(vec3(ga.x,min(sqrt(max(1.-ga.x*ga.x-ga.y*ga.y,0.)),ga.z),ga.y)),E<-.02?MOON:SUN);
+    vec4 gk=texture(rockMap,uv);float faces=dot(normalize(vec3(gk.x,sqrt(max(1.-gk.x*gk.x-gk.y*gk.y,.01)),gk.y)),E<-.02?MOON:SUN);
     lc=mix(lc,col*mix(vec3(1.),mix(vec3(.52,.56,.66),vec3(.4,.5,.74),smoothstep(.35,.85,col.g)),smoothstep(0.,.2,faces)),1.-smoothstep(0.,.12,lum));col=mix(col,lc,min(tr.a,1.));}
 ` + m.slice(p1)
-m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(col,1);')
+m = rep(m, '.3*smoothstep(2.6,.9,hc)*smoothstep(7.,18.,t)', '.42*smoothstep(2.8,.9,hc)*smoothstep(6.,16.,t)')
+m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(grade(col,uv,rd,haze),1);')
 const NU = 'uniform vec3 cam,sumL,sumR;uniform float yaw;uniform vec2 AO,AS;uniform sampler2D gb,atlas,pinesTex;\n'
 const H = '#version 300 es\nprecision highp float;\n'
 const passes = Object.fromEntries(readFileSync(here + 'src/passes.glsl', 'utf8').split('//## ').slice(1).map(s => [s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n') + 1)]))
-const S = { ref, sky: H + U + NU + 'out vec4 o;\n' + lib + m }
+const S = { ref, sky: H + U + NU + 'out vec4 o;\n' + lib + rockParts.lib + m }
 for (const [k, v] of Object.entries(passes)) S[k] = H + U + NU + lib + v
 const html = readFileSync(here + 'src/page.html', 'utf8').replace('/*SHADERS*/', () => 'const SH=' + JSON.stringify(S) + ';').replace('/*PATH*/', () => readFileSync(here + 'src/path.js', 'utf8')).replace('/*TOOLS*/', () => readFileSync(here + 'src/tools.js', 'utf8'))
 writeFileSync(here + 'aurora-drone.html', html)

@@ -50,9 +50,9 @@ export const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   col = vec3(col * mix(0.8, 1, smoothstep(2, 18, t)))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // Haze in the sky's own color, so far slopes melt into it; fog in the valleys on foggy days.
-  col = vec3(mix(col, sky, 1 - exp(-0.028 * t)))
+  col = vec3(mix(col, sky, 1 - exp(-0.04 * t)))
   // A thin veil of mist on the lower slopes of the range softens it.
-  col = vec3(mix(col, sky, 0.3 * smoothstep(2.6, 0.9, height) * smoothstep(7, 18, t)))
+  col = vec3(mix(col, sky, 0.42 * smoothstep(2.8, 0.9, height) * smoothstep(6, 16, t)))
   col = vec3(mix(col, fogTint(sky), fogAt(height, t, pos.xz)))
 
   // The land ends behind the front range, its low ground first: past it the far ranges show.

@@ -3,17 +3,19 @@
 // atlas (the ground from above), landlight, ranges (the far ridgelines), pines, treeshape, pinelight, forest, fog,
 // lake, falls, water (both, drawn small), boats,
 // fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
-// weather (each day's draw) and seasons.
+// weather (each day's draw), seasons and film (the grade laid over the finished picture).
 import { dot, max, mix, normalize, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
-import { halo, moon, OVERHEAD, skyColor, sunDisc, zenith } from './atmosphere'
+import { halo, moon, skyColor, sunDisc } from './atmosphere'
 import { atlas } from './atlas'
 import { aurora } from './aurora'
 import { fleet } from './boats'
 import { NIGHT } from './daylight'
+import { lean } from './drift'
+import { grade } from './film'
 import { fireflies } from './fireflies'
-import { AHEAD, heading, lens, PAN, pose, summits } from './flight'
+import { AHEAD, heading, lens, OVERHEAD, PAN, pose, summits } from './flight'
 import { banks, fogTint, groundMist } from './fog'
-import { land, lay } from './land'
+import { land } from './land'
 import { shadeLand } from './landlight'
 import { galaxy, milkyWay } from './milkyway'
 import { meteors, stars } from './night'
@@ -21,6 +23,8 @@ import { shadePines } from './pinelight'
 import { cards, grove, pines } from './pines'
 import { crests, farRanges } from './ranges'
 import { rainbow } from './rainbow'
+import { rockmap } from './rock'
+import { rockTile } from './rocktile'
 import { AURORA_SEASON } from './seasons'
 import { snowfall } from './snow'
 import { waters } from './water'
@@ -49,7 +53,7 @@ const sky = picture(p => {
     col = vec3(rainbow(col, rd))
   }
   const tint = fogTint(haze)
-  col = vec3(farRanges(col, haze, tint, X, Y, p.uv.x))
+  col = vec3(farRanges(col, haze, tint, Y, p.uv.x))
 
   const above = vec3(OVERHEAD)
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
@@ -60,7 +64,7 @@ const sky = picture(p => {
   col = vec3(rainAndLightning(vec3(groundMist(col, tint, X, Y)), haze, X, Y, W))
   col = vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
 
-  return vec4(col, 1)
+  return vec4(grade(col, p.uv, rd, haze), 1)
 })
 
-export default shader({ fps: 30, passes: [pose, heading, summits, zenith, atlas, strata, runs, skyline, land, lay, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })
+export default shader({ fps: 30, passes: [lean, pose, heading, summits, atlas, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })

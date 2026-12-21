@@ -32,6 +32,7 @@ Where the masks differ a tree stood on plain rock. The planting also had no limi
 
 - **Undergrowth** the tuft belongs to its tree. No shrub stands alone between trees.
 - **Rule, not a map** the grass follows height and slope, so a low gentle spot with no tree is grass too. A map of the planted trees cost a lookup per pixel and took the flight view's sharpness to 0.58, under its floor of 0.6.
+- **Sharpness after the merge** with the close rock work in `main` the flight view scores 0.58, under the 0.6 floor. `main` alone sat at exactly 0.60, and the owner chose to merge at 0.58 and keep each tree detail.
 - **Winter** a mound of snow covers the foot. The darker hollow around a trunk is the tree's blue shadow only.
 - **Fixed view** the foot of a tree there keeps its old shape. The view gets the ground and the colour only.
 - **Close pine** a pine seen from very near still reads as stacked blobs. This change leaves its shape as it was.
