@@ -2,10 +2,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import { SCENE } from './scene'
-
 const isFlying = atom({ plugin: 'aurora', key: 'isFlying' } as const, false)
-const ALT = 'An aurora borealis over snowy mountains at night'
 
 export function registerBackdrop(on: Parameters<Register>[0]) {
   on('command.run', { command: 'flight' }, async $ => {
@@ -19,17 +16,13 @@ export function registerBackdrop(on: Parameters<Register>[0]) {
       return next(e)
     }
 
-    const { Shader, Svg } = $.ui.resolve(e)
-    // The GPU scene plays over the SVG; the SVG shows alone where shaders don't
-    // play. isInteractive keeps the SVG's own animation running there.
-    // Both views start on the sky and tilt down, so the SVG holds its land back at first.
-    const still = <Svg source={SCENE} alt={ALT} isInteractive />
+    const { Shader } = $.ui.resolve(e)
 
     // Each module path stays a literal, so the engine finds both shaders.
     return (await read($, isFlying)) ? (
-      <Shader module="./sky.ts">{still}</Shader>
+      <Shader module="./sky.ts" />
     ) : (
-      <Shader module="./fixed.ts">{still}</Shader>
+      <Shader module="./fixed.ts" />
     )
   })
 }

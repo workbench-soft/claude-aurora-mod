@@ -289,7 +289,6 @@ const LOOK = vec4(lean.at(vec2(1, 0)))
 /** The lean this frame, from -1 to 1 each way: 0.7 pan and 0.3 look. The clamp tells the cost check its range. */
 const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.3), -1, 1))
 
-// The flight opens on the sky alone and tilts down to the land: the still scene under the shader shows only sky at first.
 const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
 /** How far the horizon sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion. */
 const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still)
@@ -297,8 +296,6 @@ const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still)
 const TILTING = smoothstep(0, 0.25, DIP)
 /** The horizon's height on the screen. It sits low, leaving the sky for the aurora. */
 const HORIZON = 0.29 - DIP
-/** The picture fades in over the still scene's sky, so the swap shows no jump. */
-const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
 
 // ---- shader/atmosphere.ts
 // The sky by time of day: night, the burning bands of dawn and dusk, the blue of
@@ -1997,7 +1994,7 @@ const sky = picture(p => {
     col = vec3(col + fireflies(X, Y))
   }
 
-  return vec4(grade(col, p.uv, rd, haze) * FADE_IN, FADE_IN)
+  return vec4(grade(col, p.uv, rd, haze), 1)
 })
 
 export default shader({ fps: 30, passes: [lean, pose, heading, atlas, heights, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })

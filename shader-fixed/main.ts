@@ -10,7 +10,7 @@ import { NIGHT } from './daylight'
 import { grade } from './film'
 import { fogTint } from './fog'
 import { heights, reachNear, reachMid, skyline } from './heightmap'
-import { FADE_IN, lean } from './drift'
+import { lean } from './drift'
 import { shadeLand } from './landlight'
 import { galaxy, milkyWay } from './milkyway'
 import { meteors, stars } from './night'
@@ -89,7 +89,7 @@ const sky = picture(p => {
   const bloom = vec3(vec4(glow.sample(p.uv)).rgb * 0.4 + (vec4(glow.sample(vec2(p.uv + g))).rgb + vec4(glow.sample(vec2(p.uv - g))).rgb + vec4(glow.sample(vec2(p.uv + vec2(g.x, -g.y)))).rgb + vec4(glow.sample(vec2(p.uv + vec2(-g.x, g.y)))).rgb) * 0.15)
   col = vec3(col + bloom * 0.45 * (1 - min(col, vec3(1))))
 
-  return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
+  return vec4(grade(col, p.uv, view(back), far.rgb), 1)
 })
 
 export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, aurora, galaxy, lean, heavens, veils, landscape, glow, sky] })

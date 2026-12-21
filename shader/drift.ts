@@ -3,7 +3,7 @@
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
 // The state sits here, in four texels, stepped each frame.
-import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, buffer, clamp, dt, exp, first, min, pointers, sin, smoothstep, still, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
@@ -57,7 +57,6 @@ const LOOK = vec4(lean.at(vec2(1, 0)))
 /** The lean this frame, from -1 to 1 each way: 0.7 pan and 0.3 look. The clamp tells the cost check its range. */
 export const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.3), -1, 1))
 
-// The flight opens on the sky alone and tilts down to the land: the still scene under the shader shows only sky at first.
 const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
 /** How far the horizon sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion. */
 export const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still)
@@ -65,5 +64,3 @@ export const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still)
 export const TILTING = smoothstep(0, 0.25, DIP)
 /** The horizon's height on the screen. It sits low, leaving the sky for the aurora. */
 export const HORIZON = 0.29 - DIP
-/** The picture fades in over the still scene's sky, so the swap shows no jump. */
-export const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))

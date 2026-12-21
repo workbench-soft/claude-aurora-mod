@@ -23,6 +23,8 @@ fixed view and the drone view selected by `/flight`.
   each shader and keep its existing 6-second motion.
 - **Reduce Motion** keep the shader's settled camera position when the host
   runs the shader with motion reduced.
+- **Local update** version 0.1.1 lets the marketplace replace its cached
+  0.1.0 copy.
 
 ## Acceptance and verification
 
@@ -36,15 +38,26 @@ fixed view and the drone view selected by `/flight`.
 ## Implementation checklist
 
 - [ ] SKY01. Remove the SVG startup frames and shader fade from both views.
-  Scope includes the backdrop hook, both shader sources and generated files,
-  and the README opening. State planned. Validation pending.
+  Implemented in the backdrop hook and both shaders. The shader build and
+  generated-file check passed. A hook check covered fixed, flight and terminal
+  routing. Claude plugin validation passed with existing manifest warnings.
+  Visual acceptance in Claude Desktop is pending.
 
 ## Continuation
 
-Branch `fix/aurora-shader-startup`. Implement SKY01, then verify the desktop
-opening and record the result.
+Branch `fix/aurora-shader-startup`. Verify the opening in Claude Desktop
+after updating to 0.1.1.
+
+The dashboard test fails on both the baseline and the fix because the test
+host lacks the theme plugin. TypeScript checking requires the generated Claude
+SDK types, which are absent from this checkout.
 
 ## Changes
+
+### 2026-12-21 Show the rendered sky first
+
+Both plugin views show the shader at full opacity from its first frame.
+The existing camera tilt reveals the mountains once.
 
 ### 2026-12-21 Start on the sky, then tilt down to the mountains
 
