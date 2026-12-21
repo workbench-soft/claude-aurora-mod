@@ -1541,7 +1541,7 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const kind = floor(b4.w / 5000 + 0.1)
   const cell = b4.w - kind * 5000
   const a = hash1(cell * 0.731 + 3.1)
-  const c = hash1(cell * 1.37 + 7.7)
+  const c = fract(a * 57.31 + cell * 0.137)
   const pine = kind > 0.5 && kind < 1.5 ? 1 : 0
   const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
   const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
@@ -1566,7 +1566,7 @@ const drawTree = (a4: vec4, b4: vec4) => {
   let best = 9
   let lift = 0
   for (let i = 0; i < 4; i += 1) {
-    const h = hash1(cell * 0.37 + i * 7.31)
+    const h = fract(a * 23.17 + c * 3.1 + i * 0.618)
     const k = fract(h * 37.7)
     const q = vec2(
       (dx - tall * reach * (k - 0.5) * (1.3 - 0.27 * i)) / (tall * (0.15 + 0.1 * h) * (1 - 0.15 * i) * (1 + 0.6 * broad - 0.35 * birch)),
@@ -1577,6 +1577,9 @@ const drawTree = (a4: vec4, b4: vec4) => {
       lift = q.y
     }
   }
+  // The pads of a crown stay inside one round dome that fits the card, so no pad is cut off square.
+  const dome = vec2(dx / (0.38 * tall), (up - trunk0 - (1 - trunk0) * 0.56) / ((1 - trunk0) * 0.33))
+  best = max(best, pads * dot(dome, dome))
   const rag = noise2(vec2((dx / tall) * 15 + cell, up * 15 + cell * 0.3))
   best += (rag - 0.5) * mix(1.3, 1.5, broad)
   const soft = (8 * edge) / tall
@@ -1605,9 +1608,10 @@ const drawTree = (a4: vec4, b4: vec4) => {
   // A tuft of grass overlaps the foot, a mound of snow in the cold, so the tree grows out of the land: a low lens with a soft lower edge.
   const out = a4.x / (0.2 * tall)
   const lens = max(1 - out * out, 0)
-  const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, COLD) * lens * noise1((a4.x / tall) * mix(60, 9, COLD) + cell * 3)
+  const blade = noise1((a4.x / tall) * mix(60, 9, COLD) + cell * 3)
+  const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, COLD) * lens * blade
   const tuft = smoothstep(top + edge / tall, top - edge / tall, up) * smoothstep(-0.05 * lens - 0.012, -0.02 * lens, up) > 0.5 && abs(out) < 1 ? 1 : 0
-  const blades = mix(0.5 + 0.7 * noise1((a4.x / tall) * 90 + cell), 7.5, COLD)
+  const blades = mix(0.5 + 0.7 * blade, 7.5, COLD)
 
   // x depth, y the needles' shade, pushed past 1.4 under snow, z which side of the tree and its kind, all times cover. The tuft is kind 7.
   return vec4(vec4(z, mix(mix(needles * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), mix((clamp(dx / (half + 0.0001), -1, 1) * 0.5 + 0.5) * 0.3 + kind * 0.35, 2.6, tuft), 1) * max(cover, tuft))
@@ -1694,7 +1698,8 @@ const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 32, filt
   return vec4(base, stand(at, base, length(slope), a) + 2 * kind, slope)
 })
 
-const pines: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 })
+// The tree picture is a little under the size of the finished picture: a bigger one costs sharpness everywhere and shows no more.
+const pines: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 })
 
 // Rows and columns run from the edges of the grove in toward the camera, so near trees cover far ones.
 const HOME = vec2(clamp(floor((EYE.xz - GROVE_CORNER) / TREE_GAP), vec2(0), vec2(ACROSS, DEEP)))
@@ -1827,7 +1832,7 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
   const line = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
   const lit = smoothstep(line, line + 0.9, pos.y) * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * facing * 3 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
-  let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.62, 0.7, 0.92) * 0.5 * NIGHT))
+  let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 1.1 + sun + vec3(0.62, 0.7, 0.92) * 0.5 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
   // The same air as the ground at its foot, by the rules of `landlight`: haze by distance, the veil on the lower slopes, the valley fog.
   const veil = 0.42 * smoothstep(2.8, 0.9, pos.y) * smoothstep(6, 16, t)
@@ -1835,6 +1840,8 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
   const air = exp(-0.04 * t) * (1 - veil)
   const clear = air * (1 - fog)
   col = vec3(mix(mix(haze, col, air), tint, fog))
+  // In thick air a tree stays a little darker than the slope behind it: a soft silhouette, gone by the far end of the forest.
+  col = vec3(mix(col, min(col, under * 0.86), smoothstep(0.5, 0.2, clear) * smoothstep(30, 16, t) * (1 - snowy)))
   // A shadow has no leaf shade: there the ground keeps its own color, cooled to the blue of the sky that still lights it.
   // It shows only where the ground faces the light, and fades with the air in front of it like the tree that casts it.
   const faces = dot(roughly(vec4(rockmap.sample(uv))), SHADOW_LIGHT)
