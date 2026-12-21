@@ -8,8 +8,8 @@ living mountain scene behind the chat and adds a session dashboard.
   fog, storms with lightning, rainbows, snow and blizzards.
 - **Two views** a drone flight over a lake with boats, waterfalls and three
   kinds of trees, and a sharper fixed view.
-- **Mouse drift** the camera leans a little toward the mouse, with the weight
-  of a real camera.
+- **Mouse drift** the camera wanders slowly by itself and leans toward the
+  mouse, with the weight of a real camera.
 - **Film look** haze by distance, a thin mist in the valleys, a soft glow
   around the sun, eased whites and dark corners, so it reads as a film frame.
 - **Theme** dusk colours and soft message cards.
@@ -43,20 +43,23 @@ it back on.
 
 ## Mouse drift
 
-Move the mouse over the Claude window and the camera leans toward it. The camera
+The camera wanders slowly by itself. Move the mouse over the Claude window and
+the camera leans toward it. The camera
 has weight: the lean starts slowly and drifts on for about 5 seconds after the
 mouse stops. It passes its goal by under 2 % and settles.
 
 - **Where the mouse comes from** the app gives the shader its pointers. The
   `drift` engine in `shader/` and `shader-fixed/` reads the first one.
 - **Spring** one texel keeps the lean and its speed between frames. Each frame
-  a spring pulls the lean toward the pointer. With the mouse outside the
-  window the lean eases back to the middle.
+  a spring pulls the lean toward its goal: a slow wander, a loop of about a
+  minute, plus the pointer. With the mouse outside the window only the wander
+  is left.
 - **Fixed view** whole layers slide (`shader-fixed/pan.ts`). The land and the
   veils move the most. The sky, the stars and the far ranges move half as far.
-  The slide stays inside the land layer's 6 % margin.
-- **Flight view** the camera turns up to 0.025 radians toward the mouse and
-  rises or sinks up to 0.03 (`shader/flight.ts`). The flight demo page does
+  The picture shows the middle of the land layer enlarged by 10 %, so the
+  layer can slide about 6 % of the width and 4 % of the height each way.
+- **Flight view** the camera turns up to 0.07 radians toward the mouse and
+  rises or sinks up to 0.07 (`shader/flight.ts`). The flight demo page does
   the same from JavaScript.
 - **Reduce Motion** the lean is off.
 

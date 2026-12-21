@@ -240,7 +240,7 @@ const COLD = smoothstep(1.4, 0.8, SNOWLINE)
 const PULL = 1.1
 const GRIP = 0.8
 
-/** Where the first live pointer is, from -1 to 1 each way, y up. The middle with no pointer, or under Reduce Motion. */
+/** Where the camera wants to lean, from -1 to 1 each way, y up: a slow wander of its own, plus the first live pointer. Still under Reduce Motion. */
 const aim = () => {
   let to = vec2(0, 0)
   let found = 0
@@ -251,7 +251,9 @@ const aim = () => {
     }
   }
 
-  return vec2(to * (1 - still))
+  const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.35
+
+  return vec2((to * 0.65 + wander) * (1 - still))
 }
 
 /** The lean in xy and its speed in zw. */
@@ -326,7 +328,7 @@ const flown = () => {
 }
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's cosine and sine, the two summits on screen. */
-const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.03, 0, LEAN.x * 0.025)))
+const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.07)))
 const heading: Buffer = buffer(ONE, () => vec4(cos(pose.at(vec2(0, 0)).w), sin(pose.at(vec2(0, 0)).w), 0, 0))
 const summits: Buffer = buffer(ONE, () => {
   const cam = vec4(pose.at(vec2(0, 0)))

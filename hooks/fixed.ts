@@ -208,7 +208,7 @@ const SUN_COLOR = vec3(mix(vec3(1, 0.38, 0.1), vec3(1, 0.94, 0.84), smoothstep(0
 const PULL = 1.1
 const GRIP = 0.8
 
-/** Where the first live pointer is, from -1 to 1 each way, y up. The middle with no pointer, or under Reduce Motion. */
+/** Where the camera wants to lean, from -1 to 1 each way, y up: a slow wander of its own, plus the first live pointer. Still under Reduce Motion. */
 const aim = () => {
   let to = vec2(0, 0)
   let found = 0
@@ -219,7 +219,9 @@ const aim = () => {
     }
   }
 
-  return vec2(to * (1 - still))
+  const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.35
+
+  return vec2((to * 0.65 + wander) * (1 - still))
 }
 
 /** The lean in xy and its speed in zw. */
@@ -243,19 +245,21 @@ const LEAN = vec2(clamp(vec2(vec4(lean.at(vec2(0, 0))).xy), -1.1, 1.1))
 const PAN = 0.02 * sin(T * 0.05)
 /** How far the sky and the far ranges have slid. */
 const PAN_FAR = PAN * 0.5
-/** The lean in screen heights. Across it takes 0.9 of what the land's margin leaves after the turn. */
-const LEAN_X = LEAN.x * max(0.9 * (((MARGIN - 1) * 0.48 * size.x) / size.y - 0.02), 0.003)
-const LEAN_Y = LEAN.y * 0.008
-/** The land's layer has no spare rows, so the picture sits this much lower and the lean moves inside it. */
-const DROP = 0.009
+/** The picture shows the middle of the land's layer this much enlarged, so the layer has room to slide each way. */
+const ZOOM = 1.1
+/** The lean in screen heights: 0.95 of the room the layer has, across after the slow turn takes its part. */
+const LEAN_X = LEAN.x * max(0.95 * (((MARGIN - 1 / ZOOM) * 0.49 * size.x) / size.y - 0.02), 0.003)
+const LEAN_Y = LEAN.y * 0.95 * 0.5 * (1 - 1 / ZOOM)
+/** A screen point as the enlarged picture sees it, before any slide. */
+const zoomed = (point: vec2) => vec2(size * 0.5 + vec2(point - size * 0.5) / ZOOM)
 
 /** Where the picture reads the land's layer: one smooth slide of the whole layer, free of crawl. */
 const landUV = (uv: vec2) =>
-  vec2(0.5 + (uv.x - 0.5 + ((PAN + LEAN_X) * size.y) / size.x) / MARGIN, uv.y + DROP + LEAN_Y)
+  vec2(0.5 + ((uv.x - 0.5) / ZOOM + ((PAN + LEAN_X) * size.y) / size.x) / MARGIN, 0.5 + (uv.y - 0.5) / ZOOM + LEAN_Y)
 /** The point the veils are drawn for: they hang on the land, so they shift as far as it does. */
-const nearPoint = (point: vec2) => vec2(point + vec2(LEAN_X, DROP + LEAN_Y) * size.y)
+const nearPoint = (point: vec2) => vec2(zoomed(point) + vec2(LEAN_X, LEAN_Y) * size.y)
 /** The point the sky, the stars and the far ranges are drawn for: half the land's shift. */
-const farPoint = (point: vec2) => vec2(point + vec2(PAN_FAR + LEAN_X * 0.5, DROP + LEAN_Y * 0.5) * size.y)
+const farPoint = (point: vec2) => vec2(zoomed(point) + vec2(PAN_FAR + LEAN_X * 0.5, LEAN_Y * 0.5) * size.y)
 
 // ---- shader-fixed/weather.ts
 // Each day draws its own weather, so no two days and nights look alike. Every

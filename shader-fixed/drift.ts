@@ -1,14 +1,14 @@
 // The camera leans toward the mouse, as a camera with weight would: it starts slowly, drifts on for about
 // 5 seconds after the mouse stops, passes its goal by a hair and settles. The app hands the shader its pointers, so the lean is kept here,
 // in one texel that holds the lean and its speed, and a spring pulls it toward the pointer each frame.
-import { buffer, clamp, dt, first, min, pointers, still, vec2, vec4 } from 'claude-code/shader'
+import { buffer, clamp, dt, first, min, pointers, sin, still, time, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 /** How fast the spring pulls, a second, and how much it is damped: 1 would not pass the goal at all. */
 const PULL = 1.1
 const GRIP = 0.8
 
-/** Where the first live pointer is, from -1 to 1 each way, y up. The middle with no pointer, or under Reduce Motion. */
+/** Where the camera wants to lean, from -1 to 1 each way, y up: a slow wander of its own, plus the first live pointer. Still under Reduce Motion. */
 const aim = () => {
   let to = vec2(0, 0)
   let found = 0
@@ -19,7 +19,9 @@ const aim = () => {
     }
   }
 
-  return vec2(to * (1 - still))
+  const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.35
+
+  return vec2((to * 0.65 + wander) * (1 - still))
 }
 
 /** The lean in xy and its speed in zw. */
