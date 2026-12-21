@@ -11,8 +11,8 @@ import { stormDeck } from './storm'
 import { summitClouds } from './summitclouds'
 
 /** The high clouds are the softest, so they are drawn the smallest. The heaps on the summits keep more detail. */
-const WISPS = { scale: 0.3, float: 16, filter: 'linear' } as const
-const HEAPS = { scale: 0.42, float: 16, filter: 'linear' } as const
+const WISPS = { scale: 0.27, float: 16, filter: 'linear' } as const
+const HEAPS = { scale: 0.33, float: 16, filter: 'linear' } as const
 const hazeAt = (rd: vec3) => vec3(skyColor(rd) + halo(rd) * 0.5)
 
 /** Color times cover in rgb, cover in a. */
