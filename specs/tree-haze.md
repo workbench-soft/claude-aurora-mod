@@ -25,14 +25,16 @@ The owner sent a crop at sunset: "the trees are too distinctive here - they shou
 ## How it works: modules, files, data
 
 - **Flight, air** `shader/pinelight.ts`. A tree takes the haze, the veil and the fog by the same three rules as `shader/landlight.ts`, at the tree's own distance along the ray and its own height.
-- **Flight, melt** past a distance of 8 a tree lets up to 0.4 of the ground behind it show through, in full from 24.
-- **Flight, edges** `shader/treeshape.ts`. The soft edge of the outline is 2.5 pixels wide near and grows to 3 times that from a depth of 7 to 22.
+- **Flight, melt** past a distance of 8 a tree lets up to 0.15 of the ground behind it show through, in full from 24.
+- **Flight, shadow** a tree's shadow fades by the same air, so a far shadow is no darker than its tree.
+- **Flight, edges** `shader/treeshape.ts`. The soft edge of the outline is 2.5 pixels wide near and grows to 1.8 times that from a depth of 7 to 22.
 - **Fixed view** `shader-fixed/pinelight.ts` uses the same haze, veil and fog as `shader-fixed/landlight.ts`.
 - **Demo** `demo/drone/build.mjs` and `demo/drone/src/passes.glsl` hold the flight maths in GLSL.
 
 ## Limits
 
 - **Ridge trees** a far tree against the sky shows a little sky through it.
+- **Thick haze** at sunrise and sunset with valley fog the slope past the lake is almost one flat colour, so the trees on it are faint.
 - **Tree light** a tree is still lit by its own rule, so a near tree is darker than the grass beside it.
 
 ## Checks
@@ -48,4 +50,6 @@ The owner sent a crop at sunset: "the trees are too distinctive here - they shou
 
 - **Why** the owner's sunset crop showed dark, crisp trees on a slope washed in orange haze.
 - **Changes** `shader/pinelight.ts`, `shader/treeshape.ts`, `shader-fixed/pinelight.ts`, the demo's `build.mjs` and `passes.glsl`, the built files.
+- **Tuning** a first pass with edges 3 times wider and a melt of 0.4 erased the far trees and left their shadows, so both came down and the shadow got the same air.
+- **Seen** the flight demo at sunset, sunrise, noon and night, summer, autumn and winter, at the home position and at flight 0.48 and 0.88.
 - **Docs** this spec.
