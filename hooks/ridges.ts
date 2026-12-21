@@ -41,8 +41,14 @@ export function shadows(pts: P[]): string {
       let j = i + 1
       while (j < pts.length - 1 && pts[j + 1]![1] >= pts[j]![1]) j += 1
       if (pts[j]![1] - pts[i]![1] < 14) continue
-      const foot = n(pts[i]![0] + (pts[j]![0] - pts[i]![0]) * 0.25)
-      d += `${path(pts.slice(i, j + 1))}L${pts[j]![0]} 1000L${foot} 1000Z`
+      const [sx, sy] = pts[i]!
+      const span = pts[j]![0] - sx
+      // The arete runs back up to the summit as a broken line, so the shade has no ruled edge.
+      let arete = ''
+      for (let t = 0.8; t > 0.1; t -= 0.2) {
+        arete += `L${n(sx + span * (0.4 * t + 0.1 * (rand() - 0.5)))} ${n(sy + (790 - sy) * t)}`
+      }
+      d += `${path(pts.slice(i, j + 1))}L${n(pts[j]![0] - span * 0.2)} 790L${n(sx + span * 0.4)} 790${arete}Z`
       i = j - 1
     }
   }

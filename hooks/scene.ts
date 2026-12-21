@@ -3,6 +3,7 @@
 // Every part has a resting place, so the scene looks finished with motion off.
 // Built once at load, from a fixed seed, so each load draws the same sky.
 
+import { FOREST, FOREST_STYLE } from './forest-svg'
 import { MOUNTAINS, MOUNTAIN_DEFS, MOUNTAIN_STYLE } from './mountains'
 import { meteors, rays, sparkles, stars } from './night-svg'
 
@@ -49,7 +50,7 @@ export const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 
 @keyframes twinkle { from { opacity: 0.2; } to { opacity: 0.95; } }
 @keyframes sparkle { from { transform: scale(0.5) rotate(0deg); opacity: 0.5; } to { transform: scale(1.3) rotate(20deg); opacity: 1; } }
 @keyframes fall { 0% { opacity: 0; transform: translateX(0); } 2% { opacity: 1; } 9% { opacity: 0; transform: translateX(-720px); } 100% { opacity: 0; transform: translateX(-720px); } }
-${MOUNTAIN_STYLE}</style>
+${MOUNTAIN_STYLE}${FOREST_STYLE}</style>
 <defs>${MOUNTAIN_DEFS}
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="top"/><stop offset="0.55" class="mid"/><stop offset="1" class="bottom"/></linearGradient>
 ${band('green', 'g1', 0.95)}${band('blue', 'b1', 0.8)}${band('violet', 'v1', 0.75)}${band('pink', 'p1', 0.6)}${band('crest', 'crest', 0.55)}
@@ -73,5 +74,6 @@ ${band('green', 'g1', 0.95)}${band('blue', 'b1', 0.8)}${band('violet', 'v1', 0.7
 </g></g>
 <g class="rays">${rays}</g>
 <g class="night">${meteors}</g>
-${MOUNTAINS}
+${MOUNTAINS}${FOREST}
+<rect width="1600" height="1000" fill="url(#vignette)"/>
 </svg>`
