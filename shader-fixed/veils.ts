@@ -1,0 +1,33 @@
+// The veils: what hangs in front of the land. They are soft, so they are drawn at half size and laid over the picture.
+import { buffer, dot, size, vec3, vec4 } from 'claude-code/shader'
+import type { Buffer } from 'claude-code/shader'
+import { halo, skyColor } from './atmosphere'
+import { fireflies } from './fireflies'
+import { fogTint, groundMist } from './fog'
+import { lensClouds } from './highclouds'
+import { PAN } from './pan'
+import { snowfall } from './snow'
+import { rainAndLightning } from './storm'
+import { summitClouds } from './summitclouds'
+import { view } from './terrain'
+
+/** What hangs in front of the land, laid over `under`: summit and lens clouds, mist, rain, snow, fireflies. */
+const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number) => {
+  let col = vec3(lensClouds(vec3(summitClouds(under, haze, X - W * 0.5 + PAN, Y)), haze, X - W * 0.5 + PAN, Y))
+  col = vec3(rainAndLightning(vec3(groundMist(col, fogTint(haze), X, Y)), haze, X, Y, W))
+
+  return vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
+}
+
+/** The veils over black in rgb, and in a how much of what lies behind them shows. */
+export const veils: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
+  const W = size.x / size.y
+  const X = p.point.x / size.y
+  const Y = p.point.y / size.y
+  const rd = view(p.point)
+  const haze = vec3(skyColor(rd) + halo(rd) * 0.5)
+  const dark = veiled(vec3(0), haze, X, Y, W)
+  const light = veiled(vec3(1), haze, X, Y, W)
+
+  return vec4(dark, dot(vec3(light - dark), vec3(0.3333)))
+})
