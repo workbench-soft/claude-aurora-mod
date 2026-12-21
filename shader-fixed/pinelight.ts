@@ -7,6 +7,7 @@ import { pines } from './pines'
 import { AUTUMN_GOLD, SNOWLINE } from './seasons'
 import { sunOn } from './shadows'
 import { EYE, MARGIN_Y } from './terrain'
+import { groundShade } from './treeshadow'
 
 /** Lights the pines by the hour and lays them over the scene, hazed and fogged by distance. */
 export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, skyAbove: vec3, X: number, Y: number) => {
@@ -15,7 +16,7 @@ export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: ve
   const z = max(kept.y * 32, 7)
   const y = EYE.y + (rd.y / rd.z) * z
   const at = vec2((rd.x / rd.z) * z, z)
-  let needle = vec3(mix(vec3(0.01, 0.045, 0.024), vec3(0.03, 0.09, 0.036), noise2(vec2(at * 2))))
+  let needle = vec3(mix(vec3(0.014, 0.044, 0.016), vec3(0.036, 0.088, 0.026), noise2(vec2(at * 2))))
   // Larches among the pines turn gold in autumn; snow dusts the branches in winter.
   needle = vec3(mix(needle, vec3(0.2, 0.11, 0.02), AUTUMN_GOLD * step01(noise2(vec2(at * 1.7 + vec2(5, 5))) - 0.55)) * tree.z)
   // The snow lies on the tree itself, in soft patches a branch wide, heavier on the side facing up.
@@ -31,5 +32,5 @@ export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: ve
   col = vec3(mix(col, vec3(haze * 0.8), 0.03 + 0.48 * (1 - exp(-0.032 * z))))
   col = vec3(mix(col, tint, fogAt(y, z, at)))
 
-  return vec3(mix(under, col, tree.x))
+  return vec3(mix(under * groundShade(uv, under.g), col, tree.x))
 }

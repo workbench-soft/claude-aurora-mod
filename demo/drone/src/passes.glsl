@@ -98,9 +98,8 @@ out vec4 o;
 void main(){
   vec2 id=floor(gl_FragCoord.xy);float h1=hash2(id+vec2(1.37,17.3)),h2=hash2(id+vec2(2.91,5.1));
   vec2 c=GO+(id+.5+(vec2(h1,h2)-.5)*.7)*G;float base=ground(c,0.);
-  float tl=1.75+.8*(noise2(c*.45)-.5);
-  float fm=smoothstep(tl,tl-.45,base)*smoothstep(.18,.4,noise2(c*.7+3.)+.3*h1);
-  fm*=smoothstep(6.4,7.6,c.y)*(1.-smoothstep(22.2,23.4,c.y))*step(WATER+.03,base);
+  vec2 sl=vec2(ground(c+vec2(.04,0.),0.)-ground(c-vec2(.04,0.),0.),ground(c+vec2(0.,.04),0.)-ground(c-vec2(0.,.04),0.))/.08;
+  float fm=stand(c,base,length(sl),h1);
   o=vec4(base,fm,c);
 }
 //## pinesV
@@ -108,13 +107,15 @@ void main(){
 uniform sampler2D grove;uniform float W,NX,NZ,G;uniform vec2 GO;
 out vec4 va,vb;
 vec3 sunDir(){float A=6.2832*(ph-.25);return normalize(vec3(cos(A)*mix(.3,.75,clamp(sin(A)*2.,0.,1.)),sin(A)*.62,mix(.8,-.05,clamp(sin(A),0.,1.))));}
+// What throws the shadow: the sun by day, the moon once the sun is down.
+vec3 lightDir(){vec3 s=sunDir();return s.y<-.02?normalize(vec3(-.8,.35,.45)):s;}
 void main(){
   float inst=float(gl_InstanceID);float ir=floor(inst/NX),ic=inst-ir*NX;
   float rc=clamp(floor((cam.z-GO.y)/G),0.,NZ),cc=clamp(floor((cam.x-GO.x)/G),0.,NX);
   float r=ir<rc?ir:NZ-1.-(ir-rc);float c=ic<cc?ic:NX-1.-(ic-cc);
   vec4 g=texelFetch(grove,ivec2(c,r),0);vec2 id=vec2(c,r);
   float h1=hash2(id+vec2(1.37,17.3)),h2=hash2(id+vec2(2.91,5.1)),h3=hash2(id+vec2(4.73,9.7));
-  float tl=1.75+.8*(noise2(g.zw*.45)-.5);
+  float tl=treeline(g.zw);
   // Six kinds, gathered in patches: spruce deep in the range and near the treeline, larch in the low patches, pine between,
   // birch and broadleaf groves on the low ground near the water, and now and then a dead snag.
   float patch_=noise2(g.zw*.33+vec2(9.1,4.3))+.22*smoothstep(9.,19.,g.w)+.12*(h3-.5);
@@ -123,17 +124,20 @@ void main(){
   if(g.x<tl-.75&&(leafy>.84||fract(h3*37.)>.95))kind=fract(h2*53.)<.55?3.:4.;
   if(fract(h1*91.)<.022)kind=5.;
   float tall=(.14+.2*h2*h2+.06*h3)*mix(.4,1.,g.y)*(kind>3.5?1.15:1.)*(kind>4.5?.8:1.);
+  // About one tree in five is a sapling, so a group holds big trees and young ones.
+  if(fract(h3*7.3)<.2)tall*=.45;
   vec2 rr=vec2(cos(yaw),-sin(yaw)),fw=vec2(sin(yaw),cos(yaw));
   float sx=float(gl_VertexID%2)*2.-1.,sy=float(gl_VertexID/2);
   float zc=dot(g.zw-cam.xz,fw);float wq=.5*tall+.006*max(zc,0.);
   // The shadow: where its tip falls on the sloping ground, as the card sees it.
-  vec3 sun=sunDir();float hor=length(sun.xz);vec2 dg=-sun.xz/max(hor,.001);
-  float L=min(tall*hor/max(sun.y,.05),2.2*tall);
+  vec3 sun=lightDir();float hor=length(sun.xz);vec2 dg=-sun.xz/max(hor,.001);
+  float L=tall*clamp(hor/max(sun.y,.05),.8,2.4);
   vec2 sl=vec2(ground(g.zw+vec2(.04,0.),0.)-ground(g.zw-vec2(.04,0.),0.),ground(g.zw+vec2(0.,.04),0.)-ground(g.zw-vec2(0.,.04),0.))/.08;
   vec2 ds=vec2(dot(dg,rr),dot(dg,fw));float gx=dot(sl,rr),k=max(dot(sl,fw)+(cam.y-g.x)/max(zc,.05),.03);
   vec2 tip=vec2(ds.x*L,(gx*ds.x+k*ds.y)*L);float pad=.3*tall;
-  float x0=min(-wq,tip.x-pad),x1=max(wq,tip.x+pad),y0=min(-.02,tip.y)-pad*min(1.,abs(gx)+k);
-  float cx=sx<0.?x0:x1,cy=mix(y0,tall*1.04,sy);
+  float lie=pad*min(1.,abs(gx)+k);
+  float x0=min(-wq,tip.x-pad),x1=max(wq,tip.x+pad),y0=min(-.02,tip.y)-lie,y1=max(tall*1.04,tip.y+lie);
+  float cx=sx<0.?x0:x1,cy=mix(y0,y1,sy);
   vec2 xz=g.zw+rr*cx;float y=g.x+cy;
   float zd=dot(xz-cam.xz,fw),xr=dot(xz-cam.xz,rr);
   va=vec4(cx,cy/tall,tall,zd);vb=vec4(h2,gx,k,c*1.+r*57.+5000.*kind);
@@ -144,6 +148,8 @@ void main(){
 // The tree's own outline inside its card, and its shadow on the ground. x depth, y leaf shade, z side and kind, all times cover.
 in vec4 va,vb;out vec4 o;
 vec3 sunDir(){float A=6.2832*(ph-.25);return normalize(vec3(cos(A)*mix(.3,.75,clamp(sin(A)*2.,0.,1.)),sin(A)*.62,mix(.8,-.05,clamp(sin(A),0.,1.))));}
+// What throws the shadow: the sun by day, the moon once the sun is down.
+vec3 lightDir(){vec3 s=sunDir();return s.y<-.02?normalize(vec3(-.8,.35,.45)):s;}
 void main(){
   vec4 land=texelFetch(gb,ivec2(gl_FragCoord.xy),0);float z=va.w;
   float up=va.y,tall=va.z,b=vb.x;
@@ -163,8 +169,10 @@ void main(){
   float sd=dx>0.?17.:0.;
   float branch=mix(.75+.5*noise1(up*(9.+8.*a)+cell*31.+sd),.68+.6*noise1(up*(24.+12.*a)+cell*31.+sd),lr);
   float taper=pow(clamp(1.-up,0.,1.),mix(.75+.5*b,.95+.3*b,lr));
-  float half_=tall*mix(.16+.08*a,.19+.07*a,lr)*taper*mix(.7+.3*pow(1.-tier,1.5),.8+.2*pow(1.-tier,1.5),lr)*branch+tall*.012;
-  float crown=smoothstep(half_+edge,half_-edge,abs(dx));
+  float half_=tall*mix(.19+.08*a,.19+.07*a,lr)*taper*mix(.7+.3*pow(1.-tier,1.5),.8+.2*pow(1.-tier,1.5),lr)*branch+tall*.012;
+  // The lowest boughs hang ragged and lift toward the rim, so the cone has no flat cut at its foot.
+  float rim=abs(dx)/(half_+1e-4);float hem=.015+.07*noise1(dx/tall*16.+cell)+.05*rim*rim;
+  float crown=smoothstep(half_+edge,half_-edge,abs(dx))*smoothstep(hem-.012,hem+.012,up);
   float shade=mix(1.08,.62,tier);
   // Pine, birch and broadleaf: a trunk under a crown of a few pads of leaves, each lit from above, no two crowns alike.
   // The birch is slim and tall, the broadleaf wide and round.
@@ -179,33 +187,44 @@ void main(){
   crown=mix(crown,smoothstep(1.+soft,1.-soft,best),pads);
   shade=mix(shade,(.8+.3*clamp(lift,-1.,1.))*mix(1.,.55+.9*rag,leafy),pads);
   half_=mix(half_,tall*(.24+.1*broad-.07*birch),pads);
-  float trunk=tall*(.011+.006*pine+.004*broad)*(1.-.5*up);float stem=smoothstep(trunk+edge,trunk-edge,abs(dx));
+  float trunk=tall*(.011+.006*pine+.004*broad)*(1.-.5*up)*(1.+1.6*smoothstep(.08,0.,up));float stem=smoothstep(trunk+edge,trunk-edge,abs(dx));
   // A larch is airy, like a birch. A bare tree keeps its trunk under a thin haze of fine twigs, thicker toward the middle.
   float airy=.7+.3*smoothstep(.25,.6,noise2(vec2(dx*70.+cell,up*tall*70.)));
   float twigs=(.5+.4*smoothstep(.35,.65,rag))*(.5+.5*(1.-abs(dx)/(half_+.0001)));
   crown*=mix(mix(1.,airy,larch),twigs,bare)*mix(1.,.8+.2*smoothstep(.3,.6,rag),frost);
-  float tree=max(crown,stem*min(pads+lr,1.)*(1.-.45*bare))*inside;
+  float tree=max(crown,stem*(1.-.45*bare))*inside;
   float needles=shade*(.8+.4*noise2(vec2(dx*60.+cell*7.,up*tall*60.+cell)))*mix(.6,1.1,clamp(up,0.,1.))*(.62+.76*a);
-  needles*=mix(1.,.5,stem*(1.-crown));
+  needles*=mix(1.,.5,stem*(1.-crown))*mix(.72,1.08,clamp(rim,0.,1.));
   float sn=cold*.55*smoothstep(.4,.7,noise2(vec2(dx*45.+cell,up*tall*28.+cell)))*mix(smoothstep(.7,.2,tier),smoothstep(-.2,.6,lift),pads)*crown*(1.-.6*bare);sn=max(sn,frost*(.45+.4*smoothstep(.3,.7,rag))*crown);
   // A birch trunk is white with dark marks: it goes through the snow lane, half way.
   float bark=birch*stem*(1.-crown)*step(.35,noise1(up*40.+cell));
   float lum=mix(needles*(1.-sn)+8.*sn,4.6,bark);
+  // A tuft of grass overlaps the foot, a mound of snow in the cold, so the tree grows out of the land.
+  // It is a low lens: blades of grass on top, a soft lower edge that melts into the ground.
+  float reach=va.x/(.2*tall),lens=max(1.-reach*reach,0.);
+  float top=(.012+.035*lens+mix(.05,.012,cold)*lens*noise1(va.x/tall*mix(60.,9.,cold)+cell*3.));
+  float tuft=smoothstep(top+edge/tall,top-edge/tall,up)*smoothstep(-.05*lens-.012,-.02*lens,up)*step(abs(reach),1.);
+  if(tuft>.5){tree=max(tree,tuft);kind=7.;dx=0.;lum=mix(.5+.7*noise1(va.x/tall*90.+cell),1.4+6.6*(.86+.12*noise1(va.x/tall*7.+cell)),cold);}
   if(land.y>.5&&z>land.x+.3)tree=0.;
   // The shadow: this pixel's place on the ground around the foot of the tree, measured along and across the way the shadow falls.
-  vec3 sun=sunDir();float hor=length(sun.xz);vec2 dg=-sun.xz/max(hor,.001);
+  // The tree's outline is laid down there: along the shadow is up the tree, across it is out from the trunk.
+  vec3 sun=sunDir(),lt=lightDir();float hor=length(lt.xz);vec2 dg=-lt.xz/max(hor,.001);
   vec2 rr=vec2(cos(yaw),-sin(yaw)),fw=vec2(sin(yaw),cos(yaw));vec2 ds=vec2(dot(dg,rr),dot(dg,fw));
-  float L=min(tall*hor/max(sun.y,.05),2.2*tall);
+  float L=tall*clamp(hor/max(lt.y,.05),.8,2.4);
   float gz=(up*tall-vb.y*va.x)/vb.z;vec2 q=vec2(va.x,gz);
-  float along=dot(q,ds)/L,across=abs(q.x*ds.y-q.y*ds.x);
-  float wd=tall*mix(.02,.2+.1*broad-.06*birch,smoothstep(.04,.3,along)*mix(1.-along,sqrt(max(1.-along,0.)),pads));
-  float blur=edge*(.5+.5/vb.z)+.05*tall*along;
-  float dark=smoothstep(wd+blur,wd-blur,across)*smoothstep(-.03,.0,along)*smoothstep(1.,.9,along);
-  dark*=.75+.25*noise2(q*45.+cell);
-  float day=smoothstep(-.01,.06,sun.y)*(.35+.65*smoothstep(0.,.2,sun.y));
-  float lineT=mix(3.8,-1.,smoothstep(-.02,.25,sun.y));
+  float along=dot(q,ds)/L,across=abs(q.x*ds.y-q.y*ds.x),left=clamp(1.-along,0.,1.);
+  float cone=(.2+.05*lr)*pow(left,.9)*(.84+.16*pow(1.-fract(along*(6.+6.*b)),1.5))*smoothstep(0.,.05,along);
+  float rnd=(along-.56)/.44;float ball=(.25+.11*broad-.08*birch)*sqrt(clamp(1.-rnd*rnd,0.,1.));
+  float wd=tall*(mix(cone,ball,pads)+.014);
+  // One pixel covers more ground across the shadow the flatter the ground lies to the eye. The far end is soft.
+  float blur=z/(1.5*size.y)*(abs(ds.y)+abs(ds.x)/vb.z)+tall*(.045*along+.03*pads);
+  float dark=smoothstep(wd+blur,wd-blur,across)*smoothstep(-.03,.0,along)*smoothstep(1.,.82,along);
+  // The sun throws it where its light reaches the ground. At dawn and dusk the bright horizon throws a faint one, at night the moon.
   float hgt=cam.y+(gl_FragCoord.y/size.y-.29)*land.x/1.5;
-  dark*=.5*smoothstep(WATER,WATER+.03,hgt)*day*mix(1.,.45,bare)*exp(-.05*z)*step(.5,land.y)*smoothstep(.25,.1,abs(land.x-z-gz));
+  float lineT=mix(3.8,-1.,smoothstep(-.02,.25,sun.y));
+  float direct=smoothstep(-.01,.05,sun.y)*smoothstep(lineT,lineT+.9,hgt)*(.55+.45*smoothstep(0.,.2,sun.y));
+  float power=sun.y<-.02?.4*smoothstep(.02,-.16,sun.y)*mf*(2.-mf):max(direct,.45*smoothstep(-.02,.01,sun.y));
+  dark*=power*smoothstep(WATER,WATER+.03,hgt)*mix(1.-.2*pads,.45,bare)*exp(-.025*z)*step(.5,land.y)*smoothstep(.25,.1,abs(land.x-z-gz));
   float cover=tree+(1.-tree)*dark;
   if(cover<=0.)discard;
   o=vec4(z*cover,lum*tree,((clamp(dx/(half_+1e-4),-1.,1.)*.5+.5)*.3*tree+.15*(1.-tree)*dark)+kind*.35*cover,cover);
