@@ -210,3 +210,60 @@ void main(){
   if(cover<=0.)discard;
   o=vec4(z*cover,lum*tree,((clamp(dx/(half_+1e-4),-1.,1.)*.5+.5)*.3*tree+.15*(1.-tree)*dark)+kind*.35*cover,cover);
 }
+//## rocktile
+// A tile of jointed rock that repeats, drawn once: x and y the slope of its height, z the height, w a soft noise.
+out vec4 o;
+// Value noise whose lattice wraps every `period` cells, so the tile's edges meet.
+float wrapN(vec2 v,float period){vec2 i=floor(v),f=fract(v);vec2 u=f*f*(3.-2.*f);
+  float a=hash2(mod(i,period)+period),b=hash2(mod(i+vec2(1,0),period)+period),c=hash2(mod(i+vec2(0,1),period)+period),d=hash2(mod(i+vec2(1,1),period)+period);
+  return mix(mix(a,b,u.x),mix(c,d,u.x),u.y);}
+float soft(vec2 uv){return .5*wrapN(uv*4.,4.)+.25*wrapN(uv*8.,8.)+.125*wrapN(uv*16.,16.)+.125*wrapN(uv*32.,32.);}
+// Blocks of rock between joints: 0 in a joint, flat on top of a block, each block tilted its own way.
+float blocks(vec2 v,float period){vec2 i=floor(v),f=fract(v);float d1=9.,d2=9.,top=1.;
+  for(int k=0;k<9;k++){vec2 cell=vec2(mod(float(k),3.)-1.,floor(float(k)/3.)-1.);vec2 id=mod(i+cell,period)+period;
+    vec2 c=cell+vec2(hash2(id),hash2(id+17.3))*.8+.1-f;float d=length(c);
+    if(d<d1){d2=d1;d1=d;top=.7+.6*dot(vec2(hash2(id+5.1),hash2(id+9.7))-.5,c);}else if(d<d2)d2=d;}
+  return clamp((d2-d1)*2.5,0.,1.)*top;}
+float rockH(vec2 uv){vec2 w=uv+.03*(vec2(soft(uv),soft(uv+.5))-.5);
+  return .5*blocks(w*5.,5.)+.27*blocks(w*11.+.5,11.)+.13*blocks(w*24.,24.)+.06*abs(2.*wrapN(w*48.,48.)-1.)+.04*abs(2.*wrapN(w*96.,96.)-1.);}
+void main(){
+  vec2 uv=gl_FragCoord.xy/512.;float e=1./512.;float h=rockH(uv);
+  o=vec4((rockH(uv+vec2(e,0.))-h)/e,(rockH(uv+vec2(0.,e))-h)/e,h,soft(uv+.25));
+}
+//## rockmap
+// The near land's surface, under the picture's size: x and y the creased normal's x and z, z how light the rock is, or 2 under snow, w the forest from the atlas.
+uniform sampler2D rockTex;uniform float RS;
+out vec4 o;
+// One read of the rock tile, `span` world units to a tile. The smaller copy is picked by how many of the tile's texels one texel of this pass covers at the distance t.
+vec4 tile(vec2 q,float span,float t){return textureLod(rockTex,q/span,log2(max(t*512./(span*1.5*size.y*RS),.001))-.5);}
+// The slope the reads add to the land: ribs and joints, and ledges along the beds on steep faces. Far off it eases.
+vec3 relief(vec4 md,vec4 bd,float t,float steep){
+  vec3 ribs=vec3(md.x*.8+md.y*.6,0.,md.y*.8-md.x*.6)*(.06/1.1),ledges=vec3(.8,0.,.6)*(bd.x*.12)+vec3(.22,1.,-.13)*bd.y;
+  return (ribs+ledges*((.009/.5)*steep*mix(.3,1.,smoothstep(.35,.6,md.w))))*mix(.35,1.,1.-smoothstep(5.,16.,t));}
+// How light the bare rock is: pale and dark beds, dark joints, wet streaks down steep faces, even scree on the middle slopes.
+float rockTone(vec4 md,vec4 bd,float patch_,float steep,float scree){
+  float beds=smoothstep(.2,.8,patch_+.5*(md.w-.5)+.2*steep*(bd.w-.5)+.1*steep*(bd.z-.4));
+  float joints=mix(.5+.25*steep,1.,smoothstep(0.,.3,md.z)),streaks=1.-.45*steep*smoothstep(.52,.7,md.w)*smoothstep(.3,.6,patch_);
+  return mix(mix(.42,1.,beds)*joints*streaks,.9+.4*bd.w,.7*scree);}
+// Snow: on ledges and gentle ground above the season's line, lower in the joints, with a ragged edge.
+float snowOn(vec4 md,vec4 bd,float patch_,float up,float h,float line){
+  float hold=smoothstep(.36,.74,up+.25*(md.w-.5)),lift=.5*(patch_-.5)+.25*(md.w-.5)+.35*(1.-smoothstep(.05,.35,md.z));
+  return smoothstep(.36,.5,hold*smoothstep(line-.15,line+.55,h+lift)+.16*(bd.w-.5));}
+void main(){
+  vec2 uv=gl_FragCoord.xy/floor(size*RS+.5);vec2 q=vec2((uv.x-.5)*size.x/size.y,uv.y-.5);
+  vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;
+  float zd=texture(gb,uv).x;vec3 pos=cam+rdu*(zd/1.5);float t=zd*length(rdu)/1.5;
+  vec4 a4=texture(atlas,(pos.xz-AO)/AS);vec3 n0=normalize(vec3(a4.x,min(sqrt(max(1.-a4.x*a4.x-a4.y*a4.y,0.)),a4.z),a4.y));
+  float steep=smoothstep(.8,.45,n0.y),patch_=noise2(pos.xz*.55);
+  vec4 md=tile(vec2(.8*pos.x-.6*pos.z,.6*pos.x+.8*pos.z),1.1,t);
+  // The beds: x along them, y across. They dip to the north west and bend with the slow noise.
+  vec4 bd=tile(vec2(dot(pos.xz,vec2(.8,.6))*.12,pos.y+.22*pos.x-.13*pos.z+.5*patch_),.5,t);
+  float scree=smoothstep(.5,.62,n0.y)*smoothstep(.86,.74,n0.y)*smoothstep(.35,.55,patch_+.3*(md.w-.5));
+  float mead=smoothstep(.72,.88,n0.y+.14*(patch_-.5))*smoothstep(2.3,1.3,pos.y+.6*(patch_-.5));
+  vec3 g=relief(md,bd,t,steep)*((1.-.85*mead)*(1.-.6*scree));vec3 rough=normalize(n0-(g-n0*dot(n0,g)));
+  vec4 P=mix(seasonP(floor(se)),seasonP(floor(se)+1.),smoothstep(.8,1.,fract(se)));
+  float snow=snowOn(md,bd,patch_,mix(n0.y,rough.y,.4),pos.y,P.x);
+  // Snow smooths the creases.
+  vec3 n=normalize(mix(rough,n0,.75*snow));
+  o=vec4(n.x,n.z,mix(rockTone(md,bd,patch_,steep,scree),2.,snow),a4.w);
+}

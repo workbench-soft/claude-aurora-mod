@@ -17,25 +17,31 @@ scan lines. The far view keeps its look.
 ## How it works: modules, files, data
 
 - **Rock tile** `shader/rocktile.ts` draws a 512 by 512 texture once. It repeats at its edges and keeps smaller copies of itself for far reads.
-  Lanes x and y hold the slope of a cracked height field, z its height, w a soft noise.
-- **Reads** `shader/rock.ts` reads the tile 4 times a pixel: once wide for the tints, once along the beds, once for ribs and once for fine cracks.
+  Lanes x and y hold the slope of a jointed height field, z its height, w a soft noise.
+- **Rock buffer** `shader/rock.ts` draws `rockmap` every frame at 0.44 of the window. It finds the ground in the `atlas` and reads the tile twice: once for ribs and joints, once along the beds.
   Each read picks a smaller copy by distance, so the detail fades with no shimmer.
-- **Beds** the bed read uses the height plus a tilt and a wide warp as one axis. Beds dip, bend and break in place of level lines.
-- **Normal** the slopes from the bed, rib and crack reads tilt the normal from the `atlas`. Snow smooths it again.
-- **Colour** `rock.ts` mixes pale and dark beds, a warm and a cool tint, dark cracks, wet streaks on steep faces, scree on the middle slopes and grass on gentle ground in the warm seasons.
-- **Snow** the snow amount comes from the creased normal, the height against the season's snowline and the tile's noise, through a narrow step. Hollows hold snow lower down.
-- **Light** `shader/landlight.ts` darkens the sky light in cracks and on steep faces, adds a little warm bounce and a rim from the sky.
-- **Demo** `demo/drone/src/rock.glsl` holds the same functions in GLSL. `demo/drone/build.mjs` swaps them into the demo's land block, and the page draws the tile once with mipmaps.
+- **Beds** the bed read uses the height plus a tilt and a slow noise as one axis. Beds dip, bend and break in place of level lines.
+- **Normal** the slopes from the 2 reads tilt the normal from the `atlas`. Snow smooths it again.
+- **Tone** one number says how light the rock is: pale and dark beds, dark joints, wet streaks on steep faces, even scree on the middle slopes.
+- **Snow** the snow amount comes from the creased normal, the height against the season's snowline and the tile's noise, through a narrow step. Joints hold snow lower down.
+- **Lanes** `rockmap` holds the creased normal in x and y, the tone in z with 2 standing for snow, and the forest cover from the `atlas` in w.
+- **Light** `shader/landlight.ts` reads `rockmap` once. It tints the rock warm or cool, puts grass on gentle ground, darkens the sky light in joints and on steep faces, and adds a warm bounce and a rim from the sky.
+- **Lake** `shader/water.ts` takes the water's depth and the normal from `rockmap`.
+- **Demo** `demo/drone/src/passes.glsl` holds the same tile and rock pass in GLSL. `demo/drone/src/rock.glsl` holds the picture's side, and `demo/drone/build.mjs` swaps it into the land block.
 
 ## Decisions
 
-- **Texture over noise** 4 reads of a baked tile replace 2 fractal sums and 2 crease octaves per pixel. The flight view sits near its cost cap.
+- **A buffer for the reads** the validator charged about 0.05 of sharpness for each tile read in the picture. In a buffer at 0.44 a read costs 0.3 ms, so the reads sit there.
+- **Two reads** a third read for fine cracks took the view under 0.6. At the buffer's size the rib read already shows the tile's finest octave.
+- **`lay` is gone** a shader holds 24 passes and the view had 23. `rockmap` took over the atlas lookup from `lay`, so the view now has 24.
 - **Normal only** the land's height stays as it is, so the trees, the lake and the camera path keep their ground.
 - **No cast shadows** a shadow march per pixel costs more than the view has left.
 
 ## Limits
 
 - The skyline of a near ridge stays as smooth as the height field.
+- The view is at its cap of 24 passes. A new buffer needs another one merged away.
+- The rock detail is as fine as `rockmap`, 0.44 of the window against a picture at 0.62.
 - The trees keep their size. Their scale belongs to the forest work.
 
 ## Checks
@@ -51,6 +57,7 @@ scan lines. The far view keeps its look.
 
 - **Why** near faces showed level stripes, smooth clay shading and snow cut out as hard white patches.
 - **Causes** the rock colour was a noise of world height, so stripes ran level across every face. The `atlas` holds one normal per 0.027 world units and the 2 crease octaves were weak, so near faces had no fine form. The snow edge came from a slow noise and a smooth normal.
-- **Changes** new `shader/rocktile.ts` and `shader/rock.ts`, `shader/landlight.ts`, the order list in `scripts/build-shader.mts`, `demo/drone/src/rock.glsl`, `demo/drone/src/passes.glsl`, `demo/drone/src/page.html`, `demo/drone/build.mjs`, the built files.
+- **Changes** new `shader/rocktile.ts` and `shader/rock.ts`. `shader/landlight.ts`, `shader/land.ts`, `shader/water.ts`, `shader/main.ts`, the order list in `scripts/build-shader.mts`. In the demo `src/rock.glsl`, `src/passes.glsl`, `src/page.html`, `build.mjs`. The built files.
+- **Measured** sharpness 0.66 before and 0.62 after, memory 125.2 MB before and 130.5 MB after.
 - **Steps** the spec, the demo, the mod's engines, the built files.
-- **Docs** the README's list of engines.
+- **Docs** this spec. The README names no engine.

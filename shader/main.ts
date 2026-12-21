@@ -13,7 +13,7 @@ import { NIGHT } from './daylight'
 import { fireflies } from './fireflies'
 import { AHEAD, heading, lens, PAN, pose, summits } from './flight'
 import { banks, fogTint, groundMist } from './fog'
-import { land, lay } from './land'
+import { land } from './land'
 import { shadeLand } from './landlight'
 import { galaxy, milkyWay } from './milkyway'
 import { meteors, stars } from './night'
@@ -21,6 +21,8 @@ import { shadePines } from './pinelight'
 import { cards, grove, pines } from './pines'
 import { crests, farRanges } from './ranges'
 import { rainbow } from './rainbow'
+import { rockmap } from './rock'
+import { rockTile } from './rocktile'
 import { AURORA_SEASON } from './seasons'
 import { snowfall } from './snow'
 import { waters } from './water'
@@ -63,4 +65,4 @@ const sky = picture(p => {
   return vec4(col, 1)
 })
 
-export default shader({ fps: 30, passes: [pose, heading, summits, zenith, atlas, strata, runs, skyline, land, lay, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })
+export default shader({ fps: 30, passes: [pose, heading, summits, zenith, atlas, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })
