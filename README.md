@@ -67,19 +67,16 @@ radians and rises or sinks up to 0.07 (`shader/flight.ts`).
 
 ## How the backdrop starts
 
-Both views open on the sky alone, then the camera tilts down to the
-mountains. The plan is in `specs/sky-first-start.md`.
+Both views open on the shader's starry sky. Then the camera tilts down to
+the mountains. See [the startup spec](specs/sky-first-start.md).
 
-- **Still scene** the Svg under the shader (`SCENE` in `hooks/scene.ts`)
-  shows the sky only. Its land waits 4 seconds, then rises into place over 5.
-- **Fade** the shader's first frame is clear and the picture fades in over
-  1.2 seconds, so the swap from the Svg shows no jump.
 - **Tilt** the horizon starts 0.8 of a screen height under its place and
   rises over 6 seconds (`DIP` in `shader/drift.ts` and
   `shader-fixed/drift.ts`).
-- **Weak GPU** the app shows the Svg alone there, so the Svg's own rise
-  brings the mountains.
-- **Reduce Motion** the land stands from the first moment, with no tilt.
+- **Shader support** Claude uses its own background while the shader loads
+  and on devices where the shader cannot run.
+- **Reduce Motion** when the shader runs with motion reduced, the mountains
+  appear in their settled position.
 
 ## Snow and rain in the flight view
 
@@ -97,7 +94,7 @@ day, the season and the weather. Open them in Chrome:
 
 - `demo/drone/aurora-drone.html` the drone flight. Press Fly, or drag the
   Flight slider. Move the mouse over the picture to lean the camera.
-  The page opens with the same fade and tilt. `?tilt=3` holds the opening at
+  The demo has its own fade and tilt. `?tilt=3` holds the opening at
   3 seconds, and a slider's key sets its value, such as `?ph=0.02` for night.
 - `demo/fixed-view.html` the fixed view.
 

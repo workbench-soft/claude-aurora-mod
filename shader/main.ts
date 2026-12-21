@@ -10,7 +10,7 @@ import { atlas } from './atlas'
 import { aurora } from './aurora'
 import { fleet } from './boats'
 import { NIGHT } from './daylight'
-import { DIP, FADE_IN, lean, TILTING } from './drift'
+import { DIP, lean, TILTING } from './drift'
 import { grade } from './film'
 import { fireflies } from './fireflies'
 import { AHEAD, heading, lens, OVERHEAD, PAN, pose } from './flight'
@@ -76,7 +76,7 @@ const sky = picture(p => {
     col = vec3(col + fireflies(X, Y))
   }
 
-  return vec4(grade(col, p.uv, rd, haze) * FADE_IN, FADE_IN)
+  return vec4(grade(col, p.uv, rd, haze), 1)
 })
 
 export default shader({ fps: 30, passes: [lean, pose, heading, atlas, heights, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })

@@ -2,57 +2,62 @@
 
 ## One-pager
 
-- **What** both views open on the sky alone. Then the camera tilts down to the mountains.
-- **Still scene** the Svg under the flight shader shows sky only at first. Its land waits 4 seconds, then rises into place over 5.
-- **Swap** the shader's first frame is clear, so the Svg sky shows through. The shader fades in over 1.2 seconds, in light and in dark mode alike.
-- **Tilt** the horizon starts 0.8 of a screen height below its place. It rises to 0.29 over 6 seconds, with an eased start and end.
-- **Weak GPU and Reduce Motion** the Svg plays alone there. Its land still arrives: after the wait on a weak GPU, at once under Reduce Motion.
+The fixed and flight views open on the shader's stars. The camera then tilts
+down to the mountains. While the shader loads or cannot run, Claude shows its
+own background.
 
-## What it does for the person
+## Current behavior and target
 
-The person opens Claude with the flight view on. They see the night sky of the
-still scene. The live sky fades in over it. The camera then tips down slowly,
-and the mountains come up from the bottom edge to where they stand today.
+At baseline `4a906da`, Claude draws an SVG aurora while the shader loads. The
+SVG starts to raise its own mountains after 4 seconds. Then the shader fades
+in and repeats the reveal with the rendered scene.
 
-## User flows
+The first Aurora frame should come from the shader. This applies to the default
+fixed view and the drone view selected by `/flight`.
 
-- **Fast GPU** Svg sky, the shader fades in on the sky, the camera tilts down, the flight goes on as before.
-- **Weak GPU** the app refuses the shader, so the Svg stays. Its sky shows for 4 seconds, then its land rises over 5 seconds.
-- **Reduce Motion** the app shows the Svg alone, with its land in place from the start. A shader that does play under `still` starts on the mountains.
-- **Fixed view** the same opening as the flight view, from the same still scene.
+## Design
 
-## How it works: modules, files, data
+- **Backdrop** register the fixed or flight shader as the sole Aurora backdrop.
+  Claude supplies the background while the shader loads and where it cannot run.
+- **First frame** draw both pictures at full opacity. Keep the tilt clock in
+  each shader and keep its existing 6-second motion.
+- **Reduce Motion** keep the shader's settled camera position when the host
+  runs the shader with motion reduced.
+- **Local update** version 0.1.1 lets the marketplace replace its cached
+  0.1.0 copy.
 
-- **Svg** `hooks/scene.ts` builds the scene twice. `SCENE` is the fixed view's. `SKY_FIRST` wraps the land and the forest in a group with a CSS animation: a 4 second wait, then a 5 second rise from below the frame. `hooks/backdrop.tsx` gives `SKY_FIRST` to the flight shader.
-- **Clock** `shader/drift.ts` widens `lean`, the buffer that keeps the mouse lean, from 1 texel to 2. The second texel counts the seconds since the first frame, in steps capped at 0.05 s. So a slow first frame does not skip the tilt, and the view stays at 24 passes.
-- **Tilt** `DIP` in `shader/drift.ts` is how far the horizon sits below its place, in screen heights. `HORIZON` is `0.29 - DIP`.
-- **Rays** `lens` in `shader/flight.ts`, `shader/land.ts` and `shader/treeshadow.ts` use `HORIZON` where they held 0.29. The tree and boat cards in `shader/pines.ts` and `shader/boats.ts` use `0.5 - HORIZON` where they held 0.21.
-- **Flat layers** the stars, the aurora, the summit clouds, the far ranges, the ground mist and the fireflies are placed by screen height. They take the height plus `DIP`, so they slide with the land.
-- **Sky band** at rest no engine draws the aurora, the Milky Way, the moon or the clouds under 0.35 of the screen, since the ranges hide the sky there. The tilt keeps that rule. The sky under the line holds its stars, and the rest fades out toward the line from 0.8 of the screen. The summit clouds fade in the same way between 0.3 and 0.45. Both fades end once `DIP` is 0.
-- **Fade** `FADE_IN` in `shader/drift.ts` runs from 0 to 1 over the first 1.2 seconds. The picture in `shader/main.ts` multiplies its colour and its cover by it.
-- **Demo** `demo/drone/src/` gets the same `DIP`, sky band and fade, over a page background in the Svg's dark sky colours. `?tilt=` sets the seconds since the start, for still shots. A slider's key in the address sets its value.
+## Acceptance and verification
 
-## Limits
+- Open Claude Desktop with Aurora enabled. The first Aurora frame shows the
+  shader sky and the camera tilts down once to the rendered mountains.
+- Toggle `/flight` and check the same opening. Verify that a host that cannot
+  run the shader shows its own background.
+- Rebuild the plugin shaders, check the generated files and run the available
+  Claude plugin checks. The browser demos are separate from the mod.
 
-- **Passes** 24, the cap. The change adds no pass and no texture read in the picture.
-- **Sharpness** 0.6 or above on a fast GPU.
-- **Colours** a shader can't tell light mode from dark. So the shader fades in over the Svg and paints no copy of its sky.
-- **Under Reduce Motion** `DIP` is 0 and the fade is 1.
+## Implementation checklist
 
-## Decisions
+- [ ] SKY01. Remove the SVG startup frames and shader fade from both views.
+  Implemented in the backdrop hook and both shaders. The shader build and
+  generated-file check passed. A hook check covered fixed, flight and terminal
+  routing. Claude plugin validation passed with existing manifest warnings.
+  Visual acceptance in Claude Desktop is pending.
 
-- **Weak GPU** a hook can't tell whether the person got the shader. So the Svg brings its own land in after a wait. A machine that stays on the Svg gets the mountains about 9 seconds after the start.
-- **Wait of 4 seconds** the shader's first frame comes well inside it on a fast GPU, so the land of the Svg does not show under the fade.
-- **One buffer** the clock shares `lean`'s buffer, since the view has no pass to spare.
-- **Skips stay on the screen** the validator charges a pass for each pixel it can't prove skipped. A skip tested against the tilted height cost 0.12 of sharpness. So each skip tests the screen height, and the sky band above is the price.
+## Continuation
 
-## Checks
+Branch `fix/aurora-shader-startup`. Verify the opening in Claude Desktop
+after updating to 0.1.1.
 
-- Build, `--check`, `tsc`, `claude plugin validate .` and `claude plugin test .` pass.
-- The flight view keeps sharpness at 0.6 or above and 24 passes.
-- The demo is checked in a browser at the start, the middle and the end of the tilt.
+The dashboard test fails on both the baseline and the fix because the test
+host lacks the theme plugin. TypeScript checking requires the generated Claude
+SDK types, which are absent from this checkout.
 
 ## Changes
+
+### 2026-12-21 Show the rendered sky first
+
+Both plugin views show the shader at full opacity from its first frame.
+The existing camera tilt reveals the mountains once.
 
 ### 2026-12-21 Start on the sky, then tilt down to the mountains
 

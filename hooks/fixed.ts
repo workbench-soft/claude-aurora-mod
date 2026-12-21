@@ -258,14 +258,11 @@ const LOOK = vec4(lean.at(vec2(1, 0)))
 /** The lean this frame, from -1 to 1 each way: 0.85 pan and 0.15 look. The clamp tells the cost check its range. */
 const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.15), -1, 1))
 
-// The view opens on the sky alone and tilts down to the land: the still scene under the shader shows only sky at first.
 const SPENT = clamp(vec4(lean.at(vec2(3, 0))).x, 0, 60)
 /** How far the picture sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion. */
 const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still)
 /** 1 while the camera tilts down, 0 once the land is near its place. */
 const TILTING = smoothstep(0, 0.25, DIP)
-/** The picture fades in over the still scene's sky, so the swap shows no jump. */
-const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
 
 // ---- shader-fixed/pan.ts
 // The camera turns: a slow look to one side and back, about two minutes there and back. It also leans
@@ -1496,7 +1493,7 @@ const sky = picture(p => {
   const bloom = vec3(vec4(glow.sample(p.uv)).rgb * 0.4 + (vec4(glow.sample(vec2(p.uv + g))).rgb + vec4(glow.sample(vec2(p.uv - g))).rgb + vec4(glow.sample(vec2(p.uv + vec2(g.x, -g.y)))).rgb + vec4(glow.sample(vec2(p.uv + vec2(-g.x, g.y)))).rgb) * 0.15)
   col = vec3(col + bloom * 0.45 * (1 - min(col, vec3(1))))
 
-  return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
+  return vec4(grade(col, p.uv, view(back), far.rgb), 1)
 })
 
 export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, aurora, galaxy, lean, heavens, veils, landscape, glow, sky] })
