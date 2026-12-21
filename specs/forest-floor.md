@@ -21,18 +21,20 @@ Where the masks differ a tree stood on plain rock. The planting also had no limi
 ## How it works: modules, files, data
 
 - **One mask** `shader/forest.ts`. `stand` says how well a tree grows at a spot: under the treeline, in clumps, inside the belt, above the water, on ground that is not steep. `grove` in `shader/pines.ts` plants from it.
-- **Floor map** `floorMap` in `shader/forest.ts` is `stand` over the grove's ground, drawn once at 1024 by 340, 8 bit.
-- **Ground cover** `forestFloor` in `shader/forest.ts` reads the map and returns the land's colour with earth and grass laid in. `shader/landlight.ts` holds one call to it.
+- **Ground cover** `forestFloor` in `shader/forest.ts` returns the land's colour with earth and grass laid in. It is a rule on the height, the slope and the land's own grain, with no buffer and no extra lookup. `shader/landlight.ts` holds one call to it.
 - **Foot** `shader/treeshape.ts` cuts the crown's lower edge ragged, flares the trunk and draws a tuft over the foot. The tuft is kind 7 in the tree picture. `shader/pinelight.ts` colours it as grass by the season, or as snow in the cold.
 - **Young trees** `shader/pines.ts` makes about one tree in five a sapling.
 - **Colour** `shader/pinelight.ts` holds the warmer spruce and pine greens. `shader/treeshape.ts` darkens the heart of each crown.
-- **Fixed view** `shader-fixed/pines.ts` stores the floor's cover in a free channel of the `pines` buffer off the trees, and `shader-fixed/forest.ts` lays the same earth and grass in with one call from `shader-fixed/landlight.ts`.
+- **Fixed view** `shader-fixed/forest.ts` holds the same rule, and `shader-fixed/landlight.ts` holds one call to it. `shader-fixed/pinelight.ts` holds the warmer needle greens.
 - **Demo** `demo/drone/src/passes.glsl` and `demo/drone/build.mjs` hold the flight maths in GLSL.
 
 ## Limits
 
 - **Undergrowth** the tuft belongs to its tree. No shrub stands alone between trees.
-- **Fixed view** the cover is stored off the trees only, so a thin rim of ground at a tree's edge keeps the old colour.
+- **Rule, not a map** the grass follows height and slope, so a low gentle spot with no tree is grass too. A map of the planted trees cost a lookup per pixel and took the flight view's sharpness to 0.58, under its floor of 0.6.
+- **Winter** a mound of snow covers the foot. The darker hollow around a trunk is the tree's blue shadow only.
+- **Fixed view** the foot of a tree there keeps its old shape. The view gets the ground and the colour only.
+- **Close pine** a pine seen from very near still reads as stacked blobs. This change leaves its shape as it was.
 
 ## Checks
 
@@ -46,6 +48,6 @@ Where the masks differ a tree stood on plain rock. The planting also had no limi
 ### 2026-12-21 Trees that stand on the earth
 
 - **Why** the owner said the trees "should kinda be placed on earth in a more natural way. there should be some grass around. now they are too unrealistic".
-- **Changes** `shader/forest.ts`, `shader/pines.ts`, `shader/treeshape.ts`, `shader/pinelight.ts`, `shader/landlight.ts`, `shader/main.ts`, `shader-fixed/pines.ts`, `shader-fixed/forest.ts`, `shader-fixed/landlight.ts`, the demo's `passes.glsl` and `build.mjs`.
+- **Changes** `shader/forest.ts`, `shader/pines.ts`, `shader/treeshape.ts`, `shader/pinelight.ts`, `shader/landlight.ts`, `shader-fixed/forest.ts`, `shader-fixed/landlight.ts`, `shader-fixed/pinelight.ts`, the demo's `passes.glsl` and `build.mjs`.
 - **Steps** the spec, the flight view with its demo, the fixed view.
 - **Docs** this spec.

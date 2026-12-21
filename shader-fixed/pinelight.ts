@@ -16,7 +16,7 @@ export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: ve
   const z = max(kept.y * 32, 7)
   const y = EYE.y + (rd.y / rd.z) * z
   const at = vec2((rd.x / rd.z) * z, z)
-  let needle = vec3(mix(vec3(0.01, 0.045, 0.024), vec3(0.03, 0.09, 0.036), noise2(vec2(at * 2))))
+  let needle = vec3(mix(vec3(0.014, 0.044, 0.016), vec3(0.036, 0.088, 0.026), noise2(vec2(at * 2))))
   // Larches among the pines turn gold in autumn; snow dusts the branches in winter.
   needle = vec3(mix(needle, vec3(0.2, 0.11, 0.02), AUTUMN_GOLD * step01(noise2(vec2(at * 1.7 + vec2(5, 5))) - 0.55)) * tree.z)
   // The snow lies on the tree itself, in soft patches a branch wide, heavier on the side facing up.

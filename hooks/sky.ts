@@ -615,6 +615,7 @@ const snowfall = (under: vec3, haze: vec3, X: number, Y: number) => {
 // ---- shader/forest.ts
 // Where the forest grows on the land and the texture of its canopy from afar.
 // The pines themselves stand in `pines`.
+// The trees are planted by `stand`, and `forestFloor` lays earth and grass on the ground where they stand.
 
 /** Pines cover the lower, gentler slopes in clumps, thinning out toward the treeline. */
 const forestCover = (xz: vec2, height: number, up: number) => {
@@ -625,6 +626,28 @@ const forestCover = (xz: vec2, height: number, up: number) => {
 
 /** The canopy seen from afar: crowns and the gaps between them, 1 on a lit crown. */
 const canopy = (xz: vec2) => smoothstep(0.3, 0.75, noise2(vec2(xz * 28)) * 0.55 + noise2(vec2(xz * 75)) * 0.45)
+
+/** The height where the trees end, ragged from place to place. */
+const treelineAt = (at: vec2) => 1.75 + 0.8 * (noise2(vec2(at * 0.45)) - 0.5)
+/** How well a tree grows at a spot: under the treeline, in clumps, inside the belt, above the water, on ground that is not steep. `luck` is the tree's own draw. */
+const stand = (at: vec2, base: number, steep: number, luck: number) => {
+  const treeline = treelineAt(at)
+  const clump = smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * luck)
+  const belt = smoothstep(6.4, 7.6, at.y) * (1 - smoothstep(22.2, 23.4, at.y))
+
+  return smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) * smoothstep(1.15, 0.75, steep)
+}
+/** How the ground slopes east and north at a spot. */
+const slopeAt = (at: vec2) => vec2(vec2(ground(vec2(at + vec2(0.04, 0)), 0) - ground(vec2(at - vec2(0.04, 0)), 0), ground(vec2(at + vec2(0, 0.04)), 0) - ground(vec2(at - vec2(0, 0.04)), 0)) / 0.08)
+
+/** The land's color with the forest floor laid in: earth and grass on gentle ground up to the treeline, gold in autumn, snow in the cold. `up` is how level the ground lies, `grain` its fine noise. */
+const forestFloor = (albedo: vec3, height: number, up: number, grain: number) => {
+  const cover = smoothstep(2.05, 1.5, height + 0.5 * (grain - 0.5)) * smoothstep(0.42, 0.66, up + 0.2 * (grain - 0.5)) * step01(height - WATER - 0.02)
+  const grass = vec3(mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD) * (0.55 + 0.9 * grain))
+  const turf = vec3(mix(vec3(0.065, 0.05, 0.036), grass, smoothstep(0.2, 0.55, grain + 0.3 * up)))
+
+  return vec3(mix(mix(albedo, turf, cover), vec3(0.92, 0.95, 1), cover * COLD * 0.9))
+}
 
 // ---- shader/atlas.ts
 // The whole world seen from above, drawn once: the fine normal of the land and where the forest grows.
@@ -1221,6 +1244,7 @@ const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   let meadow = vec3(mix(vec3(0.06, 0.05, 0.035), vec3(0.05, 0.1, 0.025), GREEN))
   meadow = vec3(mix(meadow, vec3(0.14, 0.085, 0.03), AUTUMN_GOLD))
   let albedo = vec3(mix(rock, meadow, smoothstep(0.72, 0.88, n.y) * smoothstep(1.7, 1.1, height)))
+  albedo = vec3(forestFloor(albedo, height, n.y, grain))
   // The forest, its crowns fading to an even dark green with distance; larches turn gold in autumn.
   const far = smoothstep(10, 30, t)
   const crown = canopy(pos.xz)
@@ -1283,7 +1307,7 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const side = dx > 0 ? 17 : 0
   const branch = mix(0.75, 0.68, larch) + mix(0.5, 0.6, larch) * noise1(up * mix(9 + 8 * a, 24 + 12 * a, larch) + cell * 31 + side)
   const taper = pow(clamp(1 - up, 0, 1), mix(0.75 + 0.5 * b, 0.95 + 0.3 * b, larch))
-  const cone = tall * mix(0.16 + 0.08 * a, 0.19 + 0.07 * a, larch) * taper * mix(0.7, 0.8, larch) * (1 + mix(0.43, 0.25, larch) * pow(1 - tier, 1.5)) * branch + tall * 0.012
+  const cone = tall * mix(0.19 + 0.08 * a, 0.19 + 0.07 * a, larch) * taper * mix(0.7, 0.8, larch) * (1 + mix(0.43, 0.25, larch) * pow(1 - tier, 1.5)) * branch + tall * 0.012
   // Pine, birch and broadleaf: the nearest of four pads, each with its own place and size. The birch is slim, the broadleaf round.
   const trunk0 = mix(0.26 + 0.18 * b, 0.16 + 0.12 * b, leafy)
   const reach = 0.2 + 0.14 * broad - 0.09 * birch
@@ -1309,12 +1333,16 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const fine = noise2(vec2(dx * 60 + cell * 7, up * tall * 60 + cell))
   const airy = 0.7 + 0.3 * smoothstep(0.25, 0.6, fine)
   const twigs = (0.5 + 0.4 * smoothstep(0.35, 0.65, rag)) * (0.5 + 0.5 * (1 - abs(dx) / (half + 0.0001)))
-  const crown = mix(smoothstep(cone + edge, cone - edge, abs(dx)), smoothstep(1 + soft, 1 - soft, best), pads) * mix(kind > 1.5 && kind < 2.5 ? airy : 1, twigs, bare) * mix(1, 0.8 + 0.2 * smoothstep(0.3, 0.6, rag), frost)
-  const trunk = tall * (0.011 + 0.006 * pine + 0.004 * broad) * (1 - 0.5 * up)
-  const stem = smoothstep(trunk + edge, trunk - edge, abs(dx)) * min(pads + larch, 1) * (kind < 0.5 ? 0 : 1) * (1 - 0.45 * bare)
+  // The lowest boughs hang ragged and lift toward the rim, so the cone has no flat cut at its foot.
+  const rim = abs(dx) / (cone + 0.0001)
+  const hem = 0.015 + 0.07 * noise1((dx / tall) * 16 + cell) + 0.05 * rim * rim
+  const crown = mix(smoothstep(cone + edge, cone - edge, abs(dx)) * smoothstep(hem - 0.012, hem + 0.012, up), smoothstep(1 + soft, 1 - soft, best), pads) * mix(kind > 1.5 && kind < 2.5 ? airy : 1, twigs, bare) * mix(1, 0.8 + 0.2 * smoothstep(0.3, 0.6, rag), frost)
+  // The trunk flares where it meets the ground.
+  const trunk = tall * (0.011 + 0.006 * pine + 0.004 * broad) * (1 - 0.5 * up) * (1 + 1.6 * smoothstep(0.08, 0, up))
+  const stem = smoothstep(trunk + edge, trunk - edge, abs(dx)) * (1 - 0.45 * bare)
   const cover = clamp(crown + stem * (1 - crown), 0, 1) * step01(up) * step01(1 - up)
   const shade = mix(mix(1.08, 0.62, tier), (0.8 + 0.3 * clamp(lift, -1, 1)) * mix(1, 0.55 + 0.9 * rag, leafy), pads) * mix(1, 0.5, stem * (1 - crown))
-  const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a)
+  const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a) * mix(0.72, 1.08, clamp(rim, 0, 1))
   // Snow lies on the top of each tier or pad in the cold months.
   const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pads) * (1 - 0.6 * bare)
   const snow = max(COLD * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
@@ -1322,8 +1350,15 @@ const drawTree = (a4: vec4, b4: vec4) => {
   // A birch trunk is white with dark marks: it goes half way down the snow lane.
   const bark = birch * stem * (1 - crown) * (fine > 0.4 ? 1 : 0)
 
-  // x depth, y the needles' shade, pushed past 1.4 under snow, z which side of the tree and its kind, all times cover.
-  return vec4(vec4(z, mix(needles * (1 - snow) + 8 * snow, 4.6, bark), (clamp(dx / (half + 0.0001), -1, 1) * 0.5 + 0.5) * 0.3 + kind * 0.35, 1) * cover)
+  // A tuft of grass overlaps the foot, a mound of snow in the cold, so the tree grows out of the land: a low lens with a soft lower edge.
+  const out = a4.x / (0.2 * tall)
+  const lens = max(1 - out * out, 0)
+  const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, COLD) * lens * noise1((a4.x / tall) * mix(60, 9, COLD) + cell * 3)
+  const tuft = smoothstep(top + edge / tall, top - edge / tall, up) * smoothstep(-0.05 * lens - 0.012, -0.02 * lens, up) > 0.5 && abs(out) < 1 ? 1 : 0
+  const blades = mix(0.5 + 0.7 * noise1((a4.x / tall) * 90 + cell), 1.4 + 6.6 * (0.86 + 0.12 * noise1((a4.x / tall) * 7 + cell)), COLD)
+
+  // x depth, y the needles' shade, pushed past 1.4 under snow, z which side of the tree and its kind, all times cover. The tuft is kind 7.
+  return vec4(vec4(z, mix(mix(needles * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), mix((clamp(dx / (half + 0.0001), -1, 1) * 0.5 + 0.5) * 0.3 + kind * 0.35, 2.6, tuft), 1) * max(cover, tuft))
 }
 
 // ---- shader/treeshadow.ts
@@ -1392,9 +1427,8 @@ const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 32, filt
   const b = hash2(vec2(p.cell + vec2(2.91, 5.1)))
   const at = vec2(GROVE_CORNER + (p.cell + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
   const base = ground(at, 0)
-  const treeline = 1.75 + 0.8 * (noise2(vec2(at * 0.45)) - 0.5)
-  const clump = smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * a)
-  const belt = smoothstep(6.4, 7.6, at.y) * (1 - smoothstep(22.2, 23.4, at.y))
+  const treeline = treelineAt(at)
+  const slope = slopeAt(at)
 
   // Six kinds, gathered in patches: spruce deep in the range and near the treeline, larch in the low patches, pine between,
   // birch and broadleaf groves on the low ground by the water, and now and then a dead snag.
@@ -1404,9 +1438,8 @@ const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 32, filt
   const low = noise2(vec2(at * 0.55 + vec2(31, 7))) + 0.5 * smoothstep(1, 0.45, base) + 0.25 * (a - 0.5)
   const leaf = base < treeline - 0.75 && (low > 0.84 || fract(c * 37) > 0.95) ? (fract(b * 53) < 0.55 ? 3 : 4) : conifer
   const kind = fract(a * 91) < 0.022 ? 5 : leaf
-  const slope = vec2(ground(vec2(at + vec2(0.04, 0)), 0) - ground(vec2(at - vec2(0.04, 0)), 0), ground(vec2(at + vec2(0, 0.04)), 0) - ground(vec2(at - vec2(0, 0.04)), 0))
 
-  return vec4(base, smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) + 2 * kind, slope / 0.08)
+  return vec4(base, stand(at, base, length(slope), a) + 2 * kind, slope)
 })
 
 const pines: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 })
@@ -1422,12 +1455,12 @@ const cards = shapes(
     const tree = vec4(grove.at(cell))
     const kind = floor(tree.y / 2)
     const grows = tree.y - 2 * kind
-    // Three draws per tree: no two share a height, a width or a place.
+    // Three draws per tree: no two share a height, a width or a place. About one in five is a sapling.
     const a = hash2(vec2(cell + vec2(1.37, 17.3)))
     const b = hash2(vec2(cell + vec2(2.91, 5.1)))
     const c = hash2(vec2(cell + vec2(4.73, 9.7)))
     const at = vec2(GROVE_CORNER + (cell + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
-    const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1)
+    const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
     const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
     const wide = 0.5 * tall + 0.006 * max(depth, 0)
     // The card is stretched to hold the shadow: its tip falls down the slope, as the camera sees the ground there.
@@ -1520,21 +1553,23 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
   const shade = drawn.y / drawn.w
   const pos = vec3(EYE + ray * (z / 1.5))
   const snowy = shade > 1.4 ? clamp((shade - 0.9) / 7.1, 0, 1) : 0
-  // The card packs the tree's kind above its side: 0 spruce, 1 pine, 2 larch, 3 birch, 4 broadleaf, 5 snag, 6 a boat.
+  // The card packs the tree's kind above its side: 0 spruce, 1 pine, 2 larch, 3 birch, 4 broadleaf, 5 snag, 6 a boat, 7 the tuft at a foot.
   const packed = drawn.z / drawn.w
   const kind = floor(packed / 0.35 + 0.02)
   const side = clamp((packed - kind * 0.35) / 0.3, 0, 1) * 2 - 1
   const grain = noise2(vec2(pos.xz * 2))
   const own = fract(grain * 5.3)
   const twig = vec3(mix(vec3(0.07, 0.055, 0.045), vec3(0.085, 0.075, 0.068), kind > 4.5 ? 1 : 0))
-  const conifer = vec3(kind < 0.5 ? mix(vec3(0.012, 0.035, 0.022), vec3(0.03, 0.06, 0.03), grain) : mix(vec3(0.024, 0.04, 0.014), vec3(0.055, 0.072, 0.026), grain))
+  const conifer = vec3(kind < 0.5 ? mix(vec3(0.016, 0.034, 0.012), vec3(0.038, 0.062, 0.018), grain) : mix(vec3(0.024, 0.042, 0.014), vec3(0.052, 0.074, 0.024), grain))
   // Larch and birch turn gold in autumn, the broadleaf orange and red; all three are grey twigs in winter.
   const green = vec3(kind < 2.5 ? mix(vec3(0.03, 0.065, 0.018), vec3(0.075, 0.115, 0.035), grain) : kind < 3.5 ? mix(vec3(0.05, 0.1, 0.022), vec3(0.1, 0.16, 0.04), own) : mix(vec3(0.022, 0.058, 0.014), vec3(0.06, 0.105, 0.028), own))
   const turned = vec3(kind < 2.5 ? vec3(0.26, 0.15, 0.025) * (0.7 + 0.6 * grain) : kind < 3.5 ? vec3(0.42, 0.3, 0.03) * (0.7 + 0.6 * own) : mix(vec3(0.36, 0.09, 0.02), vec3(0.42, 0.21, 0.03), own))
   let needle = vec3(kind < 1.5 ? conifer : mix(mix(green, turned, AUTUMN_GOLD), twig, kind > 4.5 ? 1 : COLD))
+  // The tuft at a tree's foot is the seventh kind: grass by the season.
+  needle = vec3(mix(needle, mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD), kind > 6.5 ? 1 : 0))
   needle = vec3(mix(needle * ((shade > 1.4 ? 0.9 : shade)), vec3(0.92, 0.95, 1), snowy))
   // A boat is the last kind: its shade runs from the dark hull to the pale sails.
-  needle = vec3(mix(needle, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), shade), kind > 5.5 ? 1 : 0))
+  needle = vec3(mix(needle, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), shade), kind > 5.5 && kind < 6.5 ? 1 : 0))
   const facing = clamp(0.3 + (0.7 * side) * (SUN.x > 0 ? 1 : -1), 0, 1) * (0.8 + 0.2 * side * side)
   const line = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
   const lit = smoothstep(line, line + 0.9, pos.y) * smoothstep(-0.035, 0.01, ELEV)

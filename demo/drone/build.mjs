@@ -32,6 +32,16 @@ vec4 boat(vec2 p,float e){
   c=mix(c,vec3(.93,.9,.83)*(.8+.2*smoothstep(-.07,.01,p.x))*(.96+.04*sin(p.y*260.)),sail);
   return vec4(c,max(a,sail));
 }
+// How well a tree grows at a spot: under the treeline, in clumps, inside the belt, above the water, on ground that is not steep. luck is the tree's own draw.
+float treeline(vec2 at){return 1.75+.8*(noise2(at*.45)-.5);}
+float stand(vec2 at,float base,float steep,float luck){float tl=treeline(at);
+  return smoothstep(tl,tl-.45,base)*smoothstep(.18,.4,noise2(at*.7+3.)+.3*luck)*smoothstep(6.4,7.6,at.y)*(1.-smoothstep(22.2,23.4,at.y))*step(WATER+.03,base)*smoothstep(1.15,.75,steep);}
+// The forest floor: earth and grass on gentle ground up to the treeline, gold in autumn, snow in the cold. up is how level it lies, grain its fine noise.
+vec3 forestFloor(vec3 alb,float hgt,float up,float grain,float green,float gold,float cold){
+  float cover=smoothstep(2.05,1.5,hgt+.5*(grain-.5))*smoothstep(.42,.66,up+.2*(grain-.5))*step(WATER+.02,hgt);
+  vec3 grass=mix(mix(vec3(.075,.06,.04),vec3(.045,.085,.024),green),vec3(.17,.115,.035),gold)*(.55+.9*grain);
+  vec3 turf=mix(vec3(.065,.05,.036),grass,smoothstep(.2,.55,grain+.3*up));
+  return mix(mix(alb,turf,cover),vec3(.92,.95,1.),cover*cold*.9);}
 `
 let m = main
 m = rep(m, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));vec3 ro=vec3(sw.x,1.7+sw.y,0);vec3 rd=normalize(vec3(q.x,q.y+.21,1.5));',
@@ -54,6 +64,8 @@ m = m.slice(0, l0) + `  // land: the depth comes from the land pass, the fine no
   n=normalize(n+vec3(crease.x,0.,crease.y)*nearby);
   float grain=fbm2(pos.xz*5.);float forest=max(a4.w,0.),wet=clamp(-a4.w*2.5,0.,1.);
 ` + rep(m.slice(l2), '  float grain=fbm2(pos.xz*5.);float clump=fbm2(pos.xz*.9);\n  float forest=smoothstep(1.8,1.25,hc+.6*(clump-.5))*smoothstep(.55,.72,n.y)*smoothstep(.25,.45,clump+.3);\n', '')
+// the forest floor: earth and grass where the trees stand
+m = rep(m, '  vec3 alb=mix(rock,meadow,smoothstep(.72,.88,n.y)*smoothstep(1.7,1.1,hc));\n', '  vec3 alb=mix(rock,meadow,smoothstep(.72,.88,n.y)*smoothstep(1.7,1.1,hc));\n  alb=forestFloor(alb,hc,n.y,grain,P.w,P.z,smoothstep(1.4,.8,P.x));\n')
 m = rep(m, '  lc=pow(1.-exp(-lc*1.5),vec3(.4545));\n  lc=mix(lc,haze,1.-exp(-.028*t));', `  lc=pow(1.-exp(-lc*1.5),vec3(.4545));
   if(wet>0.){
     // The river: ripples drawn out along the flow, the sky mirrored in them, the banks as a dark band low in the mirror.
@@ -121,13 +133,15 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     float snowy=clamp((lum-.9)/7.1,0.,1.)*step(1.4,lum);float needles=lum>1.4?.9:lum;
     // Each tree gets a tone of its own from where it stands, on top of the slow drift from grove to grove.
     float nz=noise2(pp.xz*2.),own=noise2(pp.xz*9.+5.);
-    vec3 pa=mix(vec3(.012,.035,.022),vec3(.03,.06,.03),nz);
-    if(kind>.5)pa=mix(vec3(.024,.04,.014),vec3(.055,.072,.026),nz);
+    vec3 pa=mix(vec3(.016,.034,.012),vec3(.038,.062,.018),nz);
+    if(kind>.5)pa=mix(vec3(.024,.042,.014),vec3(.052,.074,.024),nz);
     vec3 twig=vec3(.07,.055,.045);
     if(kind>1.5)pa=mix(mix(mix(vec3(.03,.065,.018),vec3(.075,.115,.035),nz),vec3(.26,.15,.025)*(.7+.6*nz),P.z),twig,coldT);
     if(kind>2.5)pa=mix(mix(mix(vec3(.05,.1,.022),vec3(.1,.16,.04),own),vec3(.42,.3,.03)*(.7+.6*own),P.z),twig,coldT);
     if(kind>3.5)pa=mix(mix(mix(vec3(.022,.058,.014),vec3(.06,.105,.028),own),mix(vec3(.36,.09,.02),vec3(.42,.21,.03),own),P.z),twig,coldT);
     if(kind>4.5)pa=vec3(.085,.075,.068);
+    // The tuft at a tree's foot is grass by the season.
+    if(kind>6.5)pa=mix(mix(vec3(.075,.06,.04),vec3(.045,.085,.024),P.w),vec3(.17,.115,.035),P.z);
     pa*=needles*(.8+.4*own);
     pa=mix(pa,vec3(.92,.95,1.),snowy);
     float sd=clamp(.3+.7*side*sign(SUN.x),0.,1.)*(.8+.2*side*side);

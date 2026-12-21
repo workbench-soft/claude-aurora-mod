@@ -849,6 +849,15 @@ const forestCover = (xz: vec2, height: number, up: number) => {
 /** The canopy seen from afar: crowns and the gaps between them, 1 on a lit crown. */
 const canopy = (xz: vec2) => smoothstep(0.3, 0.75, noise2(vec2(xz * 28)) * 0.55 + noise2(vec2(xz * 75)) * 0.45)
 
+/** The land's color with the forest floor laid in: earth and grass on gentle ground up to the treeline, gold in autumn, snow in the cold. `up` is how level the ground lies, `grain` its fine noise. */
+const forestFloor = (albedo: vec3, height: number, up: number, grain: number) => {
+  const cover = smoothstep(2.05, 1.5, height + 0.5 * (grain - 0.5)) * smoothstep(0.42, 0.66, up + 0.2 * (grain - 0.5))
+  const grass = vec3(mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD) * (0.55 + 0.9 * grain))
+  const turf = vec3(mix(vec3(0.065, 0.05, 0.036), grass, smoothstep(0.2, 0.55, grain + 0.3 * up)))
+
+  return vec3(mix(mix(albedo, turf, cover), vec3(0.92, 0.95, 1), cover * smoothstep(1.4, 0.8, SNOWLINE) * 0.9))
+}
+
 // ---- shader-fixed/heightmap.ts
 // The land's heights, drawn once into a map laid out as the camera sees: across by x over z,
 // in depth by the log of z. Every ray of the view runs straight up one column of it, so each
@@ -1051,6 +1060,7 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   let meadow = vec3(mix(vec3(0.06, 0.05, 0.035), vec3(0.05, 0.1, 0.025), GREEN))
   meadow = vec3(mix(meadow, vec3(0.14, 0.085, 0.03), AUTUMN_GOLD))
   let albedo = vec3(mix(rock, meadow, smoothstep(0.72, 0.88, n.y) * smoothstep(1.7, 1.1, height)))
+  albedo = vec3(forestFloor(albedo, height, n.y, grain))
   // The forest, its crowns fading to an even dark green with distance; larches turn gold in autumn.
   const far = smoothstep(10, 30, t)
   const crown = r.w
@@ -1226,7 +1236,7 @@ const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, sky
   const z = max(kept.y * 32, 7)
   const y = EYE.y + (rd.y / rd.z) * z
   const at = vec2((rd.x / rd.z) * z, z)
-  let needle = vec3(mix(vec3(0.01, 0.045, 0.024), vec3(0.03, 0.09, 0.036), noise2(vec2(at * 2))))
+  let needle = vec3(mix(vec3(0.014, 0.044, 0.016), vec3(0.036, 0.088, 0.026), noise2(vec2(at * 2))))
   // Larches among the pines turn gold in autumn; snow dusts the branches in winter.
   needle = vec3(mix(needle, vec3(0.2, 0.11, 0.02), AUTUMN_GOLD * step01(noise2(vec2(at * 1.7 + vec2(5, 5))) - 0.55)) * tree.z)
   // The snow lies on the tree itself, in soft patches a branch wide, heavier on the side facing up.

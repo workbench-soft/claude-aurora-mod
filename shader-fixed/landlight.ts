@@ -3,6 +3,7 @@
 import { clamp, dot, exp, max, mix, pow, size, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import { ELEV, MOON, NIGHT, SUN, SUN_COLOR } from './daylight'
 import { fogAt, fogTint } from './fog'
+import { forestFloor } from './forest'
 import { cloud2 } from './noisetex'
 import { depthOf, relief, surface } from './relief'
 import { sunOn } from './shadows'
@@ -29,6 +30,7 @@ export const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   let meadow = vec3(mix(vec3(0.06, 0.05, 0.035), vec3(0.05, 0.1, 0.025), GREEN))
   meadow = vec3(mix(meadow, vec3(0.14, 0.085, 0.03), AUTUMN_GOLD))
   let albedo = vec3(mix(rock, meadow, smoothstep(0.72, 0.88, n.y) * smoothstep(1.7, 1.1, height)))
+  albedo = vec3(forestFloor(albedo, height, n.y, grain))
   // The forest, its crowns fading to an even dark green with distance; larches turn gold in autumn.
   const far = smoothstep(10, 30, t)
   const crown = r.w

@@ -98,9 +98,8 @@ out vec4 o;
 void main(){
   vec2 id=floor(gl_FragCoord.xy);float h1=hash2(id+vec2(1.37,17.3)),h2=hash2(id+vec2(2.91,5.1));
   vec2 c=GO+(id+.5+(vec2(h1,h2)-.5)*.7)*G;float base=ground(c,0.);
-  float tl=1.75+.8*(noise2(c*.45)-.5);
-  float fm=smoothstep(tl,tl-.45,base)*smoothstep(.18,.4,noise2(c*.7+3.)+.3*h1);
-  fm*=smoothstep(6.4,7.6,c.y)*(1.-smoothstep(22.2,23.4,c.y))*step(WATER+.03,base);
+  vec2 sl=vec2(ground(c+vec2(.04,0.),0.)-ground(c-vec2(.04,0.),0.),ground(c+vec2(0.,.04),0.)-ground(c-vec2(0.,.04),0.))/.08;
+  float fm=stand(c,base,length(sl),h1);
   o=vec4(base,fm,c);
 }
 //## pinesV
@@ -116,7 +115,7 @@ void main(){
   float r=ir<rc?ir:NZ-1.-(ir-rc);float c=ic<cc?ic:NX-1.-(ic-cc);
   vec4 g=texelFetch(grove,ivec2(c,r),0);vec2 id=vec2(c,r);
   float h1=hash2(id+vec2(1.37,17.3)),h2=hash2(id+vec2(2.91,5.1)),h3=hash2(id+vec2(4.73,9.7));
-  float tl=1.75+.8*(noise2(g.zw*.45)-.5);
+  float tl=treeline(g.zw);
   // Six kinds, gathered in patches: spruce deep in the range and near the treeline, larch in the low patches, pine between,
   // birch and broadleaf groves on the low ground near the water, and now and then a dead snag.
   float patch_=noise2(g.zw*.33+vec2(9.1,4.3))+.22*smoothstep(9.,19.,g.w)+.12*(h3-.5);
@@ -125,6 +124,8 @@ void main(){
   if(g.x<tl-.75&&(leafy>.84||fract(h3*37.)>.95))kind=fract(h2*53.)<.55?3.:4.;
   if(fract(h1*91.)<.022)kind=5.;
   float tall=(.14+.2*h2*h2+.06*h3)*mix(.4,1.,g.y)*(kind>3.5?1.15:1.)*(kind>4.5?.8:1.);
+  // About one tree in five is a sapling, so a group holds big trees and young ones.
+  if(fract(h3*7.3)<.2)tall*=.45;
   vec2 rr=vec2(cos(yaw),-sin(yaw)),fw=vec2(sin(yaw),cos(yaw));
   float sx=float(gl_VertexID%2)*2.-1.,sy=float(gl_VertexID/2);
   float zc=dot(g.zw-cam.xz,fw);float wq=.5*tall+.006*max(zc,0.);
@@ -168,8 +169,10 @@ void main(){
   float sd=dx>0.?17.:0.;
   float branch=mix(.75+.5*noise1(up*(9.+8.*a)+cell*31.+sd),.68+.6*noise1(up*(24.+12.*a)+cell*31.+sd),lr);
   float taper=pow(clamp(1.-up,0.,1.),mix(.75+.5*b,.95+.3*b,lr));
-  float half_=tall*mix(.16+.08*a,.19+.07*a,lr)*taper*mix(.7+.3*pow(1.-tier,1.5),.8+.2*pow(1.-tier,1.5),lr)*branch+tall*.012;
-  float crown=smoothstep(half_+edge,half_-edge,abs(dx));
+  float half_=tall*mix(.19+.08*a,.19+.07*a,lr)*taper*mix(.7+.3*pow(1.-tier,1.5),.8+.2*pow(1.-tier,1.5),lr)*branch+tall*.012;
+  // The lowest boughs hang ragged and lift toward the rim, so the cone has no flat cut at its foot.
+  float rim=abs(dx)/(half_+1e-4);float hem=.015+.07*noise1(dx/tall*16.+cell)+.05*rim*rim;
+  float crown=smoothstep(half_+edge,half_-edge,abs(dx))*smoothstep(hem-.012,hem+.012,up);
   float shade=mix(1.08,.62,tier);
   // Pine, birch and broadleaf: a trunk under a crown of a few pads of leaves, each lit from above, no two crowns alike.
   // The birch is slim and tall, the broadleaf wide and round.
@@ -184,18 +187,24 @@ void main(){
   crown=mix(crown,smoothstep(1.+soft,1.-soft,best),pads);
   shade=mix(shade,(.8+.3*clamp(lift,-1.,1.))*mix(1.,.55+.9*rag,leafy),pads);
   half_=mix(half_,tall*(.24+.1*broad-.07*birch),pads);
-  float trunk=tall*(.011+.006*pine+.004*broad)*(1.-.5*up);float stem=smoothstep(trunk+edge,trunk-edge,abs(dx));
+  float trunk=tall*(.011+.006*pine+.004*broad)*(1.-.5*up)*(1.+1.6*smoothstep(.08,0.,up));float stem=smoothstep(trunk+edge,trunk-edge,abs(dx));
   // A larch is airy, like a birch. A bare tree keeps its trunk under a thin haze of fine twigs, thicker toward the middle.
   float airy=.7+.3*smoothstep(.25,.6,noise2(vec2(dx*70.+cell,up*tall*70.)));
   float twigs=(.5+.4*smoothstep(.35,.65,rag))*(.5+.5*(1.-abs(dx)/(half_+.0001)));
   crown*=mix(mix(1.,airy,larch),twigs,bare)*mix(1.,.8+.2*smoothstep(.3,.6,rag),frost);
-  float tree=max(crown,stem*min(pads+lr,1.)*(1.-.45*bare))*inside;
+  float tree=max(crown,stem*(1.-.45*bare))*inside;
   float needles=shade*(.8+.4*noise2(vec2(dx*60.+cell*7.,up*tall*60.+cell)))*mix(.6,1.1,clamp(up,0.,1.))*(.62+.76*a);
-  needles*=mix(1.,.5,stem*(1.-crown));
+  needles*=mix(1.,.5,stem*(1.-crown))*mix(.72,1.08,clamp(rim,0.,1.));
   float sn=cold*.55*smoothstep(.4,.7,noise2(vec2(dx*45.+cell,up*tall*28.+cell)))*mix(smoothstep(.7,.2,tier),smoothstep(-.2,.6,lift),pads)*crown*(1.-.6*bare);sn=max(sn,frost*(.45+.4*smoothstep(.3,.7,rag))*crown);
   // A birch trunk is white with dark marks: it goes through the snow lane, half way.
   float bark=birch*stem*(1.-crown)*step(.35,noise1(up*40.+cell));
   float lum=mix(needles*(1.-sn)+8.*sn,4.6,bark);
+  // A tuft of grass overlaps the foot, a mound of snow in the cold, so the tree grows out of the land.
+  // It is a low lens: blades of grass on top, a soft lower edge that melts into the ground.
+  float reach=va.x/(.2*tall),lens=max(1.-reach*reach,0.);
+  float top=(.012+.035*lens+mix(.05,.012,cold)*lens*noise1(va.x/tall*mix(60.,9.,cold)+cell*3.));
+  float tuft=smoothstep(top+edge/tall,top-edge/tall,up)*smoothstep(-.05*lens-.012,-.02*lens,up)*step(abs(reach),1.);
+  if(tuft>.5){tree=max(tree,tuft);kind=7.;dx=0.;lum=mix(.5+.7*noise1(va.x/tall*90.+cell),1.4+6.6*(.86+.12*noise1(va.x/tall*7.+cell)),cold);}
   if(land.y>.5&&z>land.x+.3)tree=0.;
   // The shadow: this pixel's place on the ground around the foot of the tree, measured along and across the way the shadow falls.
   // The tree's outline is laid down there: along the shadow is up the tree, across it is out from the trunk.
