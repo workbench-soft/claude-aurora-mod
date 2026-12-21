@@ -51,7 +51,7 @@ const sky = picture(p => {
     col = vec3(rainbow(col, rd))
   }
   const tint = fogTint(haze)
-  col = vec3(farRanges(col, haze, tint, X, Y, p.uv.x))
+  col = vec3(farRanges(col, haze, tint, Y, p.uv.x))
 
   const above = vec3(OVERHEAD)
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
