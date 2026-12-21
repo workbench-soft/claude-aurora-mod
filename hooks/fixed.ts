@@ -1284,12 +1284,13 @@ const MOON_SHADE = 0.35 * NIGHT * MOON_FULL * (2 - MOON_FULL)
 /** The short shadow fades as the long one grows out of the trunk. */
 const thrown = (long: number, short: number) => max(short * (1 - SUN_LOW), smoothstep(SHOWN, SHOWN * 0.6, 1 - long) * smoothstep(0, 0.3, SUN_LOW))
 
-/** What the ground at `uv` keeps of its color under the trees' shadows: cooled to the blue of the sky that still lights it. */
-const groundShade = (uv: vec2, bright: number) => {
+/** What the ground at `uv` keeps of its color under the trees' shadows, `sunny` where the sun reaches it: cooled to the blue of the sky that still lights it. */
+const groundShade = (uv: vec2, bright: number, sunny: number) => {
   const kept = vec4(treeshade.sample(uv))
-  const byDay = mix(thrown(kept.y, kept.w), thrown(kept.x, kept.z), THROWN_LEFT)
+  const side = vec2(mix(vec2(kept.yw), vec2(kept.xz), THROWN_LEFT))
+  const byDay = thrown(side.x, side.y)
   // A tree in a peak's shadow throws none. The moon stands on the left and throws a faint one to the right.
-  const dark = max(byDay * SUN_SHADE * sunOn(uv), smoothstep(0.96, 0.6, 1 - kept.y) * MOON_SHADE)
+  const dark = max(byDay * SUN_SHADE * sunny, smoothstep(0.96, 0.6, 1 - kept.y) * MOON_SHADE)
 
   return vec3(mix(vec3(1), mix(vec3(0.52, 0.56, 0.66), vec3(0.42, 0.52, 0.76), smoothstep(0.35, 0.85, bright)), dark))
 }
@@ -1312,7 +1313,8 @@ const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, sky
   needle = vec3(mix(needle, vec3(0.92, 0.95, 1), dusted))
   // A tree stands in the light of its own foot, not of the slope seen behind it.
   const foot = vec2(uv.x, uv.y - kept.w / 4.5 / MARGIN_Y)
-  const lit = sunOn(foot) * smoothstep(-0.035, 0.01, ELEV)
+  const sunny = sunOn(foot)
+  const lit = sunny * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * 1.2 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
@@ -1320,7 +1322,7 @@ const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, sky
   col = vec3(mix(col, vec3(haze * 0.8), 0.03 + 0.48 * (1 - exp(-0.032 * z))))
   col = vec3(mix(col, tint, fogAt(y, z, at)))
 
-  return vec3(mix(under * groundShade(uv, under.g), col, tree.x))
+  return vec3(mix(under * groundShade(uv, under.g, sunny), col, tree.x))
 }
 
 // ---- shader-fixed/fireflies.ts

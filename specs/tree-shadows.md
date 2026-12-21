@@ -57,3 +57,4 @@ Measured in the flight demo at noon, in a close pass over spruces (flight slider
 - **Changes** `shader/treeshadow.ts`, `shader/pines.ts`, `shader/pinelight.ts`, a new `shader-fixed/treeshadow.ts`, `shader-fixed/pinelight.ts`, `shader-fixed/main.ts`, `scripts/build-shader.mts`, the demo's `passes.glsl` and `build.mjs`.
 - **Steps** the spec, the flight view with its demo, the fixed view.
 - **Docs** this spec.
+- **After the merge** the fixed view fell to 0.99 with the newer `main`. `groundShade` now takes the sun lookup the tree light already made and blends the two shadow sides before the shadow rule, which brings it back to 1.00.
