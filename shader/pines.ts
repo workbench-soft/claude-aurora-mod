@@ -5,6 +5,7 @@
 //   pines: x distance, y shade of the needles (8 on snow), z its side and kind, all times w, the cover
 import { abs, buffer, clamp, dot, floor, fract, max, min, mix, shapes, size, smoothstep, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
+import { HORIZON } from './drift'
 import { AHEAD, EYE, RIGHT } from './flight'
 import { land } from './land'
 import { hash2, noise2, step01 } from './noise'
@@ -70,7 +71,7 @@ export const cards = shapes(
     const y = mix(min(-0.02, tip.y) - 0.3 * tall * min(1, abs(across) + rise), tall * 1.04, floor(vertex / 2))
 
     return {
-      at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - 0.21 * depth) * 2, 0, depth),
+      at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
       a: vec4(x, y / tall, tall, depth),
       b: vec4(b, across, rise, cell.x + cell.y * 57 + 5000 * kind),
       hide: grows < 0.15 || depth < 0.05,

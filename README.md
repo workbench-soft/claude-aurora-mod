@@ -60,6 +60,22 @@ mouse stops. It passes its goal by under 2 % and settles.
   the same from JavaScript.
 - **Reduce Motion** the lean is off.
 
+## How the flight view starts
+
+The flight view opens on the sky alone, then the camera tilts down to the
+mountains. The plan is in `specs/sky-first-start.md`.
+
+- **Still scene** the Svg under the flight shader (`SKY_FIRST` in
+  `hooks/scene.ts`) shows the sky only. Its land waits 4 seconds, then rises
+  into place over 5.
+- **Fade** the shader's first frame is clear and the picture fades in over
+  1.2 seconds, so the swap from the Svg shows no jump.
+- **Tilt** the horizon starts 0.8 of a screen height under its place and
+  rises over 6 seconds (`DIP` in `shader/drift.ts`).
+- **Weak GPU** the app shows the Svg alone there, so the Svg's own rise
+  brings the mountains.
+- **Reduce Motion** the land stands from the first moment, with no tilt.
+
 ## Demo pages
 
 Both pages are browser copies of the renderer, with sliders for the time of
@@ -67,6 +83,8 @@ day, the season and the weather. Open them in Chrome:
 
 - `demo/drone/aurora-drone.html` the drone flight. Press Fly, or drag the
   Flight slider. Move the mouse over the picture to lean the camera.
+  The page opens with the same fade and tilt. `?tilt=3` holds the opening at
+  3 seconds, and a slider's key sets its value, such as `?ph=0.02` for night.
 - `demo/fixed-view.html` the fixed view.
 
 The flight page is built from `demo/drone/src/` and `demo/base/fs.glsl` by

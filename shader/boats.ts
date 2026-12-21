@@ -3,6 +3,7 @@
 // when it looks along their course. `pinelight` lights them. They are laid up in winter.
 import { abs, clamp, cos, dot, floor, max, mix, pow, shapes, sin, size, smoothstep, step, vec2, vec3, vec4 } from 'claude-code/shader'
 import { T } from './daylight'
+import { HORIZON } from './drift'
 import { AHEAD, EYE, RIGHT } from './flight'
 import { land } from './land'
 import { pines } from './pines'
@@ -37,7 +38,7 @@ export const fleet = shapes(
     const y = mix(-0.14, 0.21, floor(vertex / 2))
 
     return {
-      at: vec4(((dot(rel, RIGHT) + x * max(abs(RIGHT.x), 0.35)) * 3 * size.y) / size.x, ((rel.y + y) * 1.5 - 0.21 * depth) * 2, 0, depth),
+      at: vec4(((dot(rel, RIGHT) + x * max(abs(RIGHT.x), 0.35)) * 3 * size.y) / size.x, ((rel.y + y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
       a: vec4(x * (cos(turn) < 0 ? -1 : 1), y, depth, 0),
       b: vec4(0),
       hide: depth < 0.3 || COLD > 0.98,

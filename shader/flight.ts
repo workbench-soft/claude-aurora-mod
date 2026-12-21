@@ -7,7 +7,7 @@
 import { buffer, cos, dot, floor, fract, sin, size, sqrt, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
-import { LEAN } from './drift'
+import { HORIZON, LEAN } from './drift'
 
 /** Seconds a lap takes. */
 const LAP = 210
@@ -87,9 +87,9 @@ export const AHEAD = vec3(TURN.y, 0, TURN.x)
 /** How far the sky's flat layers slide across the screen for this heading, in screen heights. */
 export const PAN = 1.5 * YAW
 
-/** The ray through a screen point, 1.5 long forward: `EYE + lens * depth / 1.5` is the point `depth` ahead. The horizon sits low, leaving the sky for the aurora. */
+/** The ray through a screen point, 1.5 long forward: `EYE + lens * depth / 1.5` is the point `depth` ahead. The horizon starts under the screen and rises to its place (`drift`). */
 export const lens = (point: vec2) =>
-  vec3(RIGHT * ((point.x - size.x * 0.5) / size.y) + vec3(0, point.y / size.y - 0.29, 0) + AHEAD * 1.5)
+  vec3(RIGHT * ((point.x - size.x * 0.5) / size.y) + vec3(0, point.y / size.y - HORIZON, 0) + AHEAD * 1.5)
 
 /** The two highest summits on the screen, for the clouds that sit on them. */
 export const SUMMIT_LEFT = vec2(SUMMITS.xy)

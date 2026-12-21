@@ -62,7 +62,7 @@ vec2 apex(vec4 p0,vec4 p1,vec4 p2,vec4 p3){
 out vec4 o;
 vec4 plane(float x,float j){j=clamp(j,0.,D-1.);vec4 s=texture(strata,vec2(x,(j+.5)/D));s.z=depthOf(j);return s;}
 void main(){
-  vec2 uv=gl_FragCoord.xy/size;float e=(uv.y-.5+.21)/1.5;
+  vec2 uv=gl_FragCoord.xy/size;float e=(uv.y-.5+.21+dip)/1.5;
   float lo=-1.,hi=NB;
   for(int i=0;i<8;i++){float mid=floor((lo+hi)*.5);if(mid>lo&&mid<hi){float P=texture(skyline,vec2(uv.x,(mid+.5)/NB)).x;if(P>=e)hi=mid;else lo=mid;}}
   if(hi>=NB){vec4 last=texture(skyline,vec2(uv.x,(NB-.5)/NB));float pw=2./(1.5*size.y);
@@ -137,7 +137,7 @@ void main(){
   vec2 xz=g.zw+rr*cx;float y=g.x+cy;
   float zd=dot(xz-cam.xz,fw),xr=dot(xz-cam.xz,rr);
   va=vec4(cx,cy/tall,tall,zd);vb=vec4(h2,gx,k,c*1.+r*57.+5000.*kind);
-  gl_Position=(g.y<.15||zc<.05)?vec4(2,2,2,1):vec4(xr*1.5/W,((y-cam.y)*1.5-.21*zd)*2.,0.,zd);
+  gl_Position=(g.y<.15||zc<.05)?vec4(2,2,2,1):vec4(xr*1.5/W,((y-cam.y)*1.5-(.21+dip)*zd)*2.,0.,zd);
   gl_Position.x*=2.;
 }
 //## pinesF
@@ -204,7 +204,7 @@ void main(){
   dark*=.75+.25*noise2(q*45.+cell);
   float day=smoothstep(-.01,.06,sun.y)*(.35+.65*smoothstep(0.,.2,sun.y));
   float lineT=mix(3.8,-1.,smoothstep(-.02,.25,sun.y));
-  float hgt=cam.y+(gl_FragCoord.y/size.y-.29)*land.x/1.5;
+  float hgt=cam.y+(gl_FragCoord.y/size.y-.29+dip)*land.x/1.5;
   dark*=.5*smoothstep(WATER,WATER+.03,hgt)*day*mix(1.,.45,bare)*exp(-.05*z)*step(.5,land.y)*smoothstep(.25,.1,abs(land.x-z-gz));
   float cover=tree+(1.-tree)*dark;
   if(cover<=0.)discard;
@@ -251,7 +251,7 @@ float snowOn(vec4 md,vec4 bd,float patch_,float up,float h,float line){
   return smoothstep(.36,.5,hold*smoothstep(line-.15,line+.55,h+lift)+.16*(bd.w-.5));}
 void main(){
   vec2 uv=gl_FragCoord.xy/floor(size*RS+.5);vec2 q=vec2((uv.x-.5)*size.x/size.y,uv.y-.5);
-  vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;
+  vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21+dip,0.)+fw*1.5;
   float zd=texture(gb,uv).x;vec3 pos=cam+rdu*(zd/1.5);float t=zd*length(rdu)/1.5;
   vec4 a4=texture(atlas,(pos.xz-AO)/AS);vec3 n0=normalize(vec3(a4.x,min(sqrt(max(1.-a4.x*a4.x-a4.y*a4.y,0.)),a4.z),a4.y));
   float steep=smoothstep(.8,.45,n0.y),patch_=noise2(pos.xz*.55);

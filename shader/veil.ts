@@ -3,6 +3,7 @@
 import { buffer, clamp, mix, normalize, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { clouds, halo, skyColor } from './atmosphere'
+import { DIP } from './drift'
 import { lens, PAN, SUMMIT_LEFT, SUMMIT_REACH, SUMMIT_RIGHT } from './flight'
 import { land } from './land'
 import { cirrus, lensClouds } from './highclouds'
@@ -26,9 +27,13 @@ export const backVeil: Buffer = buffer(WISPS, p => {
 })
 
 export const capVeil: Buffer = buffer(HEAPS, p => {
+  // The summits stay inside this band of the screen, at rest and while the camera tilts down.
+  if (p.uv.y < 0.3 || p.uv.y > 0.9) {
+    return vec4(0)
+  }
   const haze = hazeAt(vec3(normalize(lens(p.point))))
   const x = (p.point.x - size.x * 0.5) / size.y + PAN
-  const Y = p.point.y / size.y
+  const Y = p.point.y / size.y + DIP
 
   return vec4(lensClouds(vec4(summitClouds(vec4(0), haze, x, Y)), haze, x, Y))
 })

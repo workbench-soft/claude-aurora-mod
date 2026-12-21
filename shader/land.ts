@@ -3,11 +3,12 @@
 //   land: x depth ahead of the camera, y how much of the pixel the land covers
 import { buffer, clamp, floor, max, mix, size, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
+import { HORIZON } from './drift'
 import { EYE } from './flight'
 import { COLUMNS, depthOf, PLANES, RUNS, skyline, strata } from './strata'
 
 export const land: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 }, p => {
-  const slope = (p.uv.y - 0.29) / 1.5
+  const slope = (p.uv.y - HORIZON) / 1.5
   let lo = -1
   let hi = RUNS
   for (let i = 0; i < 7; i += 1) {

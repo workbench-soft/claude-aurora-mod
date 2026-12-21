@@ -2,6 +2,7 @@
 // so it costs no pass of its own: it lies down the slope, away from the sun, long at dawn and short at noon.
 import { abs, dot, exp, floor, length, max, min, mix, size, smoothstep, vec2, vec4 } from 'claude-code/shader'
 import { ELEV, SUN } from './daylight'
+import { HORIZON } from './drift'
 import { AHEAD, EYE, RIGHT } from './flight'
 import { COLD } from './seasons'
 import { WATER } from './terrain'
@@ -31,7 +32,7 @@ export const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
   const blur = ((2.5 * z) / (1.5 * size.y)) * (0.5 + 0.5 / b4.z) + 0.05 * tall * along
   const shape = smoothstep(wide + blur, wide - blur, across) * smoothstep(-0.03, 0, along) * smoothstep(1, 0.9, along)
   // It lies only on sunlit ground at the depth it reaches, and stays off the water.
-  const height = EYE.y + ((high - 0.29) * found.x) / 1.5
+  const height = EYE.y + ((high - HORIZON) * found.x) / 1.5
   const ground = (found.y > 0.5 ? 1 : 0) * smoothstep(0.25, 0.1, abs(found.x - z - deep)) * smoothstep(WATER, WATER + 0.03, height)
 
   return shape * ground * 0.5 * SUNLIT * smoothstep(SHADE_LINE, SHADE_LINE + 0.9, height) * mix(1, 0.45, bare) * exp(-0.05 * z)

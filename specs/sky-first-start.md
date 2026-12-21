@@ -27,9 +27,10 @@ and the mountains come up from the bottom edge to where they stand today.
 - **Clock** `shader/drift.ts` widens `lean`, the buffer that keeps the mouse lean, from 1 texel to 2. The second texel counts the seconds since the first frame, in steps capped at 0.05 s. So a slow first frame does not skip the tilt, and the view stays at 24 passes.
 - **Tilt** `DIP` in `shader/drift.ts` is how far the horizon sits below its place, in screen heights. `HORIZON` is `0.29 - DIP`.
 - **Rays** `lens` in `shader/flight.ts`, `shader/land.ts` and `shader/treeshadow.ts` use `HORIZON` where they held 0.29. The tree and boat cards in `shader/pines.ts` and `shader/boats.ts` use `0.5 - HORIZON` where they held 0.21.
-- **Flat layers** the stars, the aurora, the cloud veils, the far ranges, the ground mist and the fireflies are placed by screen height. They take the height plus `DIP`, so they slide with the land.
+- **Flat layers** the stars, the aurora, the summit clouds, the far ranges, the ground mist and the fireflies are placed by screen height. They take the height plus `DIP`, so they slide with the land.
+- **Sky band** at rest no engine draws the aurora, the Milky Way, the moon or the clouds under 0.35 of the screen, since the ranges hide the sky there. The tilt keeps that rule. The sky under the line holds its stars, and the rest fades out toward the line from 0.8 of the screen. The summit clouds fade in the same way between 0.3 and 0.45. Both fades end once `DIP` is 0.
 - **Fade** `FADE_IN` in `shader/drift.ts` runs from 0 to 1 over the first 1.2 seconds. The picture in `shader/main.ts` multiplies its colour and its cover by it.
-- **Demo** `demo/drone/src/` gets the same `DIP` and fade, over a page background in the Svg's sky colours. `?tilt=` sets the seconds since the start, for still shots.
+- **Demo** `demo/drone/src/` gets the same `DIP`, sky band and fade, over a page background in the Svg's dark sky colours. `?tilt=` sets the seconds since the start, for still shots. A slider's key in the address sets its value.
 
 ## Limits
 
@@ -43,6 +44,7 @@ and the mountains come up from the bottom edge to where they stand today.
 - **Weak GPU** a hook can't tell whether the person got the shader. So the Svg brings its own land in after a wait. A machine that stays on the Svg gets the mountains about 9 seconds after the start.
 - **Wait of 4 seconds** the shader's first frame comes well inside it on a fast GPU, so the land of the Svg does not show under the fade.
 - **One buffer** the clock shares `lean`'s buffer, since the view has no pass to spare.
+- **Skips stay on the screen** the validator charges a pass for each pixel it can't prove skipped. A skip tested against the tilted height cost 0.12 of sharpness. So each skip tests the screen height, and the sky band above is the price.
 
 ## Checks
 
@@ -55,6 +57,7 @@ and the mountains come up from the bottom edge to where they stand today.
 ### 2026-12-21 Start on the sky, then tilt down to the mountains
 
 - **Why** the owner asked for a fallback that shows the sky alone, and a slow camera move to the mountains once the shader is ready.
-- **Changes** `hooks/scene.ts` and `hooks/backdrop.tsx` for the Svg. `shader/drift.ts`, `flight.ts`, `land.ts`, `treeshadow.ts`, `pines.ts`, `boats.ts`, `aurora.ts`, `veil.ts`, `water.ts` and `main.ts` for the tilt. The demo sources and the built files.
+- **Changes** `hooks/scene.ts` and `hooks/backdrop.tsx` for the Svg. `shader/drift.ts`, `flight.ts`, `land.ts`, `treeshadow.ts`, `pines.ts`, `boats.ts`, `aurora.ts`, `veil.ts` and `main.ts` for the tilt. The demo sources and the built files.
 - **Steps** the spec, the Svg, the engines, the demo, the README.
 - **Docs** `README.md`.
+- **Not proven in the app** the fade over the Svg, the Svg's rise on a weak GPU and the app's handling of the Svg under Reduce Motion were seen only in Chrome.

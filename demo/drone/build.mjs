@@ -6,7 +6,7 @@ const base = readFileSync(here + '../base/fs.glsl', 'utf8')
 const cut = base.indexOf('void main(){')
 let lib = base.slice(0, cut).replace(/^precision highp float;\n/, '').replace(/^uniform [^\n]*\n/, '')
 let main = base.slice(cut)
-const U = 'uniform vec2 size;uniform float ph,se,cl,fi,mi,mf,ah,hu,tm,ff,ec,ci,cp,ln,sr,sf,wf;\n'
+const U = 'uniform vec2 size;uniform float ph,se,cl,fi,mi,mf,ah,hu,tm,ff,ec,ci,cp,ln,sr,sf,wf,dip,fadeIn;\n'
 const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('missing: ' + a.slice(0, 60)); return s.split(a).join(b) }
 // reference: the old picture with the sway off
 const ref = 'precision highp float;\n' + U + lib + rep(main, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));', 'vec2 sw=vec2(0.);')
@@ -38,8 +38,12 @@ vec4 boat(vec2 p,float e){
 lib = rep(lib, 'clamp(fogAmt*1.5*low', 'clamp(max(fogAmt,.14+.08*WT)*1.5*low') + readFileSync(here + 'src/film.glsl', 'utf8')
 let m = main
 m = rep(m, 'vec2 sw=vec2(.2*sin(tm*.07),.05*sin(tm*.045+1.));vec3 ro=vec3(sw.x,1.7+sw.y,0);vec3 rd=normalize(vec3(q.x,q.y+.21,1.5));',
-  'vec3 ro=cam;vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;vec3 rd=normalize(rdu);float Xs=X+1.5*yaw;vec2 uv=point/size;')
+  // The opening tilt: `dip` is how far the horizon sits below its place. H stays the height on the screen, Y and q become heights in the settled frame.
+  'vec2 uv=point/size;float H=Y;Y+=dip;q.y+=dip;point.y+=dip*size.y;vec3 ro=cam;vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;vec3 rd=normalize(rdu);float Xs=X+1.5*yaw;')
 m = rep(m, 'vec3 moA=vec3(0.,0.,1.);', 'vec3 moA=fw;')
+// As in the mod: the sky's lights and clouds are drawn above a line of the screen alone. While the camera tilts down, the sky under it keeps its stars and the rest fades out toward it.
+m = rep(m, 'vec3 col=base+star*vec3(.85,.9,1.)*NIGHT;', 'vec3 col=base+star*vec3(.85,.9,1.)*NIGHT;vec3 plain=col;float tilting=smoothstep(0.,.25,dip);')
+m = rep(m, '  fogTint=haze*1.12', '  col=mix(plain,col,H>.35?mix(1.,smoothstep(.36,.8,H),tilting):0.);\n  fogTint=haze*1.12')
 m = rep(m, 'vec2 cell=floor(vec2(X,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(X,Y)*90.)', 'vec2 cell=floor(vec2(Xs,Y)*90.);float hh=hash2(cell);vec2 sp=fract(vec2(Xs,Y)*90.)')
 // The far ranges: each one stands on a circle round the home view, so it holds its bearing and its height over the horizon in flight.
 m = rep(m, 'float sk=.455-.06*smoothstep(.75,.1,X)-.018*float(k)+(.11-.006*float(k))*(ridge1(X*(1.7+.3*float(k))+float(k)*11.3)-.3);\n    col=fogBand(col,Y,X,sk-.004,float(k));',
@@ -104,7 +108,7 @@ m = rep(m, '  lc=pow(1.-exp(-lc*1.5),vec3(.4545));\n  lc=mix(lc,haze,1.-exp(-.02
 m = rep(m, 'vec2 cq=vec2(q.x,Y)+sw*1.5/22.;', `vec2 cq=vec2(q.x+1.5*yaw,Y);
   // The summit clouds hang at the summits' depth: land nearer than that hides them, and a summit stands half inside its own cloud.
   float xl=sumL.x+1.5*yaw,xr=sumR.x+1.5*yaw;float reach=sumL.x>5.?(sumR.x>5.?12.:sumR.z):(sumR.x>5.?sumL.z:mix(sumL.z,sumR.z,clamp((cq.x-xl)/(xr-xl+1e-4),0.,1.)));
-  float capShow=mix(1.,smoothstep(reach-.6,reach+.6,g4.x),cover);`)
+  float capShow=mix(1.,smoothstep(reach-.6,reach+.6,g4.x),cover)*mix(1.,smoothstep(.3,.45,H),tilting);`)
 m = rep(m, '*.95*cp);}}', '*.95*cp*capShow);}}')
 m = rep(m, 'a*.9*ln);}}}', 'a*.9*ln*capShow);}}}')
 m = rep(m, 'vec2 sm=sIdx==0?vec2(-.368,.555):vec2(.154,.535);', 'vec3 s3=sIdx==0?sumL:sumR;vec2 sm=vec2(s3.x+1.5*yaw,s3.y);')
@@ -144,7 +148,7 @@ m = m.slice(0, p0) + `  // two sailing boats on the lake, each with its wavering
     lc=mix(lc,fogTint,fogAt(pp.y,z,pp.xz));col=mix(col,lc,min(tr.a,1.));}
 ` + m.slice(p1)
 m = rep(m, '.3*smoothstep(2.6,.9,hc)*smoothstep(7.,18.,t)', '.42*smoothstep(2.8,.9,hc)*smoothstep(6.,16.,t)')
-m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(grade(col,uv,rd,haze),1);')
+m = rep(m, 'gl_FragColor=vec4(col,1);', 'o=vec4(grade(col,uv,rd,haze)*fadeIn,fadeIn);')
 const NU = 'uniform vec3 cam,sumL,sumR;uniform float yaw;uniform vec2 AO,AS;uniform sampler2D gb,atlas,pinesTex;\n'
 const H = '#version 300 es\nprecision highp float;\n'
 const passes = Object.fromEntries(readFileSync(here + 'src/passes.glsl', 'utf8').split('//## ').slice(1).map(s => [s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n') + 1)]))

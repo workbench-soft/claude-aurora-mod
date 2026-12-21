@@ -10,7 +10,7 @@ import { atlas } from './atlas'
 import { aurora } from './aurora'
 import { fleet } from './boats'
 import { NIGHT } from './daylight'
-import { lean } from './drift'
+import { DIP, FADE_IN, lean, TILTING } from './drift'
 import { grade } from './film'
 import { fireflies } from './fireflies'
 import { AHEAD, heading, lens, OVERHEAD, PAN, pose, summits } from './flight'
@@ -36,35 +36,46 @@ import { AURORA_POWER } from './weather'
 const sky = picture(p => {
   const W = size.x / size.y
   const X = p.point.x / size.y
-  const Y = p.point.y / size.y
+  // H is the height on the screen, Y the height in the settled frame: the flat layers slide with the land while the camera tilts down.
+  const H = p.point.y / size.y
+  const Y = H + DIP
   const ray = lens(p.point)
   const rd = vec3(normalize(ray))
   const base = skyColor(rd)
   const ring = halo(rd)
   const haze = vec3(base + ring * 0.5)
   const glow = NIGHT * AURORA_POWER * AURORA_SEASON
-  const lights = vec4(aurora.sample(vec2(p.uv.x, max(p.uv.y, 0.36))))
-  let col = vec3(base)
-  // The far ranges hide the sky below this line. The stars and the ranges slide with the camera's heading.
-  if (Y > 0.35) {
-    col = vec3(base + stars(X + PAN, Y) * vec3(0.85, 0.9, 1) * NIGHT + lights.rgb * 1.15 * glow)
-    col = vec3(col + meteors(X, Y, W) * NIGHT + milkyWay(rd))
-    col = vec3(veiled(vec3(moon(rd, col, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
-    col = vec3(rainbow(col, rd))
+  const lights = vec4(aurora.sample(vec2(p.uv.x, max(p.uv.y, 0.36 - DIP))))
+  // The stars and the ranges slide with the camera's heading.
+  let col = vec3(base + stars(X + PAN, Y) * vec3(0.85, 0.9, 1) * NIGHT)
+  // At rest the far ranges hide the sky below this line, so no engine draws its lights and clouds there.
+  // While the camera tilts down, the sky under the line keeps its stars and the rest fades out toward it.
+  if (H > 0.35) {
+    let full = vec3(col + lights.rgb * 1.15 * glow + meteors(X, Y, W) * NIGHT + milkyWay(rd))
+    full = vec3(veiled(vec3(moon(rd, full, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
+    col = vec3(mix(col, vec3(rainbow(full, rd)), mix(1, smoothstep(0.36, 0.8, H), TILTING)))
   }
   const tint = fogTint(haze)
-  col = vec3(farRanges(col, haze, tint, Y, p.uv.x))
+  // The land only moves down the screen in the tilt, so each line it stays under holds on the screen too.
+  if (H <= 0.64) {
+    col = vec3(farRanges(col, haze, tint, Y, p.uv.x))
+  }
 
   const above = vec3(OVERHEAD)
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, X - 0.5 * W + PAN))))
+  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, X - 0.5 * W + PAN) * mix(1, smoothstep(0.3, 0.45, H), TILTING))))
   col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
-  col = vec3(rainAndLightning(vec3(groundMist(col, tint, X, Y)), haze, X, Y, W))
-  col = vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
+  if (H <= 0.2) {
+    col = vec3(groundMist(col, tint, X, Y))
+  }
+  col = vec3(snowfall(vec3(rainAndLightning(col, haze, X, Y, W)), haze, X, Y))
+  if (H <= 0.36) {
+    col = vec3(col + fireflies(X, Y))
+  }
 
-  return vec4(grade(col, p.uv, rd, haze), 1)
+  return vec4(grade(col, p.uv, rd, haze) * FADE_IN, FADE_IN)
 })
 
 export default shader({ fps: 30, passes: [lean, pose, heading, summits, atlas, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })

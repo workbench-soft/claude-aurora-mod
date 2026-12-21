@@ -3,6 +3,7 @@
 body{margin:0;background:#0b0d16;color:#d8dcf0;font:14px system-ui,sans-serif}
 h1{font-size:18px;margin:16px 20px 4px}h2{font-size:15px;margin:18px 20px 6px}
 p{margin:0 20px 10px;color:#9aa0c0}
+#live{background:linear-gradient(#02040b,#090d26 55%,#161c3f)}
 canvas.view{display:block;width:calc(100% - 40px);margin:0 20px;border-radius:10px;aspect-ratio:16/10}
 .panel{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 20px;margin:12px 20px}
 label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#aab}label b{color:#e8ebff;font-weight:600}
@@ -10,10 +11,10 @@ input[type=range]{width:100%}.buttons{margin:8px 20px;display:flex;gap:8px;flex-
 button{background:#23284a;color:#e8ebff;border:1px solid #3b4278;border-radius:6px;padding:6px 12px;cursor:pointer}
 </style></head><body>
 <h1>Aurora drone</h1>
-<p>The new renderer: the land and the pines are redrawn every frame, so the camera can fly. Press Fly, or drag the flight slider. Move the mouse over the picture and the camera leans toward it.</p>
+<p>The new renderer: the land and the pines are redrawn every frame, so the camera can fly. Press Fly, or drag the flight slider. Move the mouse over the picture and the camera leans toward it. The page opens as the mod does: the still scene's sky, the picture fading in over it, then a slow tilt down to the land.</p>
 <canvas id="live" class="view"></canvas>
 <div class="buttons">
-<button id="fly">Fly</button><button id="play">Run the clock</button>
+<button id="again">Replay the start</button><button id="fly">Fly</button><button id="play">Run the clock</button>
 <button data-p="0.02">Night</button><button data-p="0.255">Sunrise</button><button data-p="0.45">Noon</button><button data-p="0.737">Sunset</button>
 <button data-s="0">Winter</button><button data-s="1">Spring</button><button data-s="2">Summer</button><button data-s="3">Autumn</button>
 </div>
@@ -69,7 +70,7 @@ const drawRef=()=>{rgl.viewport(0,0,refc.width,refc.height);rgl.uniform2f(rgl.ge
 const pose=()=>{const f=flight(u.fl);u.cam=[f.cam[0],f.cam[1]+lean.y*.03,f.cam[2]];u.yaw=f.yaw+lean.x*.025;u.sumL=summit(SUMMITS[0],[-.368,.555]);u.sumR=summit(SUMMITS[1],[.154,.535])};
 const summit=(w,home)=>{if(!w)return [...home,1];const dx=w[0]-u.cam[0],dz=w[2]-u.cam[2],zd=dx*Math.sin(u.yaw)+dz*Math.cos(u.yaw),xr=dx*Math.cos(u.yaw)-dz*Math.sin(u.yaw);if(zd<1)return[9,9,1];return[xr/zd*1.5,(w[1]-u.cam[1])/zd*1.5-.21+.5,zd]};
 const fmt=(k,v)=>k==='ph'?(()=>{const m=Math.round(v*1440);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')})():v.toFixed(k==='fl'?3:2);
-for(const [k,name,min,max,val,step] of S){u[k]=val;const l=document.createElement('label');l.innerHTML=`<span>${name}: <b></b></span>`;const i=document.createElement('input');Object.assign(i,{type:'range',min,max,step,value:val});
+for(const [k,name,min,max,v0,step] of S){const val=QS.has(k)?+QS.get(k):v0;u[k]=val;const l=document.createElement('label');l.innerHTML=`<span>${name}: <b></b></span>`;const i=document.createElement('input');Object.assign(i,{type:'range',min,max,step,value:val});
  i.oninput=()=>{u[k]=+i.value;l.querySelector('b').textContent=fmt(k,u[k]);draw()};l.append(i);box.append(l);inputs[k]=i;l.querySelector('b').textContent=fmt(k,val)}
 const set=(k,v)=>{inputs[k].value=v;inputs[k].oninput()};
 const fit=()=>{for(const c of [live,refc]){const r=c.getBoundingClientRect();c.width=Math.round(r.width);c.height=Math.round(r.height)}};fit();
@@ -86,6 +87,11 @@ const leanStep=now=>{const h=Math.min((now-lean.t)/1000,.05);lean.t=now;for(cons
 const leanTo=(x,y)=>{lean.ax=x;lean.ay=y;if(!lean.on){lean.on=true;lean.t=performance.now();requestAnimationFrame(leanStep)}};
 live.addEventListener('pointermove',e=>{const r=live.getBoundingClientRect();leanTo((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)});
 live.addEventListener('pointerleave',()=>leanTo(0,0));
-window.lab={u,lean,leanTo,set,drawNow,gl,T,P,run,frame,pose,cfg,lod};tools(window.lab);
+// The opening, as in the shader's `drift` engine: `s` is the seconds since the first frame. ?tilt= holds the page at that many seconds, for still shots.
+const ease=(a,b,x)=>{const t=Math.min(Math.max((x-a)/(b-a),0),1);return t*t*(3-2*t)};
+const opening=s=>{u.dip=.8*(1-ease(.4,6.4,s));u.fadeIn=ease(0,1.2,s)};
+const replay=()=>{let s=0,prev=performance.now();const step=now=>{s+=Math.min((now-prev)/1000,.05);prev=now;opening(s);if(!flying&&!clock)draw();if(s<6.5)requestAnimationFrame(step)};opening(0);requestAnimationFrame(step)};
+document.getElementById('again').onclick=replay;if(QS.has('tilt'))opening(+QS.get('tilt'));else replay();
+window.lab={u,lean,leanTo,opening,set,drawNow,gl,T,P,run,frame,pose,cfg,lod};tools(window.lab);
 draw();
 </script></body></html>
