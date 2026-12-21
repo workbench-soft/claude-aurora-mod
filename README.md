@@ -8,6 +8,8 @@ living mountain scene behind the chat and adds a session dashboard.
   fog, storms with lightning, rainbows, snow and blizzards.
 - **Two views** a drone flight over a lake with boats, waterfalls and three
   kinds of trees, and a sharper fixed view.
+- **Mouse drift** the camera leans a little toward the mouse, with the weight
+  of a real camera.
 - **Theme** dusk colours and soft message cards.
 - **Band and pane** the last turn's numbers above the prompt, and a live
   session dashboard.
@@ -37,13 +39,31 @@ it back on.
 | `/aurora` | Open the session dashboard pane                       |
 | `/band`   | Show or hide the last turn band                       |
 
+## Mouse drift
+
+Move the mouse over the Claude window and the camera leans toward it. The lean
+eases in over about a second, passes its goal by under 3 % and settles.
+
+- **Where the mouse comes from** the app gives the shader its pointers. The
+  `drift` engine in `shader/` and `shader-fixed/` reads the first one.
+- **Spring** one texel keeps the lean and its speed between frames. Each frame
+  a spring pulls the lean toward the pointer. With the mouse outside the
+  window the lean eases back to the middle.
+- **Fixed view** whole layers slide (`shader-fixed/pan.ts`). The land and the
+  veils move the most. The sky, the stars and the far ranges move half as far.
+  The slide stays inside the land layer's 6 % margin.
+- **Flight view** the camera turns up to 0.025 radians toward the mouse and
+  rises or sinks up to 0.03 (`shader/flight.ts`). The flight demo page does
+  the same from JavaScript.
+- **Reduce Motion** the lean is off.
+
 ## Demo pages
 
 Both pages are browser copies of the renderer, with sliders for the time of
 day, the season and the weather. Open them in Chrome:
 
 - `demo/drone/aurora-drone.html` the drone flight. Press Fly, or drag the
-  Flight slider.
+  Flight slider. Move the mouse over the picture to lean the camera.
 - `demo/fixed-view.html` the fixed view.
 
 The flight page is built from `demo/drone/src/` and `demo/base/fs.glsl` by

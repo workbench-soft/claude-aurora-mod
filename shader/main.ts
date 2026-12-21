@@ -10,6 +10,7 @@ import { atlas } from './atlas'
 import { aurora } from './aurora'
 import { fleet } from './boats'
 import { NIGHT } from './daylight'
+import { lean } from './drift'
 import { fireflies } from './fireflies'
 import { AHEAD, heading, lens, PAN, pose, summits } from './flight'
 import { banks, fogTint, groundMist } from './fog'
@@ -63,4 +64,4 @@ const sky = picture(p => {
   return vec4(col, 1)
 })
 
-export default shader({ fps: 30, passes: [pose, heading, summits, zenith, atlas, strata, runs, skyline, land, lay, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })
+export default shader({ fps: 30, passes: [lean, pose, heading, summits, zenith, atlas, strata, runs, skyline, land, lay, banks, waters, grove, pines, fleet, cards, aurora, galaxy, crests, backVeil, capVeil, sky] })

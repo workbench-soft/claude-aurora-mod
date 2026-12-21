@@ -1,9 +1,11 @@
 // The flight: the camera flies like a drone, a new route each lap, picked by the lap's number. Every route
 // leaves home and comes back the same way, so laps join smoothly. Between, it rounds a summit, drops
 // through the saddle, skims the lake or runs low up the river. It keeps facing the range.
+// It leans toward the mouse (`drift`): a small turn, and a little up or down.
 // The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
 import { buffer, cos, dot, floor, fract, sin, size, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
+import { LEAN } from './drift'
 
 /** Seconds a lap takes. */
 const LAP = 210
@@ -59,7 +61,7 @@ const flown = () => {
 }
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's cosine and sine, the two summits on screen. */
-export const pose: Buffer = buffer(ONE, () => flown())
+export const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.03, 0, LEAN.x * 0.025)))
 export const heading: Buffer = buffer(ONE, () => vec4(cos(pose.at(vec2(0, 0)).w), sin(pose.at(vec2(0, 0)).w), 0, 0))
 export const summits: Buffer = buffer(ONE, () => {
   const cam = vec4(pose.at(vec2(0, 0)))
