@@ -150,9 +150,11 @@ const view = (point: vec2) =>
   vec3(normalize(vec3((point.x - size.x * 0.5) / size.y, point.y / size.y - 0.5 + 0.21, 1.5)))
 
 /** The land is drawn once this much wider than the window, so a turned camera still finds land at the edges. */
-const MARGIN = 1.06
+const MARGIN = 1.2
+/** And this much taller, for the same reason. */
+const MARGIN_Y = 1.1
 /** The ray through a point of that wider drawing. */
-const bakedView = (point: vec2) => view(vec2(size.x * 0.5 + (point.x - size.x * 0.5) * MARGIN, point.y))
+const bakedView = (point: vec2) => view(vec2(size * 0.5 + vec2(point - size * 0.5) * vec2(MARGIN, MARGIN_Y)))
 
 /** Low near the camera, full height in the middle distance, gone past it: the far ranges are `ranges`. */
 const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
@@ -200,40 +202,56 @@ const TWILIGHT = exp(-pow((ELEV + 0.02) / 0.14, 2))
 const SUN_COLOR = vec3(mix(vec3(1, 0.38, 0.1), vec3(1, 0.94, 0.84), smoothstep(0, 0.28, ELEV)))
 
 // ---- shader-fixed/drift.ts
-// The camera leans toward the mouse, as a camera with weight would: it starts slowly, drifts on for about
-// 5 seconds after the mouse stops, passes its goal by a hair and settles. The app hands the shader its pointers, so the lean is kept here,
-// in one texel that holds the lean and its speed, and a spring pulls it toward the pointer each frame.
+// The camera answers the mouse, as a camera with weight would. It looks a little toward the pointer: most of
+// that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
+// that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
+// The app hands the shader its pointers, so the state is kept here, in two texels, and stepped each frame.
 
-/** How fast the spring pulls, a second, and how much it is damped: 1 would not pass the goal at all. */
-const PULL = 1.1
-const GRIP = 0.8
+/** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
+const EDGE = 0.7
+const SPEED = 0.25
 
-/** Where the camera wants to lean, from -1 to 1 each way, y up: a slow wander of its own, plus the first live pointer. Still under Reduce Motion. */
-const aim = () => {
+/** Where the first live pointer is, from -1 to 1 each way, y up. The middle with no pointer, or under Reduce Motion. */
+const mouse = () => {
   let to = vec2(0, 0)
   let found = 0
-  for (const mouse of pointers) {
-    if (found < 0.5 && mouse.gone < 0.001) {
-      to = vec2(vec2(mouse.where.xy) * 2 - 1)
+  for (const m of pointers) {
+    if (found < 0.5 && m.gone < 0.001) {
+      to = vec2(vec2(m.where.xy) * 2 - 1)
       found = 1
     }
   }
 
-  const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.35
+  return vec2(to * (1 - still))
+}
+/** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
+const push = (m: number, at: number) => {
+  const way = m > 0 ? 1 : -1
 
-  return vec2((to * 0.65 + wander) * (1 - still))
+  return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
 
-/** The lean in xy and its speed in zw. */
-const lean: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
-  const was = vec4(lean.at(vec2(0, 0)))
+/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. */
+const lean: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
-  const speed = vec2(was.zw + (vec2(aim() - was.xy) * PULL * PULL - was.zw * 2 * GRIP * PULL) * step)
+  const m = mouse()
+  const pan = vec4(lean.at(vec2(0, 0)))
+  const look = vec4(lean.at(vec2(1, 0)))
+  const want = vec2(push(m.x, pan.x), push(m.y, pan.y))
+  const speed = vec2(pan.zw + vec2(want - pan.zw) * (1 - exp(-step / 0.5)))
+  // With no push the pan floats back, over some 20 seconds, to a slow figure of its own.
+  const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.3 * (1 - still)
+  const idle = 1 - smoothstep(0, 0.05, abs(want.x) + abs(want.y))
+  const place = vec2(clamp(vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 8) * idle), -1, 1))
+  const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
+  const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
-  return first ? vec4(0, 0, 0, 0) : vec4(was.xy + speed * step, speed)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : vec4(quick, slow)
 })
-/** The lean this frame, from -1 to 1 each way and a hair past. The clamp tells the cost check its range. */
-const LEAN = vec2(clamp(vec2(vec4(lean.at(vec2(0, 0))).xy), -1.1, 1.1))
+const PLACE = vec4(lean.at(vec2(0, 0)))
+const LOOK = vec4(lean.at(vec2(1, 0)))
+/** The lean this frame, from -1 to 1 each way: three quarters pan, a quarter look. The clamp tells the cost check its range. */
+const LEAN = vec2(clamp(vec2(PLACE.xy * 0.75 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.25), -1, 1))
 
 // ---- shader-fixed/pan.ts
 // The camera turns: a slow look to one side and back, about two minutes there and back. It also leans
@@ -245,21 +263,17 @@ const LEAN = vec2(clamp(vec2(vec4(lean.at(vec2(0, 0))).xy), -1.1, 1.1))
 const PAN = 0.02 * sin(T * 0.05)
 /** How far the sky and the far ranges have slid. */
 const PAN_FAR = PAN * 0.5
-/** The picture shows the middle of the land's layer this much enlarged, so the layer has room to slide each way. */
-const ZOOM = 1.1
-/** The lean in screen heights: 0.95 of the room the layer has, across after the slow turn takes its part. */
-const LEAN_X = LEAN.x * max(0.95 * (((MARGIN - 1 / ZOOM) * 0.49 * size.x) / size.y - 0.02), 0.003)
-const LEAN_Y = LEAN.y * 0.95 * 0.5 * (1 - 1 / ZOOM)
-/** A screen point as the enlarged picture sees it, before any slide. */
-const zoomed = (point: vec2) => vec2(size * 0.5 + vec2(point - size * 0.5) / ZOOM)
+/** The lean in screen heights: 0.97 of the room the land's layer has, across after the slow turn takes its part. */
+const LEAN_X = LEAN.x * max(0.97 * (((MARGIN - 1) * 0.5 * size.x) / size.y - 0.02), 0.003)
+const LEAN_Y = LEAN.y * 0.97 * 0.5 * (MARGIN_Y - 1)
 
 /** Where the picture reads the land's layer: one smooth slide of the whole layer, free of crawl. */
 const landUV = (uv: vec2) =>
-  vec2(0.5 + ((uv.x - 0.5) / ZOOM + ((PAN + LEAN_X) * size.y) / size.x) / MARGIN, 0.5 + (uv.y - 0.5) / ZOOM + LEAN_Y)
+  vec2(0.5 + (uv.x - 0.5 + ((PAN + LEAN_X) * size.y) / size.x) / MARGIN, 0.5 + (uv.y - 0.5 + LEAN_Y) / MARGIN_Y)
 /** The point the veils are drawn for: they hang on the land, so they shift as far as it does. */
-const nearPoint = (point: vec2) => vec2(zoomed(point) + vec2(LEAN_X, LEAN_Y) * size.y)
+const nearPoint = (point: vec2) => vec2(point + vec2(LEAN_X, LEAN_Y) * size.y)
 /** The point the sky, the stars and the far ranges are drawn for: half the land's shift. */
-const farPoint = (point: vec2) => vec2(zoomed(point) + vec2(PAN_FAR + LEAN_X * 0.5, LEAN_Y * 0.5) * size.y)
+const farPoint = (point: vec2) => vec2(point + vec2(PAN_FAR + LEAN_X * 0.5, LEAN_Y * 0.5) * size.y)
 
 // ---- shader-fixed/weather.ts
 // Each day draws its own weather, so no two days and nights look alike. Every
@@ -1225,7 +1239,7 @@ const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, sky
   const dusted = smoothstep(1.4, 0.8, SNOWLINE) * 0.07 * smoothstep(0.4, 0.85, noise2(vec2(at.x * 5, y * 3.5))) * smoothstep(0.35, 0.9, tree.z)
   needle = vec3(mix(needle, vec3(0.92, 0.95, 1), dusted))
   // A tree stands in the light of its own foot, not of the slope seen behind it.
-  const foot = vec2(uv.x, uv.y - kept.w / 4.5)
+  const foot = vec2(uv.x, uv.y - kept.w / 4.5 / MARGIN_Y)
   const lit = sunOn(foot) * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * 1.2 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 0.84 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))

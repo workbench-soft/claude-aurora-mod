@@ -232,40 +232,56 @@ const GREEN = SEASON.w
 const COLD = smoothstep(1.4, 0.8, SNOWLINE)
 
 // ---- shader/drift.ts
-// The camera leans toward the mouse, as a camera with weight would: it starts slowly, drifts on for about
-// 5 seconds after the mouse stops, passes its goal by a hair and settles. The app hands the shader its pointers, so the lean is kept here,
-// in one texel that holds the lean and its speed, and a spring pulls it toward the pointer each frame.
+// The camera answers the mouse, as a camera with weight would. It looks a little toward the pointer: most of
+// that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
+// that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
+// The app hands the shader its pointers, so the state is kept here, in two texels, and stepped each frame.
 
-/** How fast the spring pulls, a second, and how much it is damped: 1 would not pass the goal at all. */
-const PULL = 1.1
-const GRIP = 0.8
+/** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
+const EDGE = 0.7
+const SPEED = 0.25
 
-/** Where the camera wants to lean, from -1 to 1 each way, y up: a slow wander of its own, plus the first live pointer. Still under Reduce Motion. */
-const aim = () => {
+/** Where the first live pointer is, from -1 to 1 each way, y up. The middle with no pointer, or under Reduce Motion. */
+const mouse = () => {
   let to = vec2(0, 0)
   let found = 0
-  for (const mouse of pointers) {
-    if (found < 0.5 && mouse.gone < 0.001) {
-      to = vec2(vec2(mouse.where.xy) * 2 - 1)
+  for (const m of pointers) {
+    if (found < 0.5 && m.gone < 0.001) {
+      to = vec2(vec2(m.where.xy) * 2 - 1)
       found = 1
     }
   }
 
-  const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.35
+  return vec2(to * (1 - still))
+}
+/** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
+const push = (m: number, at: number) => {
+  const way = m > 0 ? 1 : -1
 
-  return vec2((to * 0.65 + wander) * (1 - still))
+  return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
 
-/** The lean in xy and its speed in zw. */
-const lean: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
-  const was = vec4(lean.at(vec2(0, 0)))
+/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. */
+const lean: Buffer = buffer({ size: [2, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
-  const speed = vec2(was.zw + (vec2(aim() - was.xy) * PULL * PULL - was.zw * 2 * GRIP * PULL) * step)
+  const m = mouse()
+  const pan = vec4(lean.at(vec2(0, 0)))
+  const look = vec4(lean.at(vec2(1, 0)))
+  const want = vec2(push(m.x, pan.x), push(m.y, pan.y))
+  const speed = vec2(pan.zw + vec2(want - pan.zw) * (1 - exp(-step / 0.5)))
+  // With no push the pan floats back, over some 20 seconds, to a slow figure of its own.
+  const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.3 * (1 - still)
+  const idle = 1 - smoothstep(0, 0.05, abs(want.x) + abs(want.y))
+  const place = vec2(clamp(vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 8) * idle), -1, 1))
+  const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
+  const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
-  return first ? vec4(0, 0, 0, 0) : vec4(was.xy + speed * step, speed)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : vec4(quick, slow)
 })
-/** The lean this frame, from -1 to 1 each way and a hair past. The clamp tells the cost check its range. */
-const LEAN = vec2(clamp(vec2(vec4(lean.at(vec2(0, 0))).xy), -1.1, 1.1))
+const PLACE = vec4(lean.at(vec2(0, 0)))
+const LOOK = vec4(lean.at(vec2(1, 0)))
+/** The lean this frame, from -1 to 1 each way: three quarters pan, a quarter look. The clamp tells the cost check its range. */
+const LEAN = vec2(clamp(vec2(PLACE.xy * 0.75 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.25), -1, 1))
 
 // ---- shader/atmosphere.ts
 // The sky by time of day: night, the burning bands of dawn and dusk, the blue of
@@ -409,7 +425,7 @@ const flown = () => {
 }
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
-const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.07)))
+const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.15)))
 const heading: Buffer = buffer(ONE, () => vec4(sin(pose.at(vec2(0, 0)).w), skyColor(vec3(0, 1, 0))))
 const summits: Buffer = buffer(ONE, () => {
   const cam = vec4(pose.at(vec2(0, 0)))

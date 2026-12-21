@@ -43,25 +43,24 @@ it back on.
 
 ## Mouse drift
 
-The camera wanders slowly by itself. Move the mouse over the Claude window and
-the camera leans toward it. The camera
-has weight: the lean starts slowly and drifts on for about 5 seconds after the
-mouse stops. It passes its goal by under 2 % and settles.
+The camera answers the mouse, with the weight of a real camera.
 
+- **Look** the camera looks a little toward the pointer. Most of the move
+  comes within half a second, and the rest eases in over about 5 seconds.
+- **Edges** with the pointer in the outer part of the window the camera keeps
+  panning that way. It slows to a stop at the scene's limit.
+- **By itself** left alone, the camera floats back over a minute or so and
+  wanders slowly.
 - **Where the mouse comes from** the app gives the shader its pointers. The
-  `drift` engine in `shader/` and `shader-fixed/` reads the first one.
-- **Spring** one texel keeps the lean and its speed between frames. Each frame
-  a spring pulls the lean toward its goal: a slow wander, a loop of about a
-  minute, plus the pointer. With the mouse outside the window only the wander
-  is left.
-- **Fixed view** whole layers slide (`shader-fixed/pan.ts`). The land and the
-  veils move the most. The sky, the stars and the far ranges move half as far.
-  The picture shows the middle of the land layer enlarged by 10 %, so the
-  layer can slide about 6 % of the width and 4 % of the height each way.
-- **Flight view** the camera turns up to 0.07 radians toward the mouse and
-  rises or sinks up to 0.07 (`shader/flight.ts`). The flight demo page does
-  the same from JavaScript.
-- **Reduce Motion** the lean is off.
+  `drift` engine in `shader/` and `shader-fixed/` reads the first one and
+  keeps its state in two texels between frames.
+- **Reduce Motion** the drift is off.
+
+In the fixed view whole layers slide (`shader-fixed/pan.ts`). The land layer
+is baked 20 % wider and 10 % taller than the window, so it can slide about
+9 % of the width and 5 % of the height each way. The sky, the stars and the
+far ranges move half as far. In the flight view the camera turns up to 0.15
+radians and rises or sinks up to 0.07 (`shader/flight.ts`).
 
 ## Demo pages
 
