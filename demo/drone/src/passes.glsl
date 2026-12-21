@@ -11,7 +11,8 @@ void main(){
   float qx=(gl_FragCoord.x/C-.5)*W;float zd=depthOf(floor(gl_FragCoord.y));
   // The height comes from a map fixed in the world that holds, round each point, the highest ground within reach.
   // The reach grows with the gap between samples, so some sample always stands on a crest's full height: a summit keeps it as the camera turns.
-  float j=floor(gl_FragCoord.y),gap=LOD<.5?DZ:j<192.?.0125:j<384.?.025:j<640.?.05:.1;
+  // The gap grows over a stretch before each block's first plane: a step there would jump as the block moves on. LOD 2 is the old step.
+  float gap=LOD<.5?DZ:LOD>1.5?(floor(gl_FragCoord.y)<192.?.0125:floor(gl_FragCoord.y)<384.?.025:floor(gl_FragCoord.y)<640.?.05:.1):.0125+.0125*smoothstep(1.9,2.65,zd)+.025*smoothstep(6.2,7.45,zd)+.05*smoothstep(17.5,20.25,zd);
   vec2 at=cam.xz+(fw+rr*(qx/1.5))*zd;float t=AS.x/HW,sp=length(vec2(gap,zd*W/(1.5*C)))/t;
   vec4 a=texture(heights,(at-AO)/AS-.5/vec2(HW,HW*.75));float m=a.y;
   float h=HK<.01?ground(at,0.):sp<1.?mix(a.x,m,smoothstep(.75,1.,sp)):mix(m,a.w,smoothstep(1.5,2.,sp));

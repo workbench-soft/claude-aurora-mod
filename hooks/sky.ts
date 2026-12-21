@@ -818,7 +818,8 @@ const strata: Buffer = buffer({ size: [COLUMNS, PLANES], float: 32, filter: 'lin
   const across = ((p.uv.x - 0.5) * size.x) / size.y
   const depth = depthOf(p.cell.y)
   // The reach widens with the gap between samples, across and in depth, so a crest keeps its height as the camera turns.
-  const gap = p.cell.y < 192 ? 0.0125 : p.cell.y < 384 ? 0.025 : p.cell.y < 640 ? 0.05 : 0.1
+  // The gap grows over a stretch before each block's first plane: a step there would jump as the block moves on.
+  const gap = 0.0125 + 0.0125 * smoothstep(1.9, 2.65, depth) + 0.025 * smoothstep(6.2, 7.45, depth) + 0.05 * smoothstep(17.5, 20.25, depth)
   const reach = length(vec2(gap, (depth * size.x) / (size.y * 1.5 * COLUMNS))) / HEIGHTS_STEP
   const h = vec4(heightsAt(vec2(EYE.xz + (AHEAD.xz + RIGHT.xz * (across / 1.5)) * depth)))
   const height = reach < 1 ? mix(h.x, h.y, smoothstep(0.75, 1, reach)) : mix(h.y, h.z, smoothstep(1.5, 2, reach))
