@@ -4,7 +4,7 @@
 // lake, falls, water (both, drawn small), boats,
 // fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
 // weather (each day's draw), seasons and film (the grade laid over the finished picture).
-import { dot, max, mix, normalize, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { atan, dot, length, max, mix, normalize, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { halo, moon, skyColor, sunDisc } from './atmosphere'
 import { atlas } from './atlas'
 import { aurora } from './aurora'
@@ -13,7 +13,7 @@ import { NIGHT } from './daylight'
 import { DIP, FADE_IN, lean, TILTING } from './drift'
 import { grade } from './film'
 import { fireflies } from './fireflies'
-import { AHEAD, heading, lens, OVERHEAD, PAN, pose } from './flight'
+import { AHEAD, heading, lens, OVERHEAD, pose } from './flight'
 import { banks, fogTint, groundMist } from './fog'
 import { land } from './land'
 import { shadeLand } from './landlight'
@@ -47,8 +47,8 @@ const sky = picture(p => {
   const haze = vec3(base + ring * 0.5)
   const glow = NIGHT * AURORA_POWER * AURORA_SEASON
   const lights = vec4(aurora.sample(vec2(p.uv.x, max(p.uv.y, 0.36 - DIP))))
-  // The stars and the ranges slide with the camera's heading.
-  let col = vec3(base + stars(X + PAN, Y) * vec3(0.85, 0.9, 1) * NIGHT)
+  // The stars hang in the sky: each keeps its bearing and its height over the horizon as the camera turns.
+  let col = vec3(base + stars(1.5 * atan(rd.x, rd.z), 0.29 + (1.5 * rd.y) / max(length(rd.xz), 0.2)) * vec3(0.85, 0.9, 1) * NIGHT)
   // At rest the far ranges hide the sky below this line, so no engine draws its lights and clouds there.
   // While the camera tilts down, the sky under the line keeps its stars and the rest fades out toward it.
   if (H > 0.35) {
@@ -66,14 +66,14 @@ const sky = picture(p => {
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, X - 0.5 * W + PAN) * mix(1, smoothstep(0.3, 0.45, H), TILTING))))
+  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, ray) * mix(1, smoothstep(0.3, 0.45, H), TILTING))))
   col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
   if (H <= 0.2) {
-    col = vec3(groundMist(col, tint, X, Y))
+    col = vec3(groundMist(col, tint, p.uv, Y))
   }
   col = vec3(snowfall(vec3(rainAndLightning(col, haze, X, Y, W)), haze, X, Y))
   if (H <= 0.36) {
-    col = vec3(col + fireflies(X, Y))
+    col = vec3(col + fireflies(p.uv, p.point))
   }
 
   return vec4(grade(col, p.uv, rd, haze) * FADE_IN, FADE_IN)

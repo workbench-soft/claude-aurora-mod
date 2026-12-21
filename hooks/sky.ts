@@ -500,6 +500,10 @@ const SUMMIT_REACH = vec2(dot(vec3(vec3(-3.31, 3.93, 13.69) - EYE), AHEAD), dot(
 // Two more kinds of cloud: cirrus, thin streaks high in the sky, and lens clouds,
 // smooth caps stacked on a summit like the roofs of a pagoda, on some days.
 
+/** The two summits in the frame of the summit clouds' sheet (`veil`): fixed in the world, so the clouds stay on them. */
+const CAP_LEFT = vec2(-0.363, 0.564)
+const CAP_RIGHT = vec2(0.198, 0.529)
+
 /** The light on a cloud by the hour: white by day, fire at dawn and dusk, dim blue at night. */
 const LIGHT = vec3(vec3(1) * DAYLIGHT + vec3(0.95, 0.5, 0.33) * TWILIGHT * 1.2 * FIRE + vec3(0.03, 0.04, 0.08) * NIGHT)
 
@@ -533,13 +537,13 @@ const stack = (under: vec4, haze: vec3, x: number, Y: number, summit: vec2, seed
   return col
 }
 
-/** The lens clouds on both summits. `x` is measured from the middle of the screen. */
+/** The lens clouds on both summits, in the sheet's frame. */
 const lensClouds = (under: vec4, haze: vec3, x: number, Y: number) => {
-  if (Y < 0.3 || Y > 0.9 || min(abs(Y - SUMMIT_LEFT.y), abs(Y - SUMMIT_RIGHT.y)) > 0.16) {
+  if (Y < 0.3 || Y > 0.9 || min(abs(Y - CAP_LEFT.y), abs(Y - CAP_RIGHT.y)) > 0.16) {
     return under
   }
 
-  return stack(stack(under, haze, x, Y, SUMMIT_LEFT, 1.7), haze, x, Y, SUMMIT_RIGHT, 4.1)
+  return stack(stack(under, haze, x, Y, CAP_LEFT, 1.7), haze, x, Y, CAP_RIGHT, 4.1)
 }
 
 // ---- shader/summitclouds.ts
@@ -579,12 +583,12 @@ const thickness = (x: number, Y: number, hold: number) => {
   return (big * 0.6 + fine * 0.4) * (1 + 0.5 * hold) + 0.14 * hold - 0.56 - 2.5 * max(h, 0) - 2.6 * max(-h, 0)
 }
 
-/** The summit clouds over the land. `x` is measured from the middle of the screen. */
+/** The summit clouds over the land, in the sheet's frame. */
 const summitClouds = (under: vec4, haze: vec3, x: number, Y: number) => {
-  if (Y < 0.3 || Y > 0.9 || min(abs(Y - SUMMIT_LEFT.y), abs(Y - SUMMIT_RIGHT.y)) > 0.24) {
+  if (Y < 0.3 || Y > 0.9 || min(abs(Y - CAP_LEFT.y), abs(Y - CAP_RIGHT.y)) > 0.24) {
     return under
   }
-  const hold = max(held(x, Y, SUMMIT_LEFT), held(x, Y, SUMMIT_RIGHT))
+  const hold = max(held(x, Y, CAP_LEFT), held(x, Y, CAP_RIGHT))
   const d = thickness(x, Y, hold)
   if (d < -0.08) {
     return under
@@ -1058,6 +1062,22 @@ const WISPS = { scale: 0.27, float: 16, filter: 'linear' } as const
 const HEAPS = { scale: 0.33, float: 16, filter: 'linear' } as const
 const hazeAt = (rd: vec3) => vec3(skyColor(rd) + halo(rd) * 0.5)
 
+/** The summit clouds hang on an upright sheet through both summits, fixed in the world, so they keep their place
+ * and size on the summits as the camera flies. One unit of the sheet's frame is 8.6 world units, about one screen
+ * height at the summits from home, so the clouds there look as they did when they were drawn on the screen. */
+const SHEET_FROM = vec2(-3.31, 13.69)
+const SHEET_ALONG = vec2(0.958, -0.286)
+const SHEET_FACING = vec2(0.286, 0.958)
+const SHEET_UNIT = 8.6
+/** Where a ray from `lens` meets the sheet: x along it and y up, in the frame of `CAP_LEFT` and `CAP_RIGHT`, z how far ahead. z is 99 when the ray misses it. */
+const sheetAt = (ray: vec3) => {
+  const toward = dot(vec2(ray.xz), SHEET_FACING)
+  const s = dot(vec2(SHEET_FROM - EYE.xz), SHEET_FACING) / (toward > 0.001 ? toward : 0.001)
+  const at = vec3(EYE + ray * s)
+
+  return toward > 0.001 && s > 0.66 ? vec3(dot(vec2(at.xz - SHEET_FROM), SHEET_ALONG) / SHEET_UNIT - 0.363, (at.y - 1.7) / SHEET_UNIT + 0.305, 1.5 * s) : vec3(0, -9, 99)
+}
+
 /** Color times cover in rgb, cover in a. */
 const backVeil: Buffer = buffer(WISPS, p => {
   // Below this line the far ranges hide the sky.
@@ -1070,25 +1090,24 @@ const backVeil: Buffer = buffer(WISPS, p => {
 })
 
 const capVeil: Buffer = buffer(HEAPS, p => {
-  // The summits stay inside this band of the screen, at rest and while the camera tilts down.
-  if (p.uv.y < 0.3 || p.uv.y > 0.9) {
+  const ray = vec3(lens(p.point))
+  const sheet = vec3(sheetAt(ray))
+  if (sheet.z > 90) {
     return vec4(0)
   }
-  const haze = hazeAt(vec3(normalize(lens(p.point))))
-  const x = (p.point.x - size.x * 0.5) / size.y + PAN
-  const Y = p.point.y / size.y + DIP
+  const haze = hazeAt(vec3(normalize(ray)))
 
-  return vec4(lensClouds(vec4(summitClouds(vec4(0), haze, x, Y)), haze, x, Y))
+  // A camera that flies through the sheet passes the clouds by: they thin out as it comes close.
+  return vec4(lensClouds(vec4(summitClouds(vec4(0), haze, sheet.x, sheet.y)), haze, sheet.x, sheet.y) * smoothstep(1.5, 4, sheet.z))
 })
 
 /** Lays a veil over a color. */
 const veiled = (under: vec3, veil: vec4) => vec3(under * (1 - veil.a) + veil.rgb)
 
-/** How much of the summit clouds shows at a pixel. They hang at the summits' depth: land nearer than that hides them, and a summit stands half inside its own cloud. `x` runs from the middle of the screen plus the pan. */
-const capShows = (uv: vec2, x: number) => {
+/** How much of the summit clouds shows at a pixel. They hang on their sheet: land nearer than it hides them, and a summit stands half inside its own cloud. */
+const capShows = (uv: vec2, ray: vec3) => {
   const found = vec4(land.sample(uv))
-  const between = mix(SUMMIT_REACH.x, SUMMIT_REACH.y, clamp((x - SUMMIT_LEFT.x) / (SUMMIT_RIGHT.x - SUMMIT_LEFT.x + 0.0001), 0, 1))
-  const reach = SUMMIT_LEFT.x > 50 ? (SUMMIT_RIGHT.x > 50 ? 12 : SUMMIT_REACH.y) : SUMMIT_RIGHT.x > 50 ? SUMMIT_REACH.x : between
+  const reach = sheetAt(ray).z
 
   return mix(1, smoothstep(reach - 0.6, reach + 0.6, found.x), found.y)
 }
@@ -1124,12 +1143,13 @@ const fogAt = (y: number, far: number, bank: number) => {
   return clamp(AIR * 1.5 * low * thick * (1 - exp(-0.12 * far)) * smoothstep(45, 30, far), 0, 0.94)
 }
 
-/** A thin mist that always drifts along the bottom of the view, over the near ground. */
-const groundMist = (under: vec3, tint: vec3, X: number, Y: number) => {
+/** A thin mist that always lies along the bottom of the view, over the near ground. Its thick and thin parts come
+ * from `banks`, so they lie on the land and drift with the wind, not with the camera. */
+const groundMist = (under: vec3, tint: vec3, uv: vec2, Y: number) => {
   if (Y > 0.2) {
     return under
   }
-  const drift = fbm2(vec2(X * 2.5 + T * 0.012, Y * 9 - T * 0.004))
+  const drift = smoothstep(0.25, 0.75, banks.sample(uv).x)
 
   return vec3(mix(under, tint, 0.25 * smoothstep(0.2, 0, Y) * (0.55 + 0.45 * drift)))
 }
@@ -1480,7 +1500,7 @@ const waters: Buffer = buffer({ scale: 0.4, filter: 'linear' }, p => {
   if (p.uv.y < 0.3) {
     const depth = clamp(ground.w * -2.5, 0, 1)
     const cover = smoothstep(0, 0.35, depth)
-    wet = vec4(lakeAt(pos, (found.x * length(ray)) / 1.5, rd, vec3(skyColor(rd)), depth, p.point.x / size.y + PAN) * cover, cover)
+    wet = vec4(lakeAt(pos, (found.x * length(ray)) / 1.5, rd, vec3(skyColor(rd)), depth, 1.5 * atan(rd.x, rd.z)) * cover, cover)
   }
 
   return vec4(fallsOver(wet, pos, vec3(roughly(ground)), found.x / (0.6 * size.y)))
@@ -1902,23 +1922,32 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
 /** How many are out now: none by day, in winter, or late at night. */
 const OUT = FIREFLIES * GREEN * smoothstep(0.74, 0.79, PHASE) * smoothstep(1, 0.9, PHASE)
 
-/** The light of the fireflies at a screen point: two layers, each wandering and blinking on its own. */
-const fireflies = (X: number, Y: number) => {
-  if (Y > 0.36) {
+/** The light of the fireflies at a pixel. Each lives in a cell of a grid on the ground, two grids of two sizes, and
+ * wanders and blinks in it. Where it is comes from the world, so it stays put as the camera flies. Far ones fade. */
+const fireflies = (uv: vec2, point: vec2) => {
+  const depth = land.sample(uv, 0).x
+  if (OUT <= 0 || depth > 9) {
     return vec3(0)
   }
+  const ray = vec3(lens(point))
+  const hit = vec3(EYE + ray * (depth / 1.5))
   let glow = 0
   for (let k = 0; k < 2; k += 1) {
-    const grid = vec2(X * (9 + 7 * k) + k * 3.7, Y * (9 + 7 * k))
+    const cell = 0.5 - 0.2 * k
+    const grid = vec2(hit.xz / cell + k * 3.7)
     const seed = hash2(vec2(floor(grid) + vec2(k * 17, 0)))
     const turn = seed * 6.2832
     const centre = vec2(0.5 + 0.3 * sin(T * (0.3 + 0.4 * seed) + turn), 0.5 + 0.3 * cos(T * (0.23 + 0.3 * seed) + turn * 1.7))
-    const d = vec2(fract(grid) - centre)
+    const at = vec2((floor(grid) + centre - k * 3.7) * cell)
+    const rel = vec3(vec3(at.x, hit.y, at.y) - EYE)
+    const ahead = max(dot(rel, AHEAD), 0.3)
+    // The gap on the screen to the firefly, in the size its grid had on the screen before, a little bigger near.
+    const d = vec2((vec2(dot(rel, RIGHT), rel.y) * 1.5) / ahead - vec2(dot(ray, RIGHT), ray.y)) * (9 + 7 * k) * clamp(ahead / 3, 0.6, 1.5)
     const blink = pow(max(sin(T * (1.2 + 2 * seed) + turn * 3), 0), 3)
     glow += step01(seed - 0.45) * blink * (exp(-dot(d, d) * 900) + 0.25 * exp(-dot(d, d) * 120))
   }
 
-  return vec3(vec3(0.85, 1, 0.35) * glow * OUT * smoothstep(0.36, 0.2, Y))
+  return vec3(vec3(0.85, 1, 0.35) * glow * OUT * smoothstep(9, 5, depth))
 }
 
 // ---- shader/film.ts
@@ -1965,8 +1994,8 @@ const sky = picture(p => {
   const haze = vec3(base + ring * 0.5)
   const glow = NIGHT * AURORA_POWER * AURORA_SEASON
   const lights = vec4(aurora.sample(vec2(p.uv.x, max(p.uv.y, 0.36 - DIP))))
-  // The stars and the ranges slide with the camera's heading.
-  let col = vec3(base + stars(X + PAN, Y) * vec3(0.85, 0.9, 1) * NIGHT)
+  // The stars hang in the sky: each keeps its bearing and its height over the horizon as the camera turns.
+  let col = vec3(base + stars(1.5 * atan(rd.x, rd.z), 0.29 + (1.5 * rd.y) / max(length(rd.xz), 0.2)) * vec3(0.85, 0.9, 1) * NIGHT)
   // At rest the far ranges hide the sky below this line, so no engine draws its lights and clouds there.
   // While the camera tilts down, the sky under the line keeps its stars and the rest fades out toward it.
   if (H > 0.35) {
@@ -1984,14 +2013,14 @@ const sky = picture(p => {
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, X - 0.5 * W + PAN) * mix(1, smoothstep(0.3, 0.45, H), TILTING))))
+  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, ray) * mix(1, smoothstep(0.3, 0.45, H), TILTING))))
   col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
   if (H <= 0.2) {
-    col = vec3(groundMist(col, tint, X, Y))
+    col = vec3(groundMist(col, tint, p.uv, Y))
   }
   col = vec3(snowfall(vec3(rainAndLightning(col, haze, X, Y, W)), haze, X, Y))
   if (H <= 0.36) {
-    col = vec3(col + fireflies(X, Y))
+    col = vec3(col + fireflies(p.uv, p.point))
   }
 
   return vec4(grade(col, p.uv, rd, haze) * FADE_IN, FADE_IN)
