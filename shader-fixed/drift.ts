@@ -3,7 +3,7 @@
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
 // The state sits here, in four texels, stepped each frame. The last one counts the seconds since the first frame, for the opening tilt.
-import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
@@ -59,7 +59,9 @@ export const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw *
 // The view opens on the sky alone and tilts down to the land: the still scene under the shader shows only sky at first.
 const SPENT = clamp(vec4(lean.at(vec2(3, 0))).x, 0, 60)
 /** How far the picture sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion. */
-export const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still)
+/** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. */
+const { isReturning } = values({ isReturning: [0, 1] })
+export const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
 /** 1 while the camera tilts down, 0 once the land is near its place. */
 export const TILTING = smoothstep(0, 0.25, DIP)
 /** The picture fades in over the still scene's sky, so the swap shows no jump. */

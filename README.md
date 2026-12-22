@@ -75,19 +75,20 @@ radians and rises or sinks up to 0.07 (`shader/flight.ts`).
 
 ## How the backdrop starts
 
-Both views open on the sky alone, then the camera tilts down to the
-mountains. The plan is in `specs/sky-first-start.md`.
+A new chat opens on the stars, then the camera tilts down to the mountains.
+The plans are in `specs/sky-first-start.md` and `specs/resume-view.md`.
 
-- **Still scene** the Svg under the shader (`SCENE` in `hooks/scene.ts`)
-  opens on the stars alone, like the shader. Its land and aurora wait 15
-  seconds, then come in over 5, so the shader covers them first.
+- **Still picture** the Svg under the shader (`SCENE` in `hooks/scene.ts`) is
+  a starry sky alone, with no aurora and no land. So no other scene shows
+  before the live one, and a weak GPU shows only the stars.
 - **Fade** the shader's first frame is clear and the picture fades in over
   1.2 seconds, so the swap from the Svg shows no jump.
 - **Tilt** the horizon starts 0.8 of a screen height under its place and
   rises over 6 seconds (`DIP` in `shader/drift.ts` and
   `shader-fixed/drift.ts`).
-- **Weak GPU** the app shows the Svg alone there, so the Svg's own rise
-  brings the mountains.
+- **Resume** a chat that opened the backdrop before opens on the mountains,
+  in the view it showed last. `isOpened` and `isFlying` last with the
+  conversation, and the shaders read `isReturning` from their `values`.
 - **Reduce Motion** the land stands from the first moment, with no tilt.
 
 ## Snow and rain in the flight view
@@ -135,7 +136,11 @@ claude plugin install aurora@aurora-local --scope user
 
 ## Change it
 
-The install reads this folder itself, so an edit needs no reinstall.
+The install is a copy in `~/.claude/plugins/cache/aurora-local/`, so sessions
+load `main` as it was last copied. Run `sh scripts/install-hooks.sh` once per
+clone: each commit and merge on `main` then copies `main` there through
+`scripts/sync-install.sh`. Uncommitted work stays out. A new session, or
+`/reload-plugins`, loads the copy.
 
 1. Edit an engine in `shader/` (drone flight) or `shader-fixed/` (fixed
    view). One engine per file, 100 lines at most.
