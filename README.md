@@ -105,11 +105,12 @@ plan is in `specs/wheel-zoom.md`.
   toward the window's bottom, where its baked edge is.
 - **Lasts** with the conversation, like `/flight`.
 
-In the 2D view whole layers slide (`shader-fixed/pan.ts`). The land layer
-is baked 50 % wider and 10 % taller than the window, so it can slide about
-24 % of the width and 5 % of the height each way. The pan takes about 10
-seconds from the middle to the limit. The sky, the stars and the
-far ranges move half as far. In the flight view the camera turns up to 0.15
+In the 2D view a sideways drag turns the camera all the way round, and a
+fling coasts on for about a second (`shader-fixed/drift.ts`). The land and
+its trees are baked once all round, by angle, in three strips of 120°
+(`bakedView` in `shader-fixed/terrain.ts`), and the picture reads them at
+the angle each pixel looks along (`shader-fixed/pan.ts`). The sky, the
+stars and the aurora turn with it. The mouse still leans the view a little. In the flight view the camera turns up to 0.15
 radians and rises or sinks up to 0.07 (`shader/flight.ts`).
 
 ## How the backdrop starts

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The 2D view turns all the way round with a sideways drag, past mountains all round home, with its own trees, light and sky; the land is a little softer than before, since it is baked once for the whole turn.
 - The night sky in the flight view and the 2D view shows the 84 brightest real stars, with their true brightness and colour, lined up with the Milky Way, so the constellations a person knows show up.
 - A Norwegian village stands on the valley floor behind home: bright red and yellow houses round a tiered stave church with dragon heads on its gables.
 - Valley walls and the dome no longer shimmer as the camera turns: no face is steeper than the renderer holds steady.

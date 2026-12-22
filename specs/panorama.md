@@ -103,3 +103,10 @@ plain, with the far ranges standing round the whole horizon.
 - **Turn** `shader-fixed/drift.ts` keeps the drag's pan with its coast as an angle, unbounded. The land, the summit clouds and the summits wrap with the turn. The sky, the aurora and the clouds slide with it, as in the flight.
 - **Cost** the same memory as today at about half the sharpness on each axis, since a turn is 3.9 times the area the layers hold now.
 - **Order** land first, checked on screen, then the sky.
+
+## 2026-12-22, the 2D scene turns all the way round
+
+- **Built** as planned above: `bakedView`, `bakedAt`, `BAKE` and `TEXEL` in `shader-fixed/terrain.ts`, the height maps at 2048 columns by angle, the relief march and the pines by angle and ground distance, the tree shadows' sun side by the texel's own ray, texel 6 of `lean` for the turn, and `HEADING`, `SHIFT` and `around` in `shader-fixed/pan.ts`.
+- **Sky** the heavens, the stars, the aurora and the veils' haze take `turnedBy(view(..), HEADING)`. The far ranges, the summit clouds and the lens clouds take their place across through `around`, so they come back after a full turn; the lightning, the meteors and the mist slide with `SHIFT`.
+- **Cost** sharpness 0.61, was 0.94; memory 123.3 MB, was 141.5; frame time the same.
+- **Not yet** the far ranges' crest may show a step behind, where `around` wraps.
