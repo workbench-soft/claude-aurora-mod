@@ -48,3 +48,8 @@ and "the shadows below them also look strange sometimes".
 - **Why** the owner's two crops above.
 - **Changes** `shader-fixed/pines.ts`, `shader-fixed/treeshadow.ts`, `shader-fixed/landlight.ts`, `shader-fixed/pinelight.ts`, `shader-fixed/film.ts`, the built `hooks/fixed.ts`.
 - **Docs** this spec.
+
+### 2026-12-22 A thinner forest with clearings
+
+- **Why** the live capture still showed a dense wall of spruces, and the owner said "thin the forest".
+- **Changes** `shader-fixed/pines.ts`: about 3 trees in 10 are left out at random, and the clumping noise is wider and stricter, so clearings open between groups. The built `hooks/fixed.ts`.
