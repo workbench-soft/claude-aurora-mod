@@ -92,3 +92,14 @@ plain, with the far ranges standing round the whole horizon.
 - **Every frame** a buffer that keeps its last result unless the heading moved is charged its full bake by the engine's check, since the check can't know the branch. With the nine bakes made so, the check refused the scene: sunlit alone costs 57 ms a frame on a fast GPU, over the 10 ms cap.
 - **Slices** a body-less buffer can take a shapes pass that bakes a slice each frame, charged by its `cover`. Five layers done so take the scene to exactly 24 passes, and each re-bake would sweep across the land over about half a second.
 - **Measured** in a worktree thrown away after: 108.9 MB and the refusal above.
+
+## 2026-12-22, plan: the 2D scene baked once all round
+
+- **Asked** the person picked one softer ring: the 2D scene's own code and engines, baked once all the way round, smooth to turn, less sharp than today.
+- **Projection** `view` in `shader-fixed/terrain.ts` becomes cylindrical about the heading: x on screen is an angle, y the rise over the horizontal distance, as now at the middle. The layers are baked by angle, so a turn only slides the reading point.
+- **Strips** a buffer is at most 2048 texels a side, and a full turn is about 5.9 window widths. So each baked layer holds the ring as three strips of 120° stacked down the buffer, each with a little overlap so the filter does not bleed across a join. `bakedView` maps a texel to its ray; `landUV` maps a screen point to the strip that holds its angle.
+- **Height maps** `heights`, `reachNear`, `reachMid` and `skyline` take columns by angle, all round, in place of x over z. `heightAt`, the relief march and the pines read them by angle.
+- **Land all round** `ground` measures how far out a point lies as `max(|z|, |x| - 2)`, as the flight does, so the range stands all round home; ahead nothing moves.
+- **Turn** `shader-fixed/drift.ts` keeps the drag's pan with its coast as an angle, unbounded. The land, the summit clouds and the summits wrap with the turn. The sky, the aurora and the clouds slide with it, as in the flight.
+- **Cost** the same memory as today at about half the sharpness on each axis, since a turn is 3.9 times the area the layers hold now.
+- **Order** land first, checked on screen, then the sky.
