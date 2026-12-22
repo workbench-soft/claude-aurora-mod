@@ -1,10 +1,39 @@
 // The list of figures `cast` places, by number: 0 to 2 the boats, 3 and 4 the eagles, 5 to 7 the rams, 8 the snow leopard,
 // 9 the hut, 10 to 12 the climbers, 13 the flag, 14 and 15 the fishers, 16 to 19 the wolves, 20 the fox, 21 the bear,
-// 22 to 28 the village by the lake, 29 to 34 the village in the valley behind home. Here are each kind's card and which figures stand at the water's edge.
-import { sin, vec4 } from 'claude-code/shader'
+// 22 to 28 the village by the lake, 29 to 37 the village on the banks of the river behind home, 38 to 41 its boats. Here are each kind's card and which figures stand at the water's edge.
+import { sin, vec2, vec4 } from 'claude-code/shader'
 import { T } from './daylight'
+import { heightsAt } from './heights'
+import { riverZ, WATER } from './terrain'
 
-export const CAST = 35
+export const CAST = 42
+
+/** Where the land first stands out of the water at `x`, north of the river's line for `side` 1, south for -1. It reads the
+ * height map, which holds the highest ground within a small reach, so the edge it finds lies about 0.03 toward the water and is moved back. */
+export const shoreAt = (x: number, side: number) => {
+  const mid = riverZ(x)
+  let near = 0.3
+  let far = 2.6
+  let found = 0
+  // 24 steps out from the line, then 5 halvings between the last two.
+  for (let k = 0; k < 29; k += 1) {
+    const at = k < 23.5 ? 0.3 + k * 0.1 : (near + far) * 0.5
+    const dry = vec4(heightsAt(vec2(x, mid + side * at))).x > WATER + 0.003
+    if (k < 23.5) {
+      if (found < 0.5 && dry) {
+        far = at
+        near = at - 0.1
+        found = 1
+      }
+    } else if (dry) {
+      far = at
+    } else {
+      near = at
+    }
+  }
+
+  return vec2(x, mid + side * (far + 0.03))
+}
 
 /** Each kind's card, in its own units: left, right, bottom, top. A boat, an eagle, a building, a climber or the flag, a fisher
  * with its rod, and one card for every beast, with room to tip with the slope. */
@@ -21,5 +50,5 @@ export const shoreOf = (i: number) => {
   const row = j < 2.5 ? 0 : 1
 
   return vec4(i < 15.5 ? vec4(-2.33 + 0.75 * (i - 14), 1, i > 13.5 ? 1 : 0, 0.012) : i < 21.5 ? vec4(bearX(), -1, i > 20.5 ? 1 : 0, 0.03)
-    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : vec4(-1.12, 1, 1, 0.2))
+    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : vec4(-1.12, 1, i < 28.5 ? 1 : 0, 0.2))
 }

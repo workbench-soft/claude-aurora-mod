@@ -1,9 +1,11 @@
-// Three small sailing boats that tack round the lake, each on its own loop and at its own pace, rocking on the swell,
+// Three small sailing boats that tack round the lake, and four more with red and blue hulls on the river behind home, each on its own loop and at its own pace, rocking on the swell,
 // with a wavering mirror image under it. `crowd` draws each as one card, side on to the camera and narrower when it
 // sails toward it or away. `pinelight` lights them. They are laid up in winter.
+// The river's boats are placed in `cast`.
 import { abs, clamp, cos, max, mix, pow, sin, size, smoothstep, step, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Spot } from 'claude-code/shader'
 import { T } from './daylight'
+import { code } from './figure'
 import { COLD } from './seasons'
 import { WATER } from './terrain'
 
@@ -45,5 +47,8 @@ export const paintBoat = (spot: Spot, p: vec2, behind: vec4) => {
   // The mirror image lies on water nearer than the boat, and fades away from the hull.
   const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.2 - 0.12 * depth * below - behind.x)
 
-  return vec4(vec4(depth, boat.x * mix(1, 0.5, below), 2.6, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
+  // A river boat gives its hull's paint in the pose: its hull and mast then take that paint, as the figures do.
+  const paint = spot.b.x > 0.5 && boat.x < 0.5
+
+  return vec4(vec4(depth, paint ? code(spot.b.x, 0.5 - 0.3 * below) : boat.x * mix(1, 0.5, below), paint ? 2.9 : 2.6, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
 }

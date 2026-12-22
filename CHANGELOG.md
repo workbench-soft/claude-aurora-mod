@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A big river winds down the valley behind home in the flight view, with four small sailing boats with red and blue hulls on it. The valley's village now stands on both its banks: red, yellow and blue painted houses, with the stave church on the west bank.
 - The sky shows no pale wedge when the view turns away from the Milky Way, in the 2D view and the flight.
 - The 2D view turns all the way round with a sideways drag, past mountains all round home, with its own trees, light and sky; the land is a little softer than before, since it is baked once for the whole turn. Its trees behind and to the sides keep their own green, not a red cast.
 - The night sky in the flight view and the 2D view shows the 84 brightest real stars, with their true brightness and colour, lined up with the Milky Way, so the constellations a person knows show up.

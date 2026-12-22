@@ -1,5 +1,5 @@
 // The small figures of the flight are drawn from these parts: an ellipse, a limb, a box, a roof and a four-sided patch,
-// each a signed distance, laid over each other with `over`. Each part is painted in one of ten materials. A card writes
+// each a signed distance, laid over each other with `over`. Each part is painted in one of thirteen materials. A card writes
 // its material and tone as one shade (`code`) into the trees' picture, as slot 8, and `pinelight` reads it back (`paintOf`).
 import { abs, clamp, cos, dot, floor, fract, length, max, min, mix, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 
@@ -17,19 +17,21 @@ export const BLUE = 9
 /** The bright red and the yellow of the valley village's painted timber. The shade then runs past 1: the trees' picture holds it. */
 export const BRIGHT = 10
 export const YELLOW = 11
+/** The bright Scandinavian blue of the valley village's painted timber and boats. */
+export const SKYBLUE = 12
 // A shader holds 24 passes with its tables, and the flight has no room for one more, so the colors are picked by hand.
 // They are as dark as fur, timber and cloth are beside the trees' needles: brighter ones stand out like stickers.
 const color = (m: number) =>
   vec3(m < 0.5 ? vec3(0.018, 0.016, 0.015) : m < 1.5 ? vec3(0.13, 0.122, 0.11) : m < 2.5 ? vec3(0.3, 0.3, 0.31) : m < 3.5 ? vec3(0.5, 0.5, 0.48) : m < 4.5 ? vec3(0.34, 0.28, 0.19)
     : m < 5.5 ? vec3(0.36, 0.14, 0.035) : m < 6.5 ? vec3(0.25, 0.06, 0.04) : m < 7.5 ? vec3(0.105, 0.064, 0.036) : m < 8.5 ? vec3(0.03, 0.03, 0.035) : m < 9.5 ? vec3(0.04, 0.09, 0.27)
-    : m < 10.5 ? vec3(0.5, 0.07, 0.035) : vec3(0.55, 0.37, 0.05))
+    : m < 10.5 ? vec3(0.5, 0.07, 0.035) : m < 11.5 ? vec3(0.55, 0.37, 0.05) : vec3(0.06, 0.2, 0.52))
 
 /** One material and how light it is, 0 to 1, as one shade from 0.15 to 1. */
 export const code = (material: number, tone: number) => 0.15 + 0.085 * (material + 0.95 * clamp(tone, 0, 1))
 /** The color a figure's shade stands for, in rgb, and in w 1 where it is a window that glows by night. */
 export const paintOf = (shade: number) => {
   const k = max((shade - 0.15) / 0.085, 0)
-  const m = min(floor(k + 0.001), 11)
+  const m = min(floor(k + 0.001), 12)
   const tone = clamp((k - m) / 0.95, 0, 1)
 
   return vec4(color(m) * (0.45 + 0.65 * tone), m > 7.5 && m < 8.5 ? 1 : 0)

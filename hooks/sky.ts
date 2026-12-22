@@ -86,11 +86,11 @@ const ridged = (start: vec2, detail: number) => {
 
 // ---- shader/terrain.ts
 const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
-const HAMLET = vec2(-0.67, -14.3)
+const midline = (s: number) => 0.9 * sin(s * 0.23 + 1.3) + 0.35 * sin(s * 0.61)
 const near = (s: number, at: number, wide: number) => exp(-((s - at) * (s - at)) / (wide * wide))
 const gorge = (p: vec2, rough: number) => {
   const s = -p.y
-  const side = p.x - 0.9 * sin(s * 0.23 + 1.3) - 0.35 * sin(s * 0.61)
+  const side = p.x - midline(s)
   const east = smoothstep(-0.6, 0.6, side)
   const prow = near(s, 9, 1.8) * (1 - east)
   const canyon = 0.75 * (near(s, 16.5, 1.4) * east + near(s, 20.5, 1.5) * (1 - east))
@@ -123,7 +123,9 @@ const WATER = 0.27
 const riverZ = (x: number) => 10.2 + 0.9 * sin(0.3 * x - 2.02) + 0.35 * sin(0.75 * x)
 const valley = (p: vec2) => {
   const x = (p.x + 2.5) / 2.2
-  return smoothstep(1.6, 0.5, abs(p.y - riverZ(p.x)) / (1 + 1.3 * exp(-x * x)))
+  const s = -p.y
+  const behind = smoothstep(0.75, 0.3, abs(p.x - midline(s))) * smoothstep(5.5, 7.5, s) * (1 - smoothstep(18.5, 21, s))
+  return max(smoothstep(1.6, 0.5, abs(p.y - riverZ(p.x)) / (1 + 1.3 * exp(-x * x))), behind)
 }
 const bed = (p: vec2, detail: number) => mix(dry(p, detail), WATER - 0.06, valley(p))
 const flood = (p: vec2) => WATER - 1 + smoothstep(0, 0.2, valley(p))
@@ -194,28 +196,6 @@ const COLD = smoothstep(1.4, 0.8, SNOWLINE)
 const SUMMIT = vec2(-3.31, 13.69)
 const HUT = vec2(-1, 12.3)
 const VILLAGE = vec2(-1.8, 11.25)
-const shoreAt = (x: number, side: number) => {
-  const mid = riverZ(x)
-  let near = 0.3
-  let far = 2.6
-  let found = 0
-  for (let k = 0; k < 29; k += 1) {
-    const at = k < 23.5 ? 0.3 + k * 0.1 : (near + far) * 0.5
-    const dry = ground(vec2(x, mid + side * at), 0) > WATER + 0.003
-    if (k < 23.5) {
-      if (found < 0.5 && dry) {
-        far = at
-        near = at - 0.1
-        found = 1
-      }
-    } else if (dry) {
-      far = at
-    } else {
-      near = at
-    }
-  }
-  return vec2(x, mid + side * far)
-}
 const CLIMB_DAY = DAY_NO - 6 * floor(DAY_NO / 6)
 const WALK = smoothstep(0.28, 0.72, PHASE)
 const CLIMBED = CLIMB_DAY < 3.5 ? (CLIMB_DAY + WALK) / 4 : CLIMB_DAY < 4.5 ? 1 : 1 - WALK
@@ -1499,14 +1479,15 @@ const LAMP = 8
 const BLUE = 9
 const BRIGHT = 10
 const YELLOW = 11
+const SKYBLUE = 12
 const color = (m: number) =>
   vec3(m < 0.5 ? vec3(0.018, 0.016, 0.015) : m < 1.5 ? vec3(0.13, 0.122, 0.11) : m < 2.5 ? vec3(0.3, 0.3, 0.31) : m < 3.5 ? vec3(0.5, 0.5, 0.48) : m < 4.5 ? vec3(0.34, 0.28, 0.19)
     : m < 5.5 ? vec3(0.36, 0.14, 0.035) : m < 6.5 ? vec3(0.25, 0.06, 0.04) : m < 7.5 ? vec3(0.105, 0.064, 0.036) : m < 8.5 ? vec3(0.03, 0.03, 0.035) : m < 9.5 ? vec3(0.04, 0.09, 0.27)
-    : m < 10.5 ? vec3(0.5, 0.07, 0.035) : vec3(0.55, 0.37, 0.05))
+    : m < 10.5 ? vec3(0.5, 0.07, 0.035) : m < 11.5 ? vec3(0.55, 0.37, 0.05) : vec3(0.06, 0.2, 0.52))
 const code = (material: number, tone: number) => 0.15 + 0.085 * (material + 0.95 * clamp(tone, 0, 1))
 const paintOf = (shade: number) => {
   const k = max((shade - 0.15) / 0.085, 0)
-  const m = min(floor(k + 0.001), 11)
+  const m = min(floor(k + 0.001), 12)
   const tone = clamp((k - m) / 0.95, 0, 1)
   return vec4(color(m) * (0.45 + 0.65 * tone), m > 7.5 && m < 8.5 ? 1 : 0)
 }
@@ -1727,7 +1708,7 @@ const smoke = (drawn: vec2, p: vec2, c: vec2, e: number, t: number, thick: numbe
 const house = (p: vec2, e: number, kind: number, snow: number, t: number) => {
   const hut = kind > 5.5 && kind < 6.5 ? 1 : 0
   const painted = kind > 9.5 ? 1 : 0
-  const wall = painted > 0.5 ? (kind - 2 * floor(kind / 2) < 0.5 ? BRIGHT : YELLOW) : hut > 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 1.5 ? WHITE : CREAM
+  const wall = painted > 0.5 ? (kind - 3 * floor(kind / 3) < 0.5 ? YELLOW : kind - 3 * floor(kind / 3) < 1.5 ? BRIGHT : SKYBLUE) : hut > 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 1.5 ? WHITE : CREAM
   const tiles = snow > 0.5 ? WHITE : hut + painted > 0.5 || kind - 2 * floor(kind / 2) > 0.5 ? DARK : RED
   const h = 0.42 + 0.08 * fract(kind * 0.37)
   let drawn = vec2(0)
@@ -1828,11 +1809,34 @@ const paintBoat = (spot: Spot, p: vec2, behind: vec4) => {
   const at = vec2(p.y < 0 ? vec2(p.x + 0.004 * sin(p.y * 500 + T * 3), p.y * -1.5) : vec2(p))
   const boat = vec2(boatShape(at, ((depth * 1.2) / (0.9 * size.y)) * (1 + below)))
   const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.2 - 0.12 * depth * below - behind.x)
-  return vec4(vec4(depth, boat.x * mix(1, 0.5, below), 2.6, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
+  const paint = spot.b.x > 0.5 && boat.x < 0.5
+  return vec4(vec4(depth, paint ? code(spot.b.x, 0.5 - 0.3 * below) : boat.x * mix(1, 0.5, below), paint ? 2.9 : 2.6, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
 }
 
 // ---- shader/roster.ts
-const CAST = 35
+const CAST = 42
+const shoreAt = (x: number, side: number) => {
+  const mid = riverZ(x)
+  let near = 0.3
+  let far = 2.6
+  let found = 0
+  for (let k = 0; k < 29; k += 1) {
+    const at = k < 23.5 ? 0.3 + k * 0.1 : (near + far) * 0.5
+    const dry = vec4(heightsAt(vec2(x, mid + side * at))).x > WATER + 0.003
+    if (k < 23.5) {
+      if (found < 0.5 && dry) {
+        far = at
+        near = at - 0.1
+        found = 1
+      }
+    } else if (dry) {
+      far = at
+    } else {
+      near = at
+    }
+  }
+  return vec2(x, mid + side * (far + 0.03))
+}
 const cardOf = (k: number) =>
   vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-1.25, 1.25, -0.75, 1.1) : k > 3.5 && k < 4.5 ? vec4(-0.72, 0.9, -0.14, 1.6)
     : k > 4.5 && k < 6.5 ? vec4(-0.52, 0.62, -0.06, 1.3) : k > 6.5 && k < 7.5 ? vec4(-0.45, 1.7, -0.15, 1.85) : vec4(-1.3, 1, -0.6, 1.3))
@@ -1841,7 +1845,7 @@ const shoreOf = (i: number) => {
   const j = i - 22
   const row = j < 2.5 ? 0 : 1
   return vec4(i < 15.5 ? vec4(-2.33 + 0.75 * (i - 14), 1, i > 13.5 ? 1 : 0, 0.012) : i < 21.5 ? vec4(bearX(), -1, i > 20.5 ? 1 : 0, 0.03)
-    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : vec4(-1.12, 1, 1, 0.2))
+    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : vec4(-1.12, 1, i < 28.5 ? 1 : 0, 0.2))
 }
 
 // ---- shader/cast.ts
@@ -1964,12 +1968,23 @@ const cast = (i: number) => {
     scale = j < 5.5 ? 0.11 + 0.015 * fract(j * 0.43) : 0.15
     kind = 4
     pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
-  } else {
+  } else if (i < 37.5) {
     const j = i - 29
-    xz = vec2(HAMLET + (j < 4.5 ? vec2(j - 2 * floor(j / 2) < 0.5 ? -0.55 : 0.55, 1.1 - 0.5 * j) : vec2(0.05, 0)))
-    scale = j < 4.5 ? 0.1 + 0.015 * fract(j * 0.43) : 0.17
+    const s = 14.3 + 0.27 * (j - 4)
+    xz = vec2(midline(s) + (j - 2 * floor(j / 2) < 0.5 ? -0.9 : 0.9) * (1 + 0.15 * fract(j * 0.43)), -s)
+    scale = j < 7.5 ? 0.1 + 0.015 * fract(j * 0.43) : 0.17
     kind = 4
-    pose = vec4(j < 4.5 ? 10 + j : 8, COLD > 0.6 ? 1 : 0, T, 0)
+    pose = vec4(j < 7.5 ? 10 + j : 8, COLD > 0.6 ? 1 : 0, T, 0)
+  } else {
+    const j = i - 38
+    const way = T * 0.04 * (1 + 0.3 * j) + j * 2.1
+    const s = 11 + 1.3 * j + 0.45 * cos(way)
+    air = vec3(midline(s) + 0.22 * sin(way), WATER + 0.003 * sin(T * 1.6 + j), -s)
+    flies = true
+    dir = vec2(0.22 * cos(way), 0.45 * sin(way))
+    scale = 0.14
+    pose = vec4(j - 2 * floor(j / 2) < 0.5 ? BRIGHT : SKYBLUE, 0, 0, 0)
+    hide = COLD > 0.98
   }
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))
   const fore = vec4(heightsAt(vec2(xz + reach))).x

@@ -8,8 +8,8 @@ import { eroded, ridged } from './noise'
 /** Low near the camera, full height in the middle distance, gone past it: the far ranges are `ranges`. */
 const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
 
-/** The middle of the Norwegian village on the valley floor, where no tree grows. */
-export const HAMLET = vec2(-0.67, -14.3)
+/** The middle of the valley behind home, as x, `s` units behind it: the gorge's walls, the river, the village and its boats follow it. */
+export const midline = (s: number) => 0.9 * sin(s * 0.23 + 1.3) + 0.35 * sin(s * 0.61)
 /** A bump 1 at `s` = `at`, gone `wide` either side. */
 const near = (s: number, at: number, wide: number) => exp(-((s - at) * (s - at)) / (wide * wide))
 
@@ -21,7 +21,7 @@ const near = (s: number, at: number, wide: number) => exp(-((s - at) * (s - at))
  * finds its top at a different point on it each frame. */
 const gorge = (p: vec2, rough: number) => {
   const s = -p.y
-  const side = p.x - 0.9 * sin(s * 0.23 + 1.3) - 0.35 * sin(s * 0.61)
+  const side = p.x - midline(s)
   const east = smoothstep(-0.6, 0.6, side)
   const prow = near(s, 9, 1.8) * (1 - east)
   const canyon = 0.75 * (near(s, 16.5, 1.4) * east + near(s, 20.5, 1.5) * (1 - east))
@@ -62,18 +62,22 @@ const dry = (p: vec2, detail: number) => {
 }
 
 
-/** The level of the lake, and the line the river winds along from west to east. */
+/** The level of the lake, and the line the river ahead winds along from west to east. */
 export const WATER = 0.27
 export const riverZ = (x: number) => 10.2 + 0.9 * sin(0.3 * x - 2.02) + 0.35 * sin(0.75 * x)
-/** The valley the river carved: 1 along its line, 0 on the banks. It widens into a lake left of the middle. */
+/** The valleys the rivers carved: 1 along their lines, 0 on the banks. The river ahead widens into a lake left of the middle.
+ * The big river behind home runs down the gorge's floor along `midline`, narrowing to nothing at both ends. Its banks drop
+ * about 1 to 1, well under the slope that shimmers. */
 const valley = (p: vec2) => {
   const x = (p.x + 2.5) / 2.2
+  const s = -p.y
+  const behind = smoothstep(0.75, 0.3, abs(p.x - midline(s))) * smoothstep(5.5, 7.5, s) * (1 - smoothstep(18.5, 21, s))
 
-  return smoothstep(1.6, 0.5, abs(p.y - riverZ(p.x)) / (1 + 1.3 * exp(-x * x)))
+  return max(smoothstep(1.6, 0.5, abs(p.y - riverZ(p.x)) / (1 + 1.3 * exp(-x * x))), behind)
 }
-/** The land with the valley carved in it, under the water too. */
+/** The land with the valleys carved in it, under the water too. */
 export const bed = (p: vec2, detail: number) => mix(dry(p, detail), WATER - 0.06, valley(p))
-/** The water's level along the valley, and far under the land elsewhere. */
+/** The water's level along the valleys, and far under the land elsewhere. */
 export const flood = (p: vec2) => WATER - 1 + smoothstep(0, 0.2, valley(p))
-/** The land as it is seen: the bed, flooded to the water's level along the valley. */
+/** The land as it is seen: the bed, flooded to the water's level along the valleys. */
 export const ground = (p: vec2, detail: number) => max(bed(p, detail), flood(p))

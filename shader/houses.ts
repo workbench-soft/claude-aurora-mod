@@ -1,9 +1,9 @@
 // The buildings of the flight, about 1 wide with the ground at y 0: the village houses by the lake, seen from a corner with
 // their gable end and long side, the climbers' hut, the chapel and the stave church. `kind` 0 to 5 is a house by the lake,
-// 6 the hut, 7 the chapel, 8 the stave church, 10 and up a red or yellow house of the valley village with a turf roof,
+// 6 the hut, 7 the chapel, 8 the stave church, 10 and up a red, yellow or blue house of the valley village with a turf roof.
 // `snow` whitens the roofs; `t` drives the chimney smoke. Each answers x its shade, y its cover.
 import { floor, fract, max, min, sin, smoothstep, vec2 } from 'claude-code/shader'
-import { box, BRIGHT, CREAM, DARK, ellipse, fill, ink, LAMP, limb, over, patch, RED, roof, STONE, thin, WHITE, WOOD, YELLOW } from './figure'
+import { box, BRIGHT, CREAM, DARK, ellipse, fill, ink, LAMP, limb, over, patch, RED, roof, SKYBLUE, STONE, thin, WHITE, WOOD, YELLOW } from './figure'
 
 /** A window: lit by night for `lit` 1, else a dark pane. */
 const pane = (drawn: vec2, p: vec2, c: vec2, half: vec2, e: number, lit: number) => vec2(ink(drawn, box(p, c, half), e, lit > 0.5 ? LAMP : DARK, 0.2))
@@ -23,7 +23,7 @@ const smoke = (drawn: vec2, p: vec2, c: vec2, e: number, t: number, thick: numbe
 const house = (p: vec2, e: number, kind: number, snow: number, t: number) => {
   const hut = kind > 5.5 && kind < 6.5 ? 1 : 0
   const painted = kind > 9.5 ? 1 : 0
-  const wall = painted > 0.5 ? (kind - 2 * floor(kind / 2) < 0.5 ? BRIGHT : YELLOW) : hut > 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 1.5 ? WHITE : CREAM
+  const wall = painted > 0.5 ? (kind - 3 * floor(kind / 3) < 0.5 ? YELLOW : kind - 3 * floor(kind / 3) < 1.5 ? BRIGHT : SKYBLUE) : hut > 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 1.5 ? WHITE : CREAM
   const tiles = snow > 0.5 ? WHITE : hut + painted > 0.5 || kind - 2 * floor(kind / 2) > 0.5 ? DARK : RED
   const h = 0.42 + 0.08 * fract(kind * 0.37)
   let drawn = vec2(0)

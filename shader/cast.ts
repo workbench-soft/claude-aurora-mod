@@ -5,11 +5,12 @@ import { abs, clamp, cos, floor, fract, length, max, min, sin, smoothstep, step,
 import { sail, sailing } from './boats'
 import { T } from './daylight'
 import { AHEAD, EYE, RIGHT } from './flight'
-import { CLIMBED, CLIMBING, climbAt, FLAG, HUT, shoreAt, SUMMIT } from './places'
-import { shoreOf } from './roster'
+import { CLIMBED, CLIMBING, climbAt, FLAG, HUT, SUMMIT } from './places'
+import { shoreAt, shoreOf } from './roster'
 import { COLD } from './seasons'
+import { BRIGHT, SKYBLUE } from './figure'
 import { heightsAt } from './heights'
-import { HAMLET, WATER } from './terrain'
+import { midline, WATER } from './terrain'
 
 /** Figure `i`: where it stands, its heading over the ground, its size, its kind, four numbers for its pose, and whether it is out. */
 export const cast = (i: number) => {
@@ -142,13 +143,26 @@ export const cast = (i: number) => {
     scale = j < 5.5 ? 0.11 + 0.015 * fract(j * 0.43) : 0.15
     kind = 4
     pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
-  } else {
-    // The Norwegian village on the valley floor behind home: red and yellow houses either side of the stave church.
+  } else if (i < 37.5) {
+    // The painted village on both banks of the valley's river: red, yellow and blue houses, in turn on the west and the
+    // east bank, and the stave church on the west bank at the downstream end.
     const j = i - 29
-    xz = vec2(HAMLET + (j < 4.5 ? vec2(j - 2 * floor(j / 2) < 0.5 ? -0.55 : 0.55, 1.1 - 0.5 * j) : vec2(0.05, 0)))
-    scale = j < 4.5 ? 0.1 + 0.015 * fract(j * 0.43) : 0.17
+    const s = 14.3 + 0.27 * (j - 4)
+    xz = vec2(midline(s) + (j - 2 * floor(j / 2) < 0.5 ? -0.9 : 0.9) * (1 + 0.15 * fract(j * 0.43)), -s)
+    scale = j < 7.5 ? 0.1 + 0.015 * fract(j * 0.43) : 0.17
     kind = 4
-    pose = vec4(j < 4.5 ? 10 + j : 8, COLD > 0.6 ? 1 : 0, T, 0)
+    pose = vec4(j < 7.5 ? 10 + j : 8, COLD > 0.6 ? 1 : 0, T, 0)
+  } else {
+    // Four boats with red and blue hulls on the valley's river, each sailing its own small loop, drawn as the lake's.
+    const j = i - 38
+    const way = T * 0.04 * (1 + 0.3 * j) + j * 2.1
+    const s = 11 + 1.3 * j + 0.45 * cos(way)
+    air = vec3(midline(s) + 0.22 * sin(way), WATER + 0.003 * sin(T * 1.6 + j), -s)
+    flies = true
+    dir = vec2(0.22 * cos(way), 0.45 * sin(way))
+    scale = 0.14
+    pose = vec4(j - 2 * floor(j / 2) < 0.5 ? BRIGHT : SKYBLUE, 0, 0, 0)
+    hide = COLD > 0.98
   }
   // A beast stands on the mean of the ground under its chest and its rump, and tips with the slope between them.
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))

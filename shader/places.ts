@@ -1,41 +1,14 @@
 // Where the people and the beasts of the flight live, picked from the land's heights and slopes: the village on the gentle
 // slope of the lake's far shore, between the two waterfalls and clear of both, the hut on a shelf under the saddle, the climb from it along
-// the saddle's ridge to the left summit, and the climb's clock. `cast` places each figure, `grove` keeps the clearings free.
+// the saddle's ridge to the left summit, and the climb's clock. `cast` places each figure, `grove` keeps the clearings free. The shore search is in `roster`.
 import { clamp, floor, fract, length, min, mix, smoothstep, vec2 } from 'claude-code/shader'
 import { DAY, DAY_NO, PHASE, DAY_START } from './daylight'
-import { ground, riverZ, WATER } from './terrain'
 
 /** The left summit, where the flag goes, and the climbers' hut. */
 export const SUMMIT = vec2(-3.31, 13.69)
 export const HUT = vec2(-1, 12.3)
 /** The middle of the village. */
 export const VILLAGE = vec2(-1.8, 11.25)
-
-/** Where the land first stands out of the water at `x`, north of the river's line for `side` 1, south for -1. */
-export const shoreAt = (x: number, side: number) => {
-  const mid = riverZ(x)
-  let near = 0.3
-  let far = 2.6
-  let found = 0
-  // 24 steps out from the line, then 5 halvings between the last two: one loop, since the land is written out at each call.
-  for (let k = 0; k < 29; k += 1) {
-    const at = k < 23.5 ? 0.3 + k * 0.1 : (near + far) * 0.5
-    const dry = ground(vec2(x, mid + side * at), 0) > WATER + 0.003
-    if (k < 23.5) {
-      if (found < 0.5 && dry) {
-        far = at
-        near = at - 0.1
-        found = 1
-      }
-    } else if (dry) {
-      far = at
-    } else {
-      near = at
-    }
-  }
-
-  return vec2(x, mid + side * far)
-}
 
 // A climb takes six days: four of climbing by daylight, camped at night, a day at the top with the flag, and a day down.
 const CLIMB_DAY = DAY_NO - 6 * floor(DAY_NO / 6)
