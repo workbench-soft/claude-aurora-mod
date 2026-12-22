@@ -19,7 +19,7 @@ after about 2 minutes, not 1. No night is empty.
 
 ## How it works: modules, files, data
 
-- **Start** `START` in `shader/daylight.ts` and `shader-fixed/daylight.ts` is the day fraction at time 0. `DAY_NO` and `PHASE` add it. `flagUpAt` in `shader/places.ts` reads the same constant.
+- **Start** `DAY_START` in `shader/daylight.ts` and `shader-fixed/daylight.ts` is the day fraction at time 0. `DAY_NO` and `PHASE` add it. `flagUpAt` in `shader/places.ts` reads the same constant.
 - **Strength** `AURORA_POWER` in `shader/weather.ts` and `shader-fixed/weather.ts` is `0.35 + 0.65 * smoothstep(0.1, 0.7, daily(5.7))`.
 - **Built files** `hooks/sky.ts` and `hooks/fixed.ts` come from `node scripts/build-shader.mts`.
 
@@ -33,6 +33,6 @@ after about 2 minutes, not 1. No night is empty.
 ### 2026-12-22 Start in the night and lift the aurora's floor
 
 - **Why** the owner saw the sun rise soon after each start, with little aurora before it.
-- **Changes** `START` replaces the 0.02 offset in both daylight files and in `flagUpAt`. `AURORA_POWER` gets a floor of 0.35 in both weather files.
+- **Changes** `DAY_START` replaces the 0.02 offset in both daylight files and in `flagUpAt`. `AURORA_POWER` gets a floor of 0.35 in both weather files.
 - **Steps** the spec, the engines, the rebuild, the changelog.
 - **Docs** `CHANGELOG.md`, `README.md` if it names the start.

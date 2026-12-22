@@ -22,7 +22,7 @@ export const FIRE = 0.5 + 0.8 * daily(2.9)
 /** Fog in the valleys: none on most days, thick on some. */
 export const FOG = smoothstep(0.45, 0.85, daily(4.1))
 /** The aurora's strength tonight, from none to a storm, and its colors, green to purple and red. */
-export const AURORA_POWER = smoothstep(0.15, 0.85, daily(5.7))
+export const AURORA_POWER = 0.35 + 0.65 * smoothstep(0.1, 0.7, daily(5.7))
 export const AURORA_HUE = daily(7.3)
 /** How many meteors fall tonight. */
 export const SHOWER = 1 + 4 * smoothstep(0.6, 1, daily(9.1))

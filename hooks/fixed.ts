@@ -130,8 +130,9 @@ const ground = (p: vec2, detail: number) => {
 // ---- shader-fixed/daylight.ts
 const T = time * (1 - still) + 40 * still
 const DAY = 300
-const DAY_NO = floor(T / DAY + 0.02)
-const PHASE = fract(T / DAY + 0.02)
+const DAY_START = 0.8
+const DAY_NO = floor(T / DAY + DAY_START)
+const PHASE = fract(T / DAY + DAY_START)
 const A = 6.2832 * (PHASE - 0.25)
 const sunAt = (a: number) => vec3(normalize(vec3(cos(a) * mix(0.3, 0.75, clamp(sin(a) * 2, 0, 1)), sin(a) * 0.62, mix(0.8, -0.05, clamp(sin(a), 0, 1)))))
 const SUN = sunAt(A)
@@ -219,7 +220,7 @@ const OPEN = max(smoothstep(0.6, 0.78, daily(31.1)), spell) * (1 - smoothstep(0.
 const CLOUDS = (0.35 + 0.5 * daily(1.3)) * (1 - OPEN)
 const FIRE = 0.5 + 0.8 * daily(2.9)
 const FOG = smoothstep(0.45, 0.85, daily(4.1))
-const AURORA_POWER = smoothstep(0.15, 0.85, daily(5.7))
+const AURORA_POWER = 0.35 + 0.65 * smoothstep(0.1, 0.7, daily(5.7))
 const AURORA_HUE = daily(7.3)
 const SHOWER = 1 + 4 * smoothstep(0.6, 1, daily(9.1))
 const MOON_FULL = 1 - abs(2 * fract(DAY_NO / 8) - 1)

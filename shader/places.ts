@@ -2,7 +2,7 @@
 // slope of the lake's far shore, between the two waterfalls and clear of both, the hut on a shelf under the saddle, the climb from it along
 // the saddle's ridge to the left summit, and the climb's clock. `cast` places each figure, `grove` keeps the clearings free.
 import { clamp, floor, fract, length, min, mix, smoothstep, vec2 } from 'claude-code/shader'
-import { DAY, DAY_NO, PHASE } from './daylight'
+import { DAY, DAY_NO, PHASE, DAY_START } from './daylight'
 import { ground, riverZ, WATER } from './terrain'
 
 /** The left summit, where the flag goes, and the climbers' hut. */
@@ -48,10 +48,10 @@ export const CLIMBING = CLIMB_DAY > 4.5 ? -(PHASE > 0.28 && PHASE < 0.72 ? 1 : 0
 export const FLAG = clamp(((CLIMB_DAY - 3 + PHASE - 0.72) * DAY) / 20, 0, 1)
 /** Whether the flag stands at time `t`: the flight rounds it on every other lap then. */
 export const flagUpAt = (t: number) => {
-  const day = floor(t / DAY + 0.02)
+  const day = floor(t / DAY + DAY_START)
   const n = day - 6 * floor(day / 6)
 
-  return n > 3.5 || (n > 2.5 && fract(t / DAY + 0.02) > 0.73)
+  return n > 3.5 || (n > 2.5 && fract(t / DAY + DAY_START) > 0.73)
 }
 
 /** A point `u` of the way up the climb: the hut, up to the saddle, west along its ridge, and the last steep rise to the summit. */
