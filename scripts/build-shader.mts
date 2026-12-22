@@ -11,7 +11,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** Each view's engines, each engine after the ones it reads. */
 const VIEWS = [
   { folder: 'shader', target: 'sky.ts', order: ['noise', 'terrain', 'daylight', 'weather', 'seasons', 'places', 'drift', 'atmosphere', 'travel', 'flight', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'forest', 'atlas', 'heights', 'strata', 'land', 'rocktile', 'rock', 'veil', 'fog', 'ranges', 'aurora', 'night', 'milkyway', 'lake', 'falls', 'water', 'landlight', 'treekind', 'treeshape', 'treeshadow', 'pines', 'figure', 'canids', 'beasts', 'folk', 'houses', 'eagle', 'boats', 'roster', 'cast', 'crowd', 'pinelight', 'fireflies', 'wisps', 'film', 'main'] },
-  { folder: 'shader-fixed', target: 'fixed.ts', order: ['noise', 'noisetex', 'terrain', 'daylight', 'drift', 'pan', 'weather', 'seasons', 'atmosphere', 'clouds', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'fog', 'ranges', 'aurora', 'night', 'milkyway', 'forest', 'heightmap', 'relief', 'shadows', 'landlight', 'pines', 'treeshadow', 'pinelight', 'fireflies', 'wisps', 'veils', 'film', 'main'] },
+  { folder: 'shader-fixed', target: 'fixed.ts', order: ['noise', 'noisetex', 'terrain', 'daylight', 'drift', 'pan', 'weather', 'seasons', 'atmosphere', 'clouds', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'fog', 'ranges', 'aurora', 'stars', 'night', 'milkyway', 'forest', 'heightmap', 'relief', 'shadows', 'landlight', 'pines', 'treeshadow', 'pinelight', 'fireflies', 'wisps', 'veils', 'film', 'main'] },
 ]
 const IMPORT = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+'([^']+)'\n?/g
 const sorted = (set: Set<string>) => [...set].sort().join(', ')
