@@ -58,3 +58,9 @@ up.
   bytes, so the river's boats reuse the lake's drawing.
 - **Cost** sharpness 0.52 and memory 154.5 MB, as before; the figures' draw
   0.41 ms on a fast GPU, was 0.44.
+
+## 2026-12-22, a flight down the valley
+
+- **Seen** the person turned round in the flight and could not see the river. The routes all fly ahead of home, so from them the valley lies 20 to 35 units back, and its river and houses shrink to specks.
+- **Route** the fourth route in `WAY` (`shader/flight.ts`), once a run out to the right and west along the river ahead, now flies north, turns south, and runs down the valley at height 1, over the river and the village, turns at its head and flies back home. Every third lap flies it, besides the laps that draw it. The run along the river ahead stays in the second and third routes.
+- **Why not a sixth route** 19 more rows took the shader past the engine's cap of 16384 bits for its numbers, and past its 65536 byte code cap, so the new route takes the place of one that went over ground the others cover.
