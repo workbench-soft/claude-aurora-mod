@@ -8,6 +8,8 @@ const known = new Set<string>()
 const shown = new Set<string>()
 /** Read by the backdrop's hook. */
 export const chat = { back: 0 }
+/** Debug counters the band shows: message draws, draws that carried `onScreen`, the first `onScreen` seen, band wheel ticks. */
+export const probe = { draws: 0, reports: 0, first: 'none', wheel: 0 }
 /** Debug: whether the first message drawn carried `onScreen`, logged once. */
 let isProbed = false
 
@@ -25,6 +27,11 @@ const measure = () => {
 
 /** Notes a message drawn, and whether it is on screen; says whether `chat.back` moved. */
 const seen = (id: string, onScreen: object | null | undefined) => {
+  probe.draws += 1
+  if (onScreen !== undefined) {
+    probe.reports += 1
+    probe.first = probe.first === 'none' ? JSON.stringify(onScreen) : probe.first
+  }
   if (!known.has(id)) {
     known.add(id)
     order.push(id)

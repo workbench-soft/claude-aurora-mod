@@ -2,7 +2,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register, StateDollar } from 'claude-code'
 
-import { chat, registerChatScroll } from './scroll'
+import { chat, probe, registerChatScroll } from './scroll'
 import { SCENE } from './scene'
 
 // Both last with the conversation, so a resumed chat keeps its view and skips the opening.
@@ -36,6 +36,7 @@ export function registerBackdrop(on: Parameters<Register>[0]) {
 
   // A wheel up, toward the top, comes closer, and a wheel down goes farther, in both views.
   on('ui.scroll', { component: 'AbovePrompt' }, async ($, e, next) => {
+    probe.wheel += 1
     $.ui.log(`aurora debug: band wheel by ${e.by} from ${e.origin.kind}`)
     if (e.origin.kind === 'person') {
       const by = Math.max(-3, Math.min(3, e.by))
