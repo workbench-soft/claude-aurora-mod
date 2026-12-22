@@ -1,6 +1,7 @@
 // The flight: the camera flies like a drone, a new route each lap, picked by the lap's number. Every route
 // leaves home and comes back the same way, so laps join smoothly. Between, it rounds a summit, drops
-// through the saddle, skims the lake or runs low up the river. It keeps facing the range.
+// through the saddle, skims the lake or runs low up the river. It keeps facing the range. While the climbers' flag stands on
+// the left summit (`places`), every other lap swings round it, close.
 // It leans toward the mouse (`drift`): a small turn, and a little up or down.
 // The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
 // A shader holds 24 passes, so the texel with the heading also holds the sky's color overhead.
@@ -8,12 +9,13 @@ import { buffer, cos, dot, floor, fract, sin, size, sqrt, still, table, time, ve
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
 import { HORIZON, LEAN } from './drift'
+import { flagUpAt } from './places'
 import { struck, travelled } from './travel'
 
 /** Seconds a lap takes. */
 const LAP = 210
 const STOPS = 19
-/** Four routes of 19 waypoints: x, height, z, and the heading in radians, 0 facing north along z. */
+/** Five routes of 19 waypoints: x, height, z, and the heading in radians, 0 facing north along z. */
 const WAY = table([
   // The figure of eight round both summits.
   [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-0.8, 2.3, 9, 0], [-1, 2.95, 13.4, 0.05], [-1.3, 2.4, 16.6, 0.45],
@@ -35,11 +37,17 @@ const WAY = table([
   [4.6, 0.85, 9.6, -1.25], [2, 0.75, 9.6, -1.3], [-0.6, 0.7, 9.4, -1.2], [-3, 0.7, 9.8, -0.9], [-5.4, 1.1, 10.6, -0.4],
   [-7.4, 2.2, 12.4, -0.3], [-4.9, 3.5, 15, -1.2], [-1.9, 2.8, 15.9, -0.6], [-1, 2.95, 13.2, 0], [-0.9, 2.4, 10.5, 0],
   [-0.8, 2.1, 7.6, 0], [-1.4, 1.9, 5, 0.05], [-2, 1.8, 3, 0.15], [-2.5, 1.7, 1.2, 0.25],
+  // Up to the flag on the left summit, an arc round its south side and its west flank, back over the top and home.
+  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-0.8, 2.4, 8, -0.1], [-1.2, 3.1, 10.6, -0.25], [-1.4, 3.8, 11.9, -0.75],
+  [-2.2, 4.2, 12.2, -0.6], [-3.1, 4.35, 12.25, -0.12], [-4, 4.3, 12.5, 0.5], [-4.7, 4.2, 13.3, 1.2], [-4.9, 4.4, 14.3, 1.45],
+  [-4.3, 4.8, 15.4, 0.9], [-2.6, 4.6, 15.6, 0.2], [-1.6, 4.3, 14.6, -0.6], [-1, 3.5, 12.6, -1], [-0.6, 2.8, 10, -0.5],
+  [-1, 2.4, 7, -0.2], [-1.6, 2.1, 4.6, 0], [-2.1, 1.9, 2.8, 0.15], [-2.5, 1.7, 1.2, 0.25],
 ])
 /** The route a lap flies: a draw from its number, moved on by one when the lap before drew the same. The first lap is the figure of eight. */
 const draw = (lap: number) => floor(fract(sin(lap * 127.1) * 43758.5453) * 4)
 const LAP_NO = floor(time / LAP)
-const ROUTE = draw(LAP_NO) === draw(LAP_NO - 1) ? (draw(LAP_NO) + 1) % 4 : draw(LAP_NO)
+const DRAWN = draw(LAP_NO) === draw(LAP_NO - 1) ? (draw(LAP_NO) + 1) % 4 : draw(LAP_NO)
+const ROUTE = flagUpAt(LAP_NO * LAP) && LAP_NO % 2 < 0.5 ? 4 : DRAWN
 const way = (k: number) => vec4(WAY.at(ROUTE * STOPS + (k % STOPS)))
 
 /** Where a world point shows for a camera: x from the middle plus the pan, y from the bottom, in screen heights. Off screen when behind. */

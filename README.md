@@ -8,6 +8,12 @@ living mountain scene behind the chat and adds a session dashboard.
   fog, storms with lightning, rainbows, snow and blizzards.
 - **Two views** a drone flight over a lake with boats, waterfalls and three
   kinds of trees, and a sharper fixed view.
+- **Life in the flight** boats sail round the lake. An eagle sometimes sweeps
+  past close to the drone. A ram and a snow leopard roam the summits, wolves,
+  a fox and a bear live by the water, fishers cast from the bank, and a village
+  stands on the lake's north shore. Three climbers leave their hut, climb the
+  left summit over six days and plant a flag, and the drone then rounds it.
+  The plan is in `specs/flight-life.md`.
 - **Mouse drift** the camera wanders slowly by itself and leans toward the
   mouse, with the weight of a real camera.
 - **Film look** haze by distance, a thin mist in the valleys, a soft glow
@@ -135,7 +141,7 @@ The install reads this folder itself, so an edit needs no reinstall.
 3. Check: `claude plugin validate .` and `claude plugin test .`.
 4. Type `/reload-plugins` in an open session.
 
-`hooks/sky.ts` and `hooks/fixed.ts` are generated. Edit the engines instead.
+`hooks/sky.ts` and `hooks/fixed.ts` are generated, without the comments, to stay under the engine's 128 KB a shader. Edit the engines instead.
 
 ## Remove
 

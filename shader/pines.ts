@@ -1,7 +1,8 @@
 // The pines: each one stands on the land at its own spot in the world, so the forest has depth,
 // shrinks with distance and climbs the slopes to a ragged treeline. `grove` plants them once.
 // Every frame each tree is drawn as one upright card facing the camera, the far ones first.
-// `treeshape` paints its outline, one of six kinds, and `treeshadow` its shadow on the ground. The boats in `boats` are drawn into the same picture first.
+// `treeshape` paints its outline, one of six kinds, and `treeshadow` its shadow on the ground. The figures in `crowd`, boats
+// and beasts and people and houses, are drawn into the same picture after the trees. No tree grows in the `places` clearings.
 //   pines: x distance, y shade of the needles (8 on snow), z its side and kind, all times w, the cover
 import { abs, buffer, clamp, dot, floor, fract, length, max, min, mix, shapes, size, smoothstep, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
@@ -10,6 +11,7 @@ import { AHEAD, EYE, RIGHT } from './flight'
 import { slopeAt, stand, treelineAt } from './forest'
 import { land } from './land'
 import { hash2, noise2 } from './noise'
+import { clearing } from './places'
 import { ground } from './terrain'
 import { slotOf } from './treekind'
 import { drawTree } from './treeshape'
@@ -39,7 +41,7 @@ export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 3
   const leaf = base < treeline - 0.75 && (low > 0.84 || fract(c * 37) > 0.95) ? (fract(b * 53) < 0.55 ? 3 : 4) : conifer
   const kind = fract(a * 91) < 0.022 ? 5 : leaf
 
-  return vec4(base, stand(at, base, length(slope), a) + 2 * kind, slope)
+  return vec4(base, stand(at, base, length(slope), a) * clearing(at) + 2 * kind, slope)
 })
 
 // The tree picture is a little under the size of the finished picture: a bigger one costs sharpness everywhere and shows no more.
@@ -48,7 +50,7 @@ export const pines: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 })
 // Rows and columns run from the edges of the grove in toward the camera, so near trees cover far ones.
 const HOME = vec2(clamp(floor((EYE.xz - GROVE_CORNER) / TREE_GAP), vec2(0), vec2(ACROSS, DEEP)))
 export const cards = shapes(
-  { count: 4, instances: ACROSS * DEEP, cover: 1, draw: 'strip', into: pines, blend: 'over' },
+  { count: 4, instances: ACROSS * DEEP, cover: 1, draw: 'strip', into: pines, blend: 'over', clear: true },
   (vertex, instance) => {
     const row = floor(instance / ACROSS)
     const column = instance - row * ACROSS
