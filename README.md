@@ -79,7 +79,7 @@ Press on the bare mountains, where no part of the app covers them, and drag
 up to fly forward or down to fly back, in both views. Drag sideways to pan,
 and let go mid-drag to fling it: the pan coasts on and slows over about a
 second. The sideways drag turns the camera all the way round, in both views,
-past mountains all round home and a Yosemite-like valley behind it, with the far ranges round the whole horizon
+past mountains all round home and a wooded, Yosemite-like valley behind it, with the far ranges round the whole horizon
 (`specs/panorama.md`). A drag over the whole
 window's height goes from home to the end. Scrolling the chat back also takes the camera back with it, to the farthest at the
 first message, and scrolling to the foot brings it home. The wheel over the

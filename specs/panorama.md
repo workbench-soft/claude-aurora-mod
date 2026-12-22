@@ -47,3 +47,15 @@ plain, with the far ranges standing round the whole horizon.
 - **Size** the flight shader sits at the engine's 64 KB code cap. The valley takes only sines and one dome. The pines' slope comes from the atlas's normal and the figures stand on the height map, in place of more reads of the land.
 - **Cost** sharpness 0.55 before and 0.53 after, memory 144.8 MB before and 154.2 MB after, of 160.
 - **Not yet** no trees stand in the valley: the grove covers the land ahead only. No waterfall falls from its walls.
+
+## 2026-12-22, a richer valley with trees, and steady faces
+
+- **Asked** the person found the valley too plain and asked for a more varied shape, trees and more things in it. A screen recording then showed the dome's sheer face and the walls shimmering as the camera turned.
+- **Shimmer** each column of the picture finds where its ray meets the land. On a face near vertical, that point moves a lot for a small turn, so the face flickers. The old valley's walls and its cut dome rose about 15 to 1. Every face of the new one stays under about 4.5 to 1, and each part joins the next smoothly: the east and west walls blend across the floor and the dome rounds off with no hard edge.
+- **Shape** `gorge` in `shader/terrain.ts` now winds a meadow floor between walls that rise from scree fans in ledges cut by grooves. A prow juts from the west wall at z -9, a row of spires stands out from the east wall near z -11.5, side canyons notch the walls at z -16.5 and -20.5, and hanging valleys dip the rims at z -6.5 and -13.5. Ridged shoulders climb past the rims into the snow, and a dome cut on its home face closes the head at z -23.5. The rims take their roughness from the hills' noise, so the gorge adds no noise of its own.
+- **Trees** `grove` in `shader/pines.ts` holds a second grove of 72 by 71 trees, from x -9 to 9 and z -24.6 to -7.2, in its rows 71 to 141. `stand` in `shader/forest.ts` lets trees grow there. The trees ahead are as they were.
+- **One draw** a draw holds at most 65536 corners and a shader at most 24 passes. So `cards` draws each tree on one triangle twice the card's size in place of a 4-corner card, and both groves go in the same draw. The tree and its shadow are drawn by shape, so the extra corner of the triangle stays clear.
+- **Size** the land is written into the shader at each call. `atlas` called it six times and now calls it twice: its four neighbours in one loop, and the land seen from the bed and the water's level (`flood`). That freed the room for the valley.
+- **Kept** the whole first scene stays: the lake village, the fishers, the beasts, the boats, the climbers and every tree ahead.
+- **Cost** sharpness stays 0.53, memory 154.6 MB of 160, the trees' draw 1.24 ms on a fast GPU.
+- **Next** a Norwegian village with a stave church and bright red and yellow houses on the valley floor.

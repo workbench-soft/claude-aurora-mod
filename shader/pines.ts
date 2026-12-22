@@ -18,17 +18,23 @@ import { slotOf } from './treekind'
 import { drawTree } from './treeshape'
 import { SHADOW_RUN, SHADOW_WAY, shadowOf } from './treeshadow'
 
-/** Trees across and in depth, the gap between them, and the grove's corner in the world. */
+/** Trees across and in depth, the gap between them, and the grove's corner in the world. Rows past `DEEP` are a second,
+ * narrower grove of `NARROW` columns from `VALLEY_CORNER`, on the valley floor behind home. */
 const ACROSS = 228
 const DEEP = 71
+const NARROW = 72
 const TREE_GAP = 56 / ACROSS
 const GROVE_CORNER = vec2(-28, 6.4)
+const VALLEY_CORNER = vec2(-9, -24.6)
+/** Where the tree of a cell stands, with its own draws `a` and `b`. */
+const spotOf = (cell: vec2, a: number, b: number) =>
+  vec2((cell.y < DEEP - 0.5 ? GROVE_CORNER : vec2(VALLEY_CORNER - vec2(0, DEEP * TREE_GAP))) + (cell + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
 
 /** x the ground under the tree, y how well it grows there plus twice its kind, zw how the ground slopes east and north. */
-export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 32, filter: 'nearest' }, p => {
+export const grove: Buffer = buffer({ once: true, size: [ACROSS, 2 * DEEP], float: 32, filter: 'nearest' }, p => {
   const a = hash2(vec2(p.cell + vec2(1.37, 17.3)))
   const b = hash2(vec2(p.cell + vec2(2.91, 5.1)))
-  const at = vec2(GROVE_CORNER + (p.cell + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
+  const at = vec2(spotOf(p.cell, a, b))
   const base = ground(at, 0)
   const treeline = treelineAt(at)
   // The slope from the atlas's normal, not four more reads of the land: the shader's code has a size cap.
@@ -50,40 +56,50 @@ export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 3
 // The tree picture is a little under the size of the finished picture: a bigger one costs sharpness everywhere and shows no more.
 export const pines: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 })
 
-// Rows and columns run from the edges of the grove in toward the camera, so near trees cover far ones.
-const HOME = vec2(clamp(floor((EYE.xz - GROVE_CORNER) / TREE_GAP), vec2(0), vec2(ACROSS, DEEP)))
-export const cards = shapes(
-  { count: 4, instances: ACROSS * DEEP, cover: 1, draw: 'strip', into: pines, blend: 'over', clear: true },
-  (vertex, instance) => {
-    const row = floor(instance / ACROSS)
-    const column = instance - row * ACROSS
-    const cell = vec2(column < HOME.x ? column : ACROSS - 1 - (column - HOME.x), row < HOME.y ? row : DEEP - 1 - (row - HOME.y))
-    const tree = vec4(grove.at(cell))
-    const kind = floor(tree.y / 2)
-    const grows = tree.y - 2 * kind
-    // Three draws per tree: no two share a height, a width or a place. About one in five is a sapling.
-    const a = hash2(vec2(cell + vec2(1.37, 17.3)))
-    const b = hash2(vec2(cell + vec2(2.91, 5.1)))
-    const c = hash2(vec2(cell + vec2(4.73, 9.7)))
-    const at = vec2(GROVE_CORNER + (cell + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
-    const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
-    const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
-    const wide = 0.5 * tall + 0.006 * max(depth, 0)
-    // The card is stretched to hold the shadow: its tip falls down the slope, as the camera sees the ground there.
-    const across = dot(vec2(tree.zw), vec2(RIGHT.xz))
-    const rise = max(dot(vec2(tree.zw), vec2(AHEAD.xz)) + (EYE.y - tree.x) / max(depth, 0.05), 0.03)
-    const tip = vec2(vec2(SHADOW_WAY.x, across * SHADOW_WAY.x + rise * SHADOW_WAY.y) * (SHADOW_RUN * tall))
-    const x = vertex % 2 < 0.5 ? min(-wide, tip.x - 0.3 * tall) : max(wide, tip.x + 0.3 * tall)
-    const spill = 0.3 * tall * min(1, abs(across) + rise)
-    const y = mix(min(-0.02, tip.y) - spill, max(tall * 1.04, tip.y + spill), floor(vertex / 2))
+/** The card of the tree in `cell`: corner `vertex` of three. */
+const card = (vertex: number, cell: vec2) => {
+  const tree = vec4(grove.at(cell))
+  const kind = floor(tree.y / 2)
+  const grows = tree.y - 2 * kind
+  // Three draws per tree: no two share a height, a width or a place. About one in five is a sapling.
+  const a = hash2(vec2(cell + vec2(1.37, 17.3)))
+  const b = hash2(vec2(cell + vec2(2.91, 5.1)))
+  const c = hash2(vec2(cell + vec2(4.73, 9.7)))
+  const at = vec2(spotOf(cell, a, b))
+  const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
+  const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
+  const wide = 0.5 * tall + 0.006 * max(depth, 0)
+  // The card is stretched to hold the shadow: its tip falls down the slope, as the camera sees the ground there.
+  const across = dot(vec2(tree.zw), vec2(RIGHT.xz))
+  const rise = max(dot(vec2(tree.zw), vec2(AHEAD.xz)) + (EYE.y - tree.x) / max(depth, 0.05), 0.03)
+  const tip = vec2(vec2(SHADOW_WAY.x, across * SHADOW_WAY.x + rise * SHADOW_WAY.y) * (SHADOW_RUN * tall))
+  // One triangle twice the card's size holds the card: a draw may hold at most 65536 corners, and three a tree fit both groves.
+  const left = min(-wide, tip.x - 0.3 * tall)
+  const spill = 0.3 * tall * min(1, abs(across) + rise)
+  const low = min(-0.02, tip.y) - spill
+  const x = vertex > 0.5 && vertex < 1.5 ? 2 * max(wide, tip.x + 0.3 * tall) - left : left
+  const y = vertex > 1.5 ? 2 * max(tall * 1.04, tip.y + spill) - low : low
 
-    return {
-      at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
-      a: vec4(x, y / tall, tall, depth),
-      b: vec4(b, across, rise, cell.x + cell.y * 57 + 5000 * kind),
-      hide: grows < 0.15 || depth < 0.05,
-    }
-  },
+  return {
+    at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
+    a: vec4(x, y / tall, tall, depth),
+    b: vec4(b, across, rise, cell.x + cell.y * 57 + 5000 * kind),
+    hide: grows < 0.15 || depth < 0.05,
+  }
+}
+/** A row and column of `across` in a grove from `corner`, `first` rows into the buffer, ordered from the grove's edges in toward the
+ * camera, so near trees cover far ones. */
+const cellOf = (instance: number, across: number, corner: vec2, first: number) => {
+  const home = vec2(clamp(floor((EYE.xz - corner) / TREE_GAP), vec2(0), vec2(across, DEEP)))
+  const row = floor(instance / across)
+  const column = instance - row * across
+
+  return vec2(column < home.x ? column : across - 1 - (column - home.x), (row < home.y ? row : DEEP - 1 - (row - home.y)) + first)
+}
+export const cards = shapes(
+  { count: 3, instances: (ACROSS + NARROW) * DEEP, cover: 1, draw: 'strip', into: pines, blend: 'over', clear: true },
+  (vertex, instance) =>
+    card(vertex, instance < ACROSS * DEEP ? cellOf(instance, ACROSS, GROVE_CORNER, 0) : cellOf(instance - ACROSS * DEEP, NARROW, VALLEY_CORNER, DEEP)),
   spot => {
     const behind = vec4(land.sample(spot.uv, 0))
     // A ridge nearer than the tree hides it, with a soft edge, so the line doesn't crawl as the camera flies.

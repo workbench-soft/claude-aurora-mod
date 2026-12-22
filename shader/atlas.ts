@@ -4,7 +4,7 @@
 import { buffer, min, mix, normalize, sqrt, max, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { forestCover } from './forest'
-import { bed, ground } from './terrain'
+import { bed, flood, ground } from './terrain'
 
 /** The corner of the mapped world and its size, in world units. */
 export const ATLAS_CORNER = vec2(-32, -32)
@@ -13,12 +13,20 @@ export const ATLAS_SPAN = vec2(64, 68)
 export const atlas: Buffer = buffer({ once: true, size: [1792, 1920], filter: 'linear', float: 16 }, p => {
   const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
   const e = 0.02
-  const dx = ground(vec2(at.x - e, at.y), 1) - ground(vec2(at.x + e, at.y), 1)
-  const dz = ground(vec2(at.x, at.y - e), 1) - ground(vec2(at.x, at.y + e), 1)
+  // The four neighbours in one loop, and the top from the bed: the land is written out at each call, and the code has a size cap.
+  let dx = 0
+  let dz = 0
+  for (let k = 0; k < 4; k += 1) {
+    const sign = k < 1.5 ? 1 : -1
+    const g = ground(vec2(at + vec2(k % 2 < 0.5 ? -sign * e : 0, k % 2 < 0.5 ? 0 : -sign * e)), 1)
+    dx += k % 2 < 0.5 ? sign * g : 0
+    dz += k % 2 < 0.5 ? 0 : sign * g
+  }
   const n = vec3(normalize(vec3(dx, 2 * e, dz)))
 
-  const top = ground(at, 0)
-  const under = top - bed(at, 0)
+  const low = bed(at, 0)
+  const top = max(low, flood(at))
+  const under = top - low
 
   return vec4(n.x, n.z, n.y, under > 0.0005 ? under * -10 : forestCover(at, top, n.y))
 })
