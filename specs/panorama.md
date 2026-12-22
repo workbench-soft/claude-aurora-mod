@@ -111,3 +111,7 @@ plain, with the far ranges standing round the whole horizon.
 - **Cost** sharpness 0.61, was 0.94; memory 123.3 MB, was 141.5; frame time the same.
 - **Fixed** a pale wedge showed in the sky: a ray above the highest rise a strip holds read on into the next strip, and drew land from 120° away there. `bakedAt` now answers such a ray as sky.
 - **Not yet** the far ranges' crest may show a step behind, where `around` wraps.
+
+### 2026-12-22 16:08: red trees in the 2D ring
+
+The tree light still found a tree's distance as `z / rd.z`, the screen's forward axis. In the ring the baked ray points all round, so trees to the sides and behind got a huge or negative distance, and the haze mix overshot into red. The distance is now `z / length(rd.xz)`, and the tree's ground point is `rd.xz * t`.

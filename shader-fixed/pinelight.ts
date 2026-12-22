@@ -1,5 +1,5 @@
 // Lights the pines by the hour and lays them over the scene, hazed and fogged by distance.
-import { exp, max, mix, pow, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { exp, length, max, mix, pow, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { DAYLIGHT, ELEV, NIGHT, SUN_COLOR } from './daylight'
 import { fogAt } from './fog'
 import { noise2, step01 } from './noise'
@@ -14,10 +14,10 @@ export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: ve
   const kept = vec4(pines.sample(uv))
   const tree = vec4(kept.x, 0, kept.z * 2, 0)
   const z = max(kept.y * 32, 7)
-  // How far along the ray the tree stands.
-  const t = z / rd.z
+  // How far along the ray the tree stands: `z` is its distance across the ground, all round the camera.
+  const t = z / max(length(vec2(rd.xz)), 0.001)
   const y = EYE.y + rd.y * t
-  const at = vec2(rd.x * t, z)
+  const at = vec2(vec2(rd.xz) * t)
   let needle = vec3(mix(vec3(0.014, 0.044, 0.016), vec3(0.036, 0.088, 0.026), noise2(vec2(at * 2))))
   // Larches among the pines turn gold in autumn; snow dusts the branches in winter.
   needle = vec3(mix(needle, vec3(0.2, 0.11, 0.02), AUTUMN_GOLD * step01(noise2(vec2(at * 1.7 + vec2(5, 5))) - 0.55)) * tree.z)
