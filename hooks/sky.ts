@@ -232,7 +232,7 @@ const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p =>
   const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(3, 0))).xy) * (1 - still))
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
-  const want = vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z)
+  const want = vec2(vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z))
   const flung = clamp((-drag.x * GRAB) / max(step, 0.001), -3, 3)
   const coast = vec2(pan.zw + vec2(want - pan.zw) * vec2(1 - exp(-step / 1.1), 1 - exp(-step / 0.5)))
   const speed = vec2(drag.z > 0.5 ? pan.z + (flung - pan.z) * (1 - exp(-step / 0.06)) : coast.x, coast.y)

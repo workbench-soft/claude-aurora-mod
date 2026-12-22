@@ -40,7 +40,7 @@ export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' 
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
   // A held press turns the edge push off. Across, the pan follows the drag the way the land does, and a fling coasts on, slowing over about a second.
-  const want = vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z)
+  const want = vec2(vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z))
   const flung = clamp((-drag.x * GRAB) / max(step, 0.001), -3, 3)
   const coast = vec2(pan.zw + vec2(want - pan.zw) * vec2(1 - exp(-step / 1.1), 1 - exp(-step / 0.5)))
   // While held, the speed follows the drag over a few frames, so the fling on release is the hand's last speed, not one frame's jitter.

@@ -49,3 +49,10 @@ shows it again when hidden.
 - **Found** a readout in the band showed the desktop app gives a mod no scroll signal: 18 message draws with no `onScreen`, no `isScrolledBack` on the band's view, and no `ui.scroll` from the wheel over the band. The readout is gone again.
 - **Kept** `hooks/scroll.ts` and the band's `ui.scroll` hook stay, for a surface that sends them, the terminal now and the desktop later.
 - **Drag** a press on the bare backdrop, where no part of the app covers it, and a drag up flies forward, a drag down flies back. A drag over the whole window's height moves the zoom from home to its end. The shader reads it from `pointers` itself (`dragged` in both `drift.ts` engines), keeps it in texel 5 of `lean`, and adds the band's `zoom` to it. It lasts until the shader starts again.
+
+## 2026-12-22, drag to pan
+
+- **What** a sideways drag on the bare backdrop pans the view, in both views, and a fling coasts on after release, slowing over about a second.
+- **How** one loop over `pointers` in each `drift.ts` finds the mouse and the held presses. While a press is held, the edge push and the wander are off, and the pan's speed follows the drag: 2.4 of the pan's range for a drag over the whole width (`GRAB`), eased over 0.06 s, so a release keeps the hand's last speed. After release the speed eases to 0 with a time of 1.1 s, and the pan stops dead at the scene's limit.
+- **Range** the pan keeps its old room: about 24 % of the width in the fixed view, 0.15 radians of turn in the flight.
+- **Size** the flight shader packs close to the engine's 64 KB limit, so the two pointer loops became one.
