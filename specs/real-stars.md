@@ -65,3 +65,14 @@ are the real ones, held soft as the eye sees them.
 - **Steps** the spec, then the code and the docs in one commit.
 - **Docs** `README.md` names the real stars in the backdrop line, `specs/milky-way.md` says the two folders differ now,
   and `CHANGELOG.md` has a line.
+
+### 2026-12-22 Show the real stars in the flight view too
+
+- **Why** the 2D view became the parked flight (`specs/panorama.md`) and lost the real stars, and the flight view never had them.
+- **Plan** the flight view gets the fixed view's star code: the star map baked under the band in `galaxy`, `stars(rd)` in the sky.
+  - **Data** 84 stars, down to magnitude 3.0, in 28 rows after the routes of the `WAY` table in `shader/flight.ts`. The flight
+    view has no pass for a table of its own, and the engine allows no spread, so `scripts/pack-stars.mts` writes the rows into
+    `flight.ts` between two marker lines, and the row numbers into `shader/stars.ts`.
+  - **Room** the port packs to 66611 bytes, over the 65536 cap. The four-legged beasts each drew their far and near legs with
+    their own call of `legs`: 8 calls of about 366 bytes. `crowd` now draws the legs once for all four kinds, and each beast
+    splits into a body under the near legs and a head over them, so the drawing order stays the same.
