@@ -4,6 +4,7 @@ import type { Register } from 'claude-code'
 import { openBackdrop, registerBackdrop } from './backdrop'
 import { BACKDROP, STYLE, problems, theme } from './look'
 import { EMPTY } from './stats'
+import { registerViewSwitch } from './switch'
 import { registerTracking } from './track'
 import { registerViews } from './views'
 
@@ -40,4 +41,5 @@ export const register: Register = on => {
   registerBackdrop(on)
   registerTracking(on)
   registerViews(on)
+  registerViewSwitch(on)
 }

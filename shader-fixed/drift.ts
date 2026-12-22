@@ -8,32 +8,10 @@ import type { Buffer } from 'claude-code/shader'
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
 const EDGE = 0.7
+/** How far the pan moves for a drag over the whole window's width, so the land roughly keeps under the finger. */
+const GRAB = 2.4
 const SPEED = 0.12
 
-/** Where the first live pointer is, from -1 to 1 each way, y up, and in z whether there is one. */
-const mouse = () => {
-  let to = vec2(0, 0)
-  let found = 0
-  for (const m of pointers) {
-    if (found < 0.5 && m.gone < 0.001) {
-      to = vec2(vec2(m.where.xy) * 2 - 1)
-      found = 1
-    }
-  }
-
-  return vec3(to, found)
-}
-/** How far presses on the bare backdrop moved up this frame, 0 to 1 the window's height: a drag up flies forward. */
-const dragged = () => {
-  let d = 0
-  for (const m of pointers) {
-    if (m.down > 0.5 && m.over < 0.5 && m.gone < 0.001 && m.age > 0) {
-      d += m.where.y - m.where.w
-    }
-  }
-
-  return d
-}
 /** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
 const push = (m: number, at: number) => {
   const way = m > 0 ? 1 : -1
@@ -47,27 +25,40 @@ const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
 /** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. Texel 2: where the mouse last was. Texel 3: the seconds since the first frame, up to a minute. Texel 4: the zoom, eased. Texel 5: the zoom the drags have added. */
 export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
-  const seen = mouse()
+  // One pass over the pointers: the first live one is the mouse, and presses held on the bare backdrop drag, in z whether one is held.
+  let seen = vec3(0, 0, 0)
+  let drag = vec3(0, 0, 0)
+  for (const q of pointers) {
+    if (q.gone < 0.001) {
+      seen = seen.z < 0.5 ? vec3(vec2(vec2(q.where.xy) * 2 - 1), 1) : seen
+      drag = q.down > 0.5 && q.over < 0.5 ? vec3(drag + vec3(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0, 0), 1)) : drag
+    }
+  }
   // A mouse that rests, or sits over the app's own panels, stays where it was last seen. Reduce Motion holds it in the middle.
   const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(2, 0))).xy) * (1 - still))
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
-  const want = vec2(push(m.x, pan.x), push(m.y, pan.y))
-  const speed = vec2(pan.zw + vec2(want - pan.zw) * (1 - exp(-step / 0.5)))
+  // A held press turns the edge push off. Across, the pan follows the drag the way the land does, and a fling coasts on, slowing over about a second.
+  const want = vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z)
+  const flung = clamp((-drag.x * GRAB) / max(step, 0.001), -3, 3)
+  const coast = vec2(pan.zw + vec2(want - pan.zw) * vec2(1 - exp(-step / 1.1), 1 - exp(-step / 0.5)))
+  // While held, the speed follows the drag over a few frames, so the fling on release is the hand's last speed, not one frame's jitter.
+  const speed = vec2(drag.z > 0.5 ? pan.z + (flung - pan.z) * (1 - exp(-step / 0.06)) : coast.x, coast.y)
   // With no push the pan floats back, over a minute or so, toward a slow figure of its own.
   const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.6 * (1 - still)
   const idle = 1 - smoothstep(0, 0.05, abs(want.x) + abs(want.y))
-  const place = vec2(clamp(vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle), -1, 1))
+  const free = vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle * (1 - drag.z))
+  const place = vec2(clamp(free, -1, 1))
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
   const spent = min(vec4(lean.at(vec2(3, 0))).x + step, 60)
   // A drag over the whole window's height moves the zoom from home to the end, on top of the band's wheel.
-  const held = clamp(vec4(lean.at(vec2(5, 0))).x + dragged() * 2, -1, 1)
+  const held = clamp(vec4(lean.at(vec2(5, 0))).x + drag.y * 2, -1, 1)
   const was = vec4(lean.at(vec2(4, 0))).x
   const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : p.cell.x < 3.5 ? vec4(spent, 0, 0, 0) : p.cell.x < 4.5 ? eased : vec4(held, 0, 0, 0)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, abs(free.x) > 1 ? 0 : speed.x, speed.y) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : p.cell.x < 3.5 ? vec4(spent, 0, 0, 0) : p.cell.x < 4.5 ? eased : vec4(held, 0, 0, 0)
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))

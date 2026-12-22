@@ -212,27 +212,8 @@ const clearing = (at: vec2) =>
 
 // ---- shader/drift.ts
 const EDGE = 0.7
+const GRAB = 2.4
 const SPEED = 0.25
-const mouse = () => {
-  let to = vec2(0, 0)
-  let found = 0
-  for (const m of pointers) {
-    if (found < 0.5 && m.gone < 0.001) {
-      to = vec2(vec2(m.where.xy) * 2 - 1)
-      found = 1
-    }
-  }
-  return vec3(to, found)
-}
-const dragged = () => {
-  let d = 0
-  for (const m of pointers) {
-    if (m.down > 0.5 && m.over < 0.5 && m.gone < 0.001 && m.age > 0) {
-      d += m.where.y - m.where.w
-    }
-  }
-  return d
-}
 const push = (m: number, at: number) => {
   const way = m > 0 ? 1 : -1
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
@@ -240,22 +221,32 @@ const push = (m: number, at: number) => {
 const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
 const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
-  const seen = mouse()
+  let seen = vec3(0, 0, 0)
+  let drag = vec3(0, 0, 0)
+  for (const q of pointers) {
+    if (q.gone < 0.001) {
+      seen = seen.z < 0.5 ? vec3(vec2(vec2(q.where.xy) * 2 - 1), 1) : seen
+      drag = q.down > 0.5 && q.over < 0.5 ? vec3(drag + vec3(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0, 0), 1)) : drag
+    }
+  }
   const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(3, 0))).xy) * (1 - still))
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
-  const want = vec2(push(m.x, pan.x), push(m.y, pan.y))
-  const speed = vec2(pan.zw + vec2(want - pan.zw) * (1 - exp(-step / 0.5)))
+  const want = vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z)
+  const flung = clamp((-drag.x * GRAB) / max(step, 0.001), -3, 3)
+  const coast = vec2(pan.zw + vec2(want - pan.zw) * vec2(1 - exp(-step / 1.1), 1 - exp(-step / 0.5)))
+  const speed = vec2(drag.z > 0.5 ? pan.z + (flung - pan.z) * (1 - exp(-step / 0.06)) : coast.x, coast.y)
   const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.6 * (1 - still)
   const idle = 1 - smoothstep(0, 0.05, abs(want.x) + abs(want.y))
-  const place = vec2(clamp(vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle), -1, 1))
+  const free = vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle * (1 - drag.z))
+  const place = vec2(clamp(free, -1, 1))
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
   const spent = vec4(min(vec4(lean.at(vec2(2, 0))).x + step, 60), 0, 0, 0)
-  const held = clamp(vec4(lean.at(vec2(5, 0))).x + dragged() * 2, -1, 1)
+  const held = clamp(vec4(lean.at(vec2(5, 0))).x + drag.y * 2, -1, 1)
   const was = vec4(lean.at(vec2(4, 0))).x
   const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : p.cell.x < 4.5 ? eased : vec4(held, 0, 0, 0)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, abs(free.x) > 1 ? 0 : speed.x, speed.y) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : p.cell.x < 4.5 ? eased : vec4(held, 0, 0, 0)
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))

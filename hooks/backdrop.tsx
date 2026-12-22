@@ -23,14 +23,19 @@ export async function openBackdrop($: StateDollar) {
   await update($, isOpened, () => true, { lasts: 'transcript' })
 }
 
+/** Flips the backdrop between the fixed view and the drone flight, for /flight, the band button and the menu row. */
+export async function toggleFlight($: StateDollar) {
+  await update($, isFlying, flying => !flying, { lasts: 'transcript' })
+
+  return read($, isFlying)
+}
+
 export function registerBackdrop(on: Parameters<Register>[0]) {
   // Scrolling the chat back takes the camera back with it, up to the farthest at the first message.
   registerChatScroll(on)
 
   on('command.run', { command: 'flight' }, async $ => {
-    await update($, isFlying, flying => !flying, { lasts: 'transcript' })
-
-    return { text: (await read($, isFlying)) ? 'Backdrop: drone flight.' : 'Backdrop: sharp fixed view.' }
+    return { text: (await toggleFlight($)) ? 'Backdrop: drone flight.' : 'Backdrop: sharp fixed view.' }
   })
 
   // A wheel up, toward the top, comes closer, and a wheel down goes farther, in both views.
