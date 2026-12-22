@@ -35,3 +35,11 @@ shows it again when hidden.
 
 - **Far in the fixed view** the person asked for a move back in the fixed view too. Far, `shader-fixed/pan.ts` shrinks the land to 0.8 toward the window's bottom, where the baked layer has its edge. Sky shows over the top, since the layer reads clear past it. The lean's room across shrinks to what the smaller land leaves.
 - **No pointer check** the first hook took a tick only with `e.pointer`. The desktop sends no pointer, so the wheel did nothing there. Any tick from the person counts now.
+
+## 2026-12-22, chat scroll
+
+- **Ask** the person wants the view to change as the chat scrolls, with the wheel anywhere over the chat.
+- **Signal** the app gives a mod no scroll offset for the chat. It does give each `UserMessage` and `AssistantMessage` render its `onScreen` rows, again on a scroll for the messages at the edges.
+- **How** `hooks/scroll.ts` keeps the messages in the order they were first drawn and the set on screen. `chat.back` is the share of messages after the last one in view, 0 at the foot and 1 at the first message, in steps of 1/40. A change redraws the backdrop.
+- **Camera** the backdrop's `zoom` is the band wheel's zoom less `chat.back`, so scrolling back takes the camera back, to the farthest at the first message.
+- **Limit** a chat resumed with old messages counts them in the order the app draws them.

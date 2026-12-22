@@ -2,6 +2,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register, StateDollar } from 'claude-code'
 
+import { chat, registerChatScroll } from './scroll'
 import { SCENE } from './scene'
 
 // Both last with the conversation, so a resumed chat keeps its view and skips the opening.
@@ -23,6 +24,9 @@ export async function openBackdrop($: StateDollar) {
 }
 
 export function registerBackdrop(on: Parameters<Register>[0]) {
+  // Scrolling the chat back takes the camera back with it, up to the farthest at the first message.
+  registerChatScroll(on)
+
   on('command.run', { command: 'flight' }, async $ => {
     await update($, isFlying, flying => !flying, { lasts: 'transcript' })
 
@@ -47,7 +51,7 @@ export function registerBackdrop(on: Parameters<Register>[0]) {
     const { Shader, Svg } = $.ui.resolve(e)
     // The live scene plays over the starry Svg, which shows alone where shaders don't play.
     const still = <Svg source={SCENE} alt={ALT} isInteractive />
-    const values = { isReturning: (await read($, isReturning)) ? 1 : 0, zoom: await read($, zoom) }
+    const values = { isReturning: (await read($, isReturning)) ? 1 : 0, zoom: Math.max(-1, Math.min(1, (await read($, zoom)) - chat.back)) }
 
     // Each module path stays a literal, so the engine finds both shaders.
     return (await read($, isFlying)) ? (

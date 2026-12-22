@@ -70,8 +70,14 @@ The camera answers the mouse, with the weight of a real camera.
 
 ## Wheel zoom
 
-The wheel over the band above the prompt brings the camera closer or takes it
-farther. The plan is in `specs/wheel-zoom.md`.
+Scrolling the chat back takes the camera back with it, to the farthest at the
+first message, and scrolling to the foot brings it home. The wheel over the
+band above the prompt also brings the camera closer or takes it farther. The
+plan is in `specs/wheel-zoom.md`.
+
+- **Chat scroll** the app gives a mod no scroll offset, so `hooks/scroll.ts`
+  counts the messages after the last one on screen (`onScreen`), as a share of
+  all of them.
 
 - **Where** the app gives the backdrop no wheel, and the wheel over the chat
   scrolls the chat. A `ui.scroll` hook on the band hears it, so the band must
