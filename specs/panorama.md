@@ -109,4 +109,5 @@ plain, with the far ranges standing round the whole horizon.
 - **Built** as planned above: `bakedView`, `bakedAt`, `BAKE` and `TEXEL` in `shader-fixed/terrain.ts`, the height maps at 2048 columns by angle, the relief march and the pines by angle and ground distance, the tree shadows' sun side by the texel's own ray, texel 6 of `lean` for the turn, and `HEADING`, `SHIFT` and `around` in `shader-fixed/pan.ts`.
 - **Sky** the heavens, the stars, the aurora and the veils' haze take `turnedBy(view(..), HEADING)`. The far ranges, the summit clouds and the lens clouds take their place across through `around`, so they come back after a full turn; the lightning, the meteors and the mist slide with `SHIFT`.
 - **Cost** sharpness 0.61, was 0.94; memory 123.3 MB, was 141.5; frame time the same.
+- **Fixed** a pale wedge showed in the sky: a ray above the highest rise a strip holds read on into the next strip, and drew land from 120° away there. `bakedAt` now answers such a ray as sky.
 - **Not yet** the far ranges' crest may show a step behind, where `around` wraps.

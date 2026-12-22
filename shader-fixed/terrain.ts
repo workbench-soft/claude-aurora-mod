@@ -38,12 +38,14 @@ export const bakedView = (point: vec2) => {
 
   return vec3(normalize(vec3(sin(angle), mix(RISE_LOW, RISE_HIGH, uv.y * STRIPS - k), cos(angle))))
 }
-/** Where the baked layers hold the ray at `angle` from north, rising `rise` over its distance on the ground. */
+/** Where the baked layers hold the ray at `angle` from north, rising `rise` over its distance on the ground. A ray over the
+ * highest rise a strip holds is sky: it answers y 9, past every strip, so no land from the next strip shows in the sky. */
 export const bakedAt = (angle: number, rise: number) => {
   const a = angle - 2 * PI * floor((angle + PI) / (2 * PI))
   const k = clamp(floor((a + PI) / SWEEP), 0, STRIPS - 1)
+  const up = (max(rise, RISE_LOW) - RISE_LOW) / (RISE_HIGH - RISE_LOW)
 
-  return vec2((a + PI - k * SWEEP + OVERLAP) / STRIP_SPAN, (k + (rise - RISE_LOW) / (RISE_HIGH - RISE_LOW)) / STRIPS)
+  return vec2((a + PI - k * SWEEP + OVERLAP) / STRIP_SPAN, up < 0.98 ? (k + up) / STRIPS : 9)
 }
 /** A ray seen with the camera turned `heading` from north. */
 export const turnedBy = (rd: vec3, heading: number) => vec3(rd.x * cos(heading) + rd.z * sin(heading), rd.y, rd.z * cos(heading) - rd.x * sin(heading))

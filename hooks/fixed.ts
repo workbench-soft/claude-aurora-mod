@@ -130,7 +130,8 @@ const bakedView = (point: vec2) => {
 const bakedAt = (angle: number, rise: number) => {
   const a = angle - 2 * PI * floor((angle + PI) / (2 * PI))
   const k = clamp(floor((a + PI) / SWEEP), 0, STRIPS - 1)
-  return vec2((a + PI - k * SWEEP + OVERLAP) / STRIP_SPAN, (k + (rise - RISE_LOW) / (RISE_HIGH - RISE_LOW)) / STRIPS)
+  const up = (max(rise, RISE_LOW) - RISE_LOW) / (RISE_HIGH - RISE_LOW)
+  return vec2((a + PI - k * SWEEP + OVERLAP) / STRIP_SPAN, up < 0.98 ? (k + up) / STRIPS : 9)
 }
 const turnedBy = (rd: vec3, heading: number) => vec3(rd.x * cos(heading) + rd.z * sin(heading), rd.y, rd.z * cos(heading) - rd.x * sin(heading))
 const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
