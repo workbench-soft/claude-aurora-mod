@@ -2018,7 +2018,7 @@ const crowd = shapes(
     const scale = max(spot.a.w - kind, 0.01)
     const b = vec4(spot.b)
     const beast = kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 1 : 0
-    const p = vec2(turned(vec2(spot.a.xy), vec2(0), atan(b.w) * beast))
+    const p = vec2(turned(vec2(spot.a.xy), vec2(0), atan(b.w, 1) * beast))
     if (kind < 0.5) {
       return paintBoat(spot, vec2(p * scale), behind)
     }

@@ -1,7 +1,7 @@
 // Draws everyone in `cast` into the trees' picture, after the trees: one upright card each, facing the camera, turned to
 // show the figure's side, mirrored to face the way it goes and narrower as it goes toward the camera or away. A ridge
 // nearer than the figure hides it. `pinelight` lights the cards: the boats as slot 7, every other figure as slot 8.
-import { abs, atan, dot, floor, length, max, min, mix, shapes, size, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, atan, dot, floor, length, max, min, mix, shapes, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { bearBody, bearHead, beastLegs, leopardBody, leopardHead, ramBody, ramHead } from './beasts'
 import { paintBoat } from './boats'
 import { canidBody, canidHead, foxed, legOf } from './canids'
@@ -46,7 +46,7 @@ export const crowd = shapes(
     const scale = max(spot.a.w - kind, 0.01)
     const b = vec4(spot.b)
     const beast = kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 1 : 0
-    const p = vec2(turned(vec2(spot.a.xy), vec2(0), atan(b.w) * beast))
+    const p = vec2(turned(vec2(spot.a.xy), vec2(0), atan(b.w, 1) * beast))
     if (kind < 0.5) {
       return paintBoat(spot, vec2(p * scale), behind)
     }

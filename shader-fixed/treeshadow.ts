@@ -2,7 +2,7 @@
 // baked once too, from the `pines` picture: one thrown to the left and one to the right, at their longest.
 // Each frame `groundShade` picks the side away from the sun and shows as much of the length as the sun's height gives.
 //   treeshade: x the long shadow thrown to the left, y to the right, each as nearness to the trunk; z and w the noon shadows
-import { abs, buffer, clamp, length, max, mix, pow, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, buffer, clamp, length, max, min, mix, pow, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { ELEV, NIGHT, SUN } from './daylight'
 import { pines } from './pines'
