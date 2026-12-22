@@ -4,8 +4,8 @@ A mod for Claude Code and the Code tab of the Claude desktop app. It draws a
 living mountain scene behind the chat and adds a session dashboard.
 
 - **Backdrop** an aurora and the Milky Way over snowy mountains, drawn on the GPU.
-  The older sharp fixed scene, now kept but not drawn, holds the 192 brightest real stars, so
-  Scorpius and Sagittarius stand by the Milky Way's core (`specs/real-stars.md`). A day lasts
+  The night sky shows the 84 brightest real stars, so Scorpius and Sagittarius stand by the
+  Milky Way's core. The older sharp fixed scene, kept but not drawn, holds 192 (`specs/real-stars.md`). A day lasts
   5 minutes and a season lasts 5 days. Each day has its own weather: clouds,
   fog, storms with lightning, rainbows, snow and blizzards. Now and then a ball
   of lightning floats low through a storm, and on some nights a pale wandering

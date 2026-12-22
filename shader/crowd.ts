@@ -2,15 +2,15 @@
 // show the figure's side, mirrored to face the way it goes and narrower as it goes toward the camera or away. A ridge
 // nearer than the figure hides it. `pinelight` lights the cards: the boats as slot 7, every other figure as slot 8.
 import { abs, atan, dot, floor, length, max, min, mix, shapes, size, vec2, vec3, vec4 } from 'claude-code/shader'
-import { bear, leopard, ram } from './beasts'
+import { bearBody, bearHead, beastLegs, leopardBody, leopardHead, ramBody, ramHead } from './beasts'
 import { paintBoat } from './boats'
-import { canid } from './canids'
+import { canidBody, canidHead, foxed, legOf } from './canids'
 import { cast } from './cast'
 import { cardOf, CAST } from './roster'
 import { HORIZON } from './drift'
 import { eagle } from './eagle'
 import { AHEAD, EYE, RIGHT } from './flight'
-import { code, DARK, shadow, turned } from './figure'
+import { code, DARK, shadow, STONE, turned, WOOD } from './figure'
 import { climber, fisher, flag } from './folk'
 import { building } from './houses'
 import { land } from './land'
@@ -54,24 +54,41 @@ export const crowd = shapes(
     let fig = vec2(0)
     if (kind < 1.5) {
       fig = vec2(eagle(p, e, b.x, b.y))
-    } else if (kind < 2.5) {
-      fig = vec2(ram(p, e, b.x, b.y))
-    } else if (kind < 3.5) {
-      fig = vec2(leopard(p, e, b.x))
+    } else if (beast > 0.5) {
+      // The four-legged kinds share one drawing of the legs, far pair, body, near pair, head: x a ram, y the leopard, z a wolf or the fox, w the bear.
+      const o = vec4(kind < 2.5 ? 1 : 0, kind > 2.5 && kind < 3.5 ? 1 : 0, kind > 7.5 && kind < 9.5 ? 1 : 0, kind > 9.5 ? 1 : 0)
+      const fox = kind > 8.5 && kind < 9.5 ? 1 : 0
+      const q = vec2(foxed(p, fox))
+      const paint = o.y > 0.5 ? STONE : o.z > 0.5 ? legOf(q, fox) : WOOD
+      fig = vec2(beastLegs(vec2(0), q, e, b.x, o, fox, 0, paint))
+      if (o.x > 0.5) {
+        fig = vec2(ramBody(fig, q, e))
+      } else if (o.y > 0.5) {
+        fig = vec2(leopardBody(fig, q, e, b.x))
+      } else if (o.z > 0.5) {
+        fig = vec2(canidBody(fig, q, e, b.x, fox))
+      } else {
+        fig = vec2(bearBody(fig, q, e, b.x))
+      }
+      fig = vec2(beastLegs(fig, q, e, b.x, o, fox, 1, paint))
+      if (o.x > 0.5) {
+        fig = vec2(ramHead(fig, q, e, b.y))
+      } else if (o.y > 0.5) {
+        fig = vec2(leopardHead(fig, q, e, b.x))
+      } else if (o.z > 0.5) {
+        fig = vec2(canidHead(fig, q, e, b.x, fox))
+      } else {
+        fig = vec2(bearHead(fig, q, e, b.x))
+      }
     } else if (kind < 4.5) {
       fig = vec2(building(p, e, b.x, b.y, b.z))
     } else if (kind < 5.5) {
       fig = vec2(climber(p, e, b.x, b.y, b.z, b.w))
     } else if (kind < 6.5) {
       fig = vec2(flag(p, e, b.x))
-    } else if (kind < 7.5) {
-      fig = vec2(fisher(p, e, b.x, b.y))
-    } else if (kind < 9.5) {
-      fig = vec2(canid(p, e, b.x, kind - 8))
     } else {
-      fig = vec2(bear(p, e, b.x))
+      fig = vec2(fisher(p, e, b.x, b.y))
     }
-    // Everyone on the ground stands on a soft shadow.
     const shade = kind > 1.5 ? shadow(spot.a.xy, 0.5) : 0
     const lit = fig.y > 0.5 || fig.y > shade ? fig.x : code(DARK, 0)
     const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x)

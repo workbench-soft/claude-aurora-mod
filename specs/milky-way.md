@@ -16,7 +16,7 @@ stay in front of it.
 
 ## How it works: modules, files, data
 
-- **Engine** `shader/milkyway.ts` and `shader-fixed/milkyway.ts`. The fixed view's copy also holds the real stars' map (`specs/real-stars.md`), so the two files differ.
+- **Engine** `shader/milkyway.ts` and `shader-fixed/milkyway.ts`. Both hold the real stars' map (`specs/real-stars.md`) and are the same file again.
 - **Band frame** 3 fixed unit vectors: toward the core, along the band, and the band's pole.
   A ray `rd` gets a place along the band, `atan` of its parts on the first 2 vectors, and a
   place across it, its part on the pole.

@@ -380,7 +380,36 @@ const WAY = table([
   [-2.2, 4.2, 12.2, -0.6], [-3.1, 4.35, 12.25, -0.12], [-4, 4.3, 12.5, 0.5], [-4.7, 4.2, 13.3, 1.2], [-4.9, 4.4, 14.3, 1.45],
   [-4.3, 4.8, 15.4, 0.9], [-2.6, 4.6, 15.6, 0.2], [-1.6, 4.3, 14.6, -0.6], [-1, 3.5, 12.6, -1], [-0.6, 2.8, 10, -0.5],
   [-1, 2.4, 7, -0.2], [-1.6, 2.1, 4.6, 0], [-2.1, 1.9, 2.8, 0.15], [-2.5, 1.7, 1.2, 0.25],
+  [3901128, 15523076, 9220489, 16445959],
+  [15406837, 3543321, 1388977, 7639470],
+  [13007533, 704533, 6437078, 12841234],
+  [10052330, 221306, 7247674, 1446425],
+  [5712278, 8868182, 9058622, 2237238],
+  [6123702, 16626102, 12116830, 3818050],
+  [11420378, 7924498, 751846, 5000259],
+  [10334626, 10818258, 5173822, 4344643],
+  [10655362, 3197382, 6232434, 5395283],
+  [13580978, 10913346, 14217102, 5724764],
+  [10958622, 1737238, 1122422, 6644330],
+  [7009942, 3881122, 14046346, 6519164],
+  [6604626, 1004498, 12690662, 7566205],
+  [11287222, 13719894, 13103906, 8685954],
+  [1451142, 5661222, 1716898, 8622994],
+  [16584970, 2425782, 2410182, 9671322],
+  [10528258, 4101670, 729098, 10790561],
+  [229706, 15423314, 1824126, 11250860],
+  [7081354, 4223338, 2576942, 11052467],
+  [604030, 2066938, 1124650, 12236986],
+  [4624302, 2202574, 1306990, 12105649],
+  [131594, 12489038, 4387766, 12169672],
+  [14717086, 13569074, 16417410, 12894917],
+  [5453602, 1708410, 9933038, 12763585],
+  [1483206, 14602898, 10122170, 12896455],
+  [12789178, 14123650, 6533250, 13162968],
+  [385342, 15952006, 10949014, 14275539],
+  [6481222, 7826330, 9945698, 14341074],
 ])
+const STARS = WAY
 const draw = (lap: number) => floor(fract(sin(lap * 127.1) * 43758.5453) * 4)
 const LAP_NO = floor(time / LAP)
 const DRAWN = draw(LAP_NO) === draw(LAP_NO - 1) ? (draw(LAP_NO) + 1) % 4 : draw(LAP_NO)
@@ -427,6 +456,10 @@ const lens = (point: vec2) =>
 const SUMMIT_LEFT = vec2(SUMMITS.xy)
 const SUMMIT_RIGHT = vec2(SUMMITS.zw)
 const SUMMIT_REACH = vec2(dot(vec3(vec3(-3.31, 3.93, 13.69) - EYE), AHEAD), dot(vec3(vec3(1.31, 3.63, 12.31) - EYE), AHEAD))
+
+// ---- shader/stars.ts
+const STAR_FROM = 95
+const STAR_ROWS = 28
 
 // ---- shader/highclouds.ts
 const CAP_LEFT = vec2(-0.363, 0.564)
@@ -1015,12 +1048,53 @@ const aurora: Buffer = buffer({ scale: 0.22, filter: 'linear' }, p => {
 })
 
 // ---- shader/night.ts
-const stars = (X: number, Y: number) => {
-  const cell = vec2(floor(vec2(X * 90, Y * 90)))
+const CELL = 360 / 416
+const DEG = 57.29578
+const starTexel = (c: vec2) => {
+  const here = vec2(vec2(c + 0.5) * CELL)
+  let best = vec4(0.5, 0.5, 1, 0.4)
+  let near = 0.4
+  for (let i = 0; i < STAR_ROWS; i += 1) {
+    const row = vec4(STARS.at(STAR_FROM + i))
+    for (let k = 0; k < 3; k += 1) {
+      const v = k < 1 ? row.x : k < 2 ? row.y : row.z
+      const p = floor(v / 4)
+      const light = (v - p * 4) * 256 + mod(floor(row.w / (k < 1 ? 65536 : k < 2 ? 256 : 1)), 256)
+      const a = floor(p / 1024)
+      let dx = (a / 4095) * 360 - here.x
+      dx -= 360 * floor(dx / 360 + 0.5)
+      const dy = (p - a * 1024) * (90 / 1023) - here.y
+      const d = dx * dx * 0.5 + dy * dy
+      if (d < near && abs(dx) < 1.75) {
+        near = d
+        best = vec4(dx / 3.5 + 0.5, dy / 1.4 + 0.5, floor(light / 16) / 105, mod(light, 16) / 15)
+      }
+    }
+  }
+  return best
+}
+const starCell = (rd: vec3) => {
+  const alt = atan(rd.y, max(length(vec2(rd.xz)), 0.0001)) * DEG
+  const az = fract(atan(rd.x, rd.z) / 6.283185 + 1) * 360
+  return vec4(az, alt, floor(min(az / CELL, 415)), floor(clamp(alt, 0, 89.9) / CELL))
+}
+const faint = (az: number, alt: number) => {
+  const g = vec2(az * 2.25, alt * 2.25)
+  const cell = vec2(floor(g))
   const h = hash2(cell)
-  const spot = vec2(fract(vec2(X * 90, Y * 90)) - 0.5 - (vec2(hash2(vec2(cell + 3.1)), hash2(vec2(cell + 7.7))) - 0.5) * 0.6)
-  const star = step01(h - 0.93) * exp(-dot(spot, spot) * 90) * (0.55 + 0.45 * sin(T * (1 + h * 3) + h * 50))
-  return star * smoothstep(0.32, 0.5, Y)
+  const w = fract(h * 113.7)
+  const spot = vec2(fract(g) - 0.5 - (vec2(hash2(vec2(cell + 3.1)), hash2(vec2(cell + 7.7))) - 0.5) * 0.6)
+  const star = step01(h - 0.9) * exp(-dot(spot, spot) * 90) * (0.06 + 0.3 * w * w * w) * (0.7 + 0.3 * sin(T * (1 + h * 3) + h * 50))
+  return vec3(vec3(0.85, 0.9, 1) * star)
+}
+const starLight = (at: vec4, t: vec4) => {
+  const mag = t.b * 10.5 - 1.5
+  const d = vec2(vec2((at.z + 0.5) * CELL + (t.r - 0.5) * 3.5 - at.x, (at.w + 0.5) * CELL + (t.g - 0.5) * 1.4 - at.y) * ((1.5 * size.y) / DEG))
+  const r = vec2(d.x * cos(at.y / DEG), d.y)
+  const width = 0.55 + 0.22 * clamp(2 - mag, 0, 3.5)
+  const glow = min(0.95 * exp(-0.387 * mag), 1.35) * exp(-dot(r, r) / (2 * width * width)) * (1 + 0.12 * sin(T * 2.3 + mag * 37 + t.a * 11))
+  const tint = vec3(mix(vec3(0.75, 0.84, 1), vec3(1, 0.8, 0.58), smoothstep(0.15, 0.75, t.a)))
+  return vec3((tint * glow + faint(at.x, at.y)) * smoothstep(1, 8, at.y))
 }
 const meteor = (P: vec2, k: number, W: number) => {
   const period = 6 + k * 2.7
@@ -1068,7 +1142,26 @@ const galaxyAt = (uv: vec2) => {
   const edge = smoothstep(0, 0.06, uv.x) * smoothstep(1, 0.94, uv.x) * smoothstep(0, 0.08, uv.y) * smoothstep(1, 0.92, uv.y)
   return vec4(vec4((lit + pink) * 0.45, lum * exp(-dust * 2.5)) * edge * mix(0.25, 1, smoothstep(0.03, 0.3, up)))
 }
-const galaxy: Buffer = buffer({ once: true, size: [416, 256], filter: 'linear' }, p => galaxyAt(p.uv))
+const BAND_ROWS = 256
+const STAR_ROW = 260
+const SKY_ROWS = 364
+const galaxy: Buffer = buffer({ once: true, size: [416, SKY_ROWS], filter: 'linear' }, p => {
+  const row = floor(p.cell.y)
+  if (row < BAND_ROWS) {
+    return galaxyAt(vec2(p.uv.x, (row + 0.5) / BAND_ROWS))
+  }
+  if (row < STAR_ROW) {
+    return vec4(0)
+  }
+  return starTexel(vec2(floor(p.cell.x), row - STAR_ROW))
+})
+const stars = (rd: vec3) => {
+  const at = vec4(starCell(rd))
+  if (at.y < 0) {
+    return vec3(0)
+  }
+  return starLight(at, vec4(galaxy.at(vec2(at.z, at.w + STAR_ROW))))
+}
 const bandStars = (g: vec2, n: number, thick: number) => {
   const cell = vec2(floor(vec2(g * n)))
   const h = hash2(vec2(cell + n))
@@ -1083,7 +1176,7 @@ const milkyWay = (rd: vec3) => {
     return vec3(0)
   }
   const g = vec2(atan(dot(rd, MW_ALONG), dot(rd, MW_CORE)), dot(rd, MW_POLE))
-  const m = vec4(galaxy.sample(vec2((g - MW_FROM) / MW_SPAN)))
+  const m = vec4(galaxy.sample(vec2(vec2((g - MW_FROM) / MW_SPAN) * vec2(1, BAND_ROWS / SKY_ROWS))))
   const points = vec3((bandStars(g, 200, m.a) + bandStars(g, 340, m.a) * 0.6) * clamp(2.5 - 4 * abs(g.y), 0, 1))
   const dim = NIGHT * NIGHT * (1 - 0.7 * MOON_FULL * (1 - 0.8 * ECLIPSE)) * (1 - 0.6 * smoothstep(0.5, 0.85, CLOUDS)) * (1 - 0.8 * STORM)
   return vec3((m.rgb + points * (0.3 + m.a)) * dim * 0.25)
@@ -1481,82 +1574,83 @@ const legs = (drawn: vec2, p: vec2, e: number, g: number, lag: number, shoulder:
 }
 
 // ---- shader/canids.ts
-const canid = (at: vec2, e: number, g: number, fox: number) => {
-  const p = vec2(fox > 0.5 ? vec2(at.x * 0.94, at.y / 0.76) : at)
+const foxed = (at: vec2, fox: number) => vec2(fox > 0.5 ? vec2(at.x * 0.94, at.y / 0.76) : at)
+const coatOf = (fox: number) => (fox > 0.5 ? RUST : GREY)
+const legOf = (p: vec2, fox: number) => (p.y > 0.24 ? coatOf(fox) : fox > 0.5 ? DARK : GREY)
+const canidBody = (drawn: vec2, p: vec2, e: number, g: number, fox: number) => {
   const bob = 0.012 * sin(g * 12.566)
-  const coat = fox > 0.5 ? RUST : GREY
-  const sock = fox > 0.5 ? DARK : GREY
-  const w = fox > 0.5 ? 0.034 : 0.044
-  const shoulder = vec2(0.26, 0.45 + bob)
-  const hip = vec2(-0.3, 0.47 + bob)
-  let drawn = vec2(0)
-  const leg = p.y > 0.24 ? coat : sock
-  drawn = vec2(legs(drawn, vec2(p - vec2(0.04, 0)), e, g, 0.5, shoulder, hip, vec2(0.26, -0.34), vec2(0.15, 0.07), vec2(w), vec2(leg, 0.18)))
+  const coat = coatOf(fox)
   const sway = 0.035 * sin(g * 6.2832)
   const root = vec2(-0.43, 0.57 + bob)
   const mid = vec2(fox > 0.5 ? vec2(-0.7, 0.5 + sway) : vec2(-0.57, 0.4 + sway))
   const tip = vec2(fox > 0.5 ? vec2(-0.98, 0.47 + sway * 1.6) : vec2(-0.64, 0.2 + sway * 1.6))
   const brush = fox > 0.5 ? 0.095 : 0.07
   const tail = min(limb(p, root, mid, 0.05, brush), limb(p, mid, tip, brush, 0.035))
-  drawn = vec2(ink(drawn, tail, e, fox > 0.5 && p.x < -0.86 ? WHITE : coat, 0.4 + 0.25 * smoothstep(0.3, 0.6, p.y)))
+  const out = vec2(ink(drawn, tail, e, fox > 0.5 && p.x < -0.86 ? WHITE : coat, 0.4 + 0.25 * smoothstep(0.3, 0.6, p.y)))
   const trunk = min(ellipse(p, vec2(-0.03, 0.55 + bob), vec2(0.36, 0.115)), min(ellipse(p, vec2(0.22, 0.54 + bob), vec2(0.17, 0.155)), ellipse(p, vec2(-0.29, 0.56 + bob), vec2(0.15, 0.14))))
   const under = smoothstep(0.62, 0.44, p.y)
-  drawn = vec2(ink(drawn, trunk, e, fox > 0.5 && under > 0.6 && p.x > 0.05 ? WHITE : coat, 0.2 + 0.5 * under))
-  drawn = vec2(legs(drawn, p, e, g + 0.5, 0.5, shoulder, hip, vec2(0.26, -0.34), vec2(0.15, 0.07), vec2(w), vec2(leg, 0.5)))
+  return vec2(ink(out, trunk, e, fox > 0.5 && under > 0.6 && p.x > 0.05 ? WHITE : coat, 0.2 + 0.5 * under))
+}
+const canidHead = (drawn: vec2, p: vec2, e: number, g: number, fox: number) => {
+  const bob = 0.012 * sin(g * 12.566)
+  const coat = coatOf(fox)
   const head = vec2(0.58, 0.63 + bob * 0.5)
   const neck = limb(p, vec2(0.3, 0.6 + bob), head, 0.115, 0.075)
-  drawn = vec2(ink(drawn, neck, e, fox > 0.5 && p.y < head.y - 0.06 ? WHITE : coat, 0.42 + 0.3 * smoothstep(head.y, head.y - 0.12, p.y)))
+  let out = vec2(ink(drawn, neck, e, fox > 0.5 && p.y < head.y - 0.06 ? WHITE : coat, 0.42 + 0.3 * smoothstep(head.y, head.y - 0.12, p.y)))
   const nose = vec2(head + vec2(0.21, -0.055))
   const skull = min(ellipse(p, head, vec2(0.095, 0.078)), limb(p, vec2(head + vec2(0.05, -0.015)), nose, 0.05, 0.026))
-  drawn = vec2(ink(drawn, skull, e, coat, 0.5 + 0.35 * smoothstep(head.y + 0.02, head.y - 0.06, p.y)))
+  out = vec2(ink(out, skull, e, coat, 0.5 + 0.35 * smoothstep(head.y + 0.02, head.y - 0.06, p.y)))
   const tall = fox > 0.5 ? 0.17 : 0.12
   const ears = min(limb(p, vec2(head + vec2(-0.05, 0.045)), vec2(head + vec2(-0.085, tall)), 0.034, 0.004), limb(p, vec2(head + vec2(-0.005, 0.055)), vec2(head + vec2(-0.02, tall + 0.01)), 0.034, 0.004))
-  drawn = vec2(ink(drawn, ears, e, fox > 0.5 ? DARK : coat, 0.3))
-  return vec2(ink(drawn, ellipse(p, nose, vec2(0.022, 0.019)), e, DARK, 0))
+  out = vec2(ink(out, ears, e, fox > 0.5 ? DARK : coat, 0.3))
+  return vec2(ink(out, ellipse(p, nose, vec2(0.022, 0.019)), e, DARK, 0))
 }
 
 // ---- shader/beasts.ts
-const bear = (p: vec2, e: number, g: number) => {
-  const roll = 0.012 * sin(g * 12.566)
-  const shoulder = vec2(0.3, 0.42 + roll)
-  const hip = vec2(-0.32, 0.44 - roll)
-  const fur = 0.3 + 0.4 * smoothstep(0.35, 0.85, p.y) + 0.06 * sin(p.x * 40) * sin(p.y * 33)
-  let drawn = vec2(0)
-  drawn = vec2(legs(drawn, vec2(p - vec2(0.05, 0)), e, g + 0.5, 0.25, shoulder, hip, vec2(0.3, -0.36), vec2(0.11, 0.05), vec2(0.088, 0.073), vec2(WOOD, 0.14)))
-  const trunk = min(ellipse(p, vec2(-0.02, 0.56), vec2(0.45, 0.24)), min(ellipse(p, vec2(0.2, 0.7 + roll), vec2(0.22, 0.17)), ellipse(p, vec2(-0.32, 0.58 - roll), vec2(0.2, 0.22))))
-  drawn = vec2(ink(drawn, trunk, e, WOOD, fur))
-  drawn = vec2(legs(drawn, p, e, g, 0.25, shoulder, hip, vec2(0.3, -0.36), vec2(0.11, 0.05), vec2(0.088, 0.073), vec2(WOOD, 0.38)))
-  const head = vec2(0.6, 0.5 + 0.02 * sin(g * 6.2832))
-  drawn = vec2(ink(drawn, limb(p, vec2(0.36, 0.62), head, 0.19, 0.13), e, WOOD, fur))
-  const skull = min(ellipse(p, head, vec2(0.14, 0.125)), min(limb(p, vec2(head + vec2(0.07, -0.03)), vec2(head + vec2(0.2, -0.075)), 0.07, 0.05), ellipse(p, vec2(head + vec2(-0.05, 0.12)), vec2(0.045))))
-  drawn = vec2(ink(drawn, skull, e, WOOD, 0.42 + 0.3 * smoothstep(head.x + 0.05, head.x + 0.22, p.x)))
-  return vec2(ink(drawn, ellipse(p, vec2(head + vec2(0.225, -0.07)), vec2(0.03, 0.026)), e, DARK, 0))
+const beastLegs = (drawn: vec2, p: vec2, e: number, g: number, o: vec4, fox: number, near: number, paint: number) => {
+  const wob = sin(g * 12.566) * dot(o, vec4(0, 0.01, 0.012, 0.012))
+  const shoulder = vec2(dot(o, vec4(0.22, 0.28, 0.26, 0.3)), dot(o, vec4(0.42, 0.33, 0.45, 0.42)) + wob)
+  const hip = vec2(dot(o, vec4(-0.26, -0.32, -0.3, -0.32)), dot(o, vec4(0.44, 0.35, 0.47, 0.44)) + wob * (o.z > 0.5 ? 1 : -1))
+  const step = vec2(dot(o, vec4(0.1, 0.15, 0.15, 0.11)), dot(o, vec4(0.06, 0.05, 0.07, 0.05)))
+  const w = vec2(dot(o, vec4(0.038, 0.06, 0.044 - 0.01 * fox, 0.088)), dot(o, vec4(0.032, 0.054, 0.044 - 0.01 * fox, 0.073)))
+  const tone = near > 0.5 ? dot(o, vec4(0.35, 0.78, 0.5, 0.38)) : dot(o, vec4(0.1, 0.3, 0.18, 0.14))
+  const off = (1 - near) * (o.z > 0.5 ? 0.04 : 0.05)
+  const lag = o.z > 0.5 ? 0.5 : 0.25
+  const feet = vec2(shoulder.x, dot(o, vec4(-0.29, -0.35, -0.34, -0.36)))
+  return vec2(legs(drawn, vec2(p - vec2(off, 0)), e, g + 0.5 * (o.z > 0.5 ? near : 1 - near), lag, shoulder, hip, feet, step, w, vec2(paint, tone)))
 }
-const ram = (p: vec2, e: number, g: number, graze: number) => {
-  const shoulder = vec2(0.22, 0.42)
-  const hip = vec2(-0.26, 0.44)
-  let drawn = vec2(0)
-  drawn = vec2(legs(drawn, vec2(p - vec2(0.05, 0)), e, g + 0.5, 0.25, shoulder, hip, vec2(0.22, -0.29), vec2(0.1, 0.06), vec2(0.038, 0.032), vec2(WOOD, 0.1)))
+const bearBody = (drawn: vec2, p: vec2, e: number, g: number) => {
+  const roll = 0.012 * sin(g * 12.566)
+  const fur = 0.3 + 0.4 * smoothstep(0.35, 0.85, p.y) + 0.06 * sin(p.x * 40) * sin(p.y * 33)
+  const trunk = min(ellipse(p, vec2(-0.02, 0.56), vec2(0.45, 0.24)), min(ellipse(p, vec2(0.2, 0.7 + roll), vec2(0.22, 0.17)), ellipse(p, vec2(-0.32, 0.58 - roll), vec2(0.2, 0.22))))
+  return vec2(ink(drawn, trunk, e, WOOD, fur))
+}
+const bearHead = (drawn: vec2, p: vec2, e: number, g: number) => {
+  const fur = 0.3 + 0.4 * smoothstep(0.35, 0.85, p.y) + 0.06 * sin(p.x * 40) * sin(p.y * 33)
+  const head = vec2(0.6, 0.5 + 0.02 * sin(g * 6.2832))
+  let out = vec2(ink(drawn, limb(p, vec2(0.36, 0.62), head, 0.19, 0.13), e, WOOD, fur))
+  const skull = min(ellipse(p, head, vec2(0.14, 0.125)), min(limb(p, vec2(head + vec2(0.07, -0.03)), vec2(head + vec2(0.2, -0.075)), 0.07, 0.05), ellipse(p, vec2(head + vec2(-0.05, 0.12)), vec2(0.045))))
+  out = vec2(ink(out, skull, e, WOOD, 0.42 + 0.3 * smoothstep(head.x + 0.05, head.x + 0.22, p.x)))
+  return vec2(ink(out, ellipse(p, vec2(head + vec2(0.225, -0.07)), vec2(0.03, 0.026)), e, DARK, 0))
+}
+const ramBody = (drawn: vec2, p: vec2, e: number) => {
   const trunk = min(ellipse(p, vec2(-0.03, 0.58), vec2(0.36, 0.18)), min(ellipse(p, vec2(0.2, 0.6), vec2(0.18, 0.2)), ellipse(p, vec2(-0.27, 0.59), vec2(0.16, 0.185))))
   const pale = smoothstep(0.5, 0.42, p.y) + smoothstep(-0.32, -0.42, p.x)
-  drawn = vec2(ink(drawn, trunk, e, pale > 0.6 ? WHITE : CREAM, pale > 0.6 ? 0.45 : 0.15 + 0.4 * smoothstep(0.78, 0.5, p.y) + 0.05 * sin(p.x * 50) * sin(p.y * 44)))
-  drawn = vec2(legs(drawn, p, e, g, 0.25, shoulder, hip, vec2(0.22, -0.29), vec2(0.1, 0.06), vec2(0.038, 0.032), vec2(WOOD, 0.35)))
+  return vec2(ink(drawn, trunk, e, pale > 0.6 ? WHITE : CREAM, pale > 0.6 ? 0.45 : 0.15 + 0.4 * smoothstep(0.78, 0.5, p.y) + 0.05 * sin(p.x * 50) * sin(p.y * 44)))
+}
+const ramHead = (drawn: vec2, p: vec2, e: number, graze: number) => {
   const head = vec2(mix(vec2(0.47, 0.84), vec2(0.5, 0.16), graze))
   const nose = vec2(head + mix(vec2(0.12, -0.075), vec2(0.06, -0.11), graze))
-  drawn = vec2(ink(drawn, limb(p, vec2(0.3, 0.64), head, 0.1, 0.06), e, CREAM, 0.25))
-  drawn = vec2(ink(drawn, min(ellipse(p, head, vec2(0.075, 0.062)), limb(p, head, nose, 0.052, 0.032)), e, CREAM, 0.3 + 0.4 * smoothstep(0.03, 0.14, length(vec2(p - head)))))
+  let out = vec2(ink(drawn, limb(p, vec2(0.3, 0.64), head, 0.1, 0.06), e, CREAM, 0.25))
+  out = vec2(ink(out, min(ellipse(p, head, vec2(0.075, 0.062)), limb(p, head, nose, 0.052, 0.032)), e, CREAM, 0.3 + 0.4 * smoothstep(0.03, 0.14, length(vec2(p - head)))))
   const ring = vec2(head + vec2(-0.1, 0))
   const round = vec2(p - ring)
   const horn = abs(length(round) - 0.11) - 0.045 * smoothstep(-0.2, 0.12, round.y + 0.3 * round.x)
   const open = round.x > 0.03 && round.y < 0.02 ? 1 : 0
-  return vec2(over(drawn, fill(horn, e) * (1 - open), GREY, 0.45 + 0.4 * sin((round.x - round.y) * 90)))
+  return vec2(over(out, fill(horn, e) * (1 - open), GREY, 0.45 + 0.4 * sin((round.x - round.y) * 90)))
 }
-const leopard = (p: vec2, e: number, g: number) => {
+const leopardBody = (drawn: vec2, p: vec2, e: number, g: number) => {
   const slink = 0.01 * sin(g * 12.566)
-  const shoulder = vec2(0.28, 0.33 + slink)
-  const hip = vec2(-0.32, 0.35 - slink)
-  let drawn = vec2(0)
-  drawn = vec2(legs(drawn, vec2(p - vec2(0.05, 0)), e, g + 0.5, 0.25, shoulder, hip, vec2(0.28, -0.35), vec2(0.15, 0.05), vec2(0.06, 0.054), vec2(STONE, 0.3)))
   const sway = 0.05 * sin(g * 3.1416)
   const t1 = vec2(-0.72, 0.3 + sway * 0.5)
   const t2 = vec2(-1, 0.25 + sway)
@@ -1566,15 +1660,15 @@ const leopard = (p: vec2, e: number, g: number) => {
   const skull = min(min(limb(p, vec2(0.33, 0.47), head, 0.12, 0.09), ellipse(p, head, vec2(0.1, 0.09))), min(ellipse(p, vec2(head + vec2(0.085, -0.03)), vec2(0.055, 0.045)), ellipse(p, vec2(head + vec2(-0.035, 0.085)), vec2(0.03))))
   const coat = min(min(tail, trunk), skull)
   const under = smoothstep(0.42, 0.3, p.y) * smoothstep(-0.5, -0.4, p.x)
-  drawn = vec2(ink(drawn, coat, e, under > 0.5 ? WHITE : STONE, under > 0.5 ? 0.6 : 0.62 + 0.3 * smoothstep(0.6, 0.35, p.y)))
+  const out = vec2(ink(drawn, coat, e, under > 0.5 ? WHITE : STONE, under > 0.5 ? 0.6 : 0.62 + 0.3 * smoothstep(0.6, 0.35, p.y)))
   const q = vec2(p * 13)
   const cell = vec2(fract(q) - vec2(0.5))
   const r = length(vec2(cell + 0.2 * vec2(sin((q.y - fract(q.y)) * 1.7), sin((q.x - fract(q.x)) * 2.3))))
   const spot = smoothstep(0.36, 0.27, r) * smoothstep(0.06, 0.16, r) * fill(coat + 0.025, e) * (1 - under) * smoothstep(0.09, 0.03, e)
-  drawn = vec2(over(drawn, spot * 0.75, GREY, 0.25))
-  drawn = vec2(legs(drawn, p, e, g, 0.25, shoulder, hip, vec2(0.28, -0.35), vec2(0.15, 0.05), vec2(0.06, 0.054), vec2(STONE, 0.78)))
-  return vec2(ink(drawn, ellipse(p, vec2(head + vec2(0.135, -0.03)), vec2(0.016, 0.014)), e, DARK, 0.1))
+  return vec2(over(out, spot * 0.75, GREY, 0.25))
 }
+const leopardHead = (drawn: vec2, p: vec2, e: number, g: number) =>
+  vec2(ink(drawn, ellipse(p, vec2(vec2(0.52, 0.5 + 0.01 * sin(g * 12.566)) + vec2(0.135, -0.03)), vec2(0.016, 0.014)), e, DARK, 0.1))
 
 // ---- shader/folk.ts
 const climber = (s: vec2, e: number, g: number, walking: number, wave: number, jacket: number) => {
@@ -1932,22 +2026,39 @@ const crowd = shapes(
     let fig = vec2(0)
     if (kind < 1.5) {
       fig = vec2(eagle(p, e, b.x, b.y))
-    } else if (kind < 2.5) {
-      fig = vec2(ram(p, e, b.x, b.y))
-    } else if (kind < 3.5) {
-      fig = vec2(leopard(p, e, b.x))
+    } else if (beast > 0.5) {
+      const o = vec4(kind < 2.5 ? 1 : 0, kind > 2.5 && kind < 3.5 ? 1 : 0, kind > 7.5 && kind < 9.5 ? 1 : 0, kind > 9.5 ? 1 : 0)
+      const fox = kind > 8.5 && kind < 9.5 ? 1 : 0
+      const q = vec2(foxed(p, fox))
+      const paint = o.y > 0.5 ? STONE : o.z > 0.5 ? legOf(q, fox) : WOOD
+      fig = vec2(beastLegs(vec2(0), q, e, b.x, o, fox, 0, paint))
+      if (o.x > 0.5) {
+        fig = vec2(ramBody(fig, q, e))
+      } else if (o.y > 0.5) {
+        fig = vec2(leopardBody(fig, q, e, b.x))
+      } else if (o.z > 0.5) {
+        fig = vec2(canidBody(fig, q, e, b.x, fox))
+      } else {
+        fig = vec2(bearBody(fig, q, e, b.x))
+      }
+      fig = vec2(beastLegs(fig, q, e, b.x, o, fox, 1, paint))
+      if (o.x > 0.5) {
+        fig = vec2(ramHead(fig, q, e, b.y))
+      } else if (o.y > 0.5) {
+        fig = vec2(leopardHead(fig, q, e, b.x))
+      } else if (o.z > 0.5) {
+        fig = vec2(canidHead(fig, q, e, b.x, fox))
+      } else {
+        fig = vec2(bearHead(fig, q, e, b.x))
+      }
     } else if (kind < 4.5) {
       fig = vec2(building(p, e, b.x, b.y, b.z))
     } else if (kind < 5.5) {
       fig = vec2(climber(p, e, b.x, b.y, b.z, b.w))
     } else if (kind < 6.5) {
       fig = vec2(flag(p, e, b.x))
-    } else if (kind < 7.5) {
-      fig = vec2(fisher(p, e, b.x, b.y))
-    } else if (kind < 9.5) {
-      fig = vec2(canid(p, e, b.x, kind - 8))
     } else {
-      fig = vec2(bear(p, e, b.x))
+      fig = vec2(fisher(p, e, b.x, b.y))
     }
     const shade = kind > 1.5 ? shadow(spot.a.xy, 0.5) : 0
     const lit = fig.y > 0.5 || fig.y > shade ? fig.x : code(DARK, 0)
@@ -2085,7 +2196,7 @@ const sky = picture(p => {
   const haze = vec3(base + ring * 0.5)
   const glow = NIGHT * AURORA_POWER * AURORA_SEASON
   const lights = vec4(aurora.sample(vec2(p.uv.x, max(p.uv.y, 0.36 - DIP))))
-  let col = vec3(base + stars(1.5 * atan(rd.x, rd.z), 0.29 + (1.5 * rd.y) / max(length(rd.xz), 0.2)) * vec3(0.85, 0.9, 1) * NIGHT)
+  let col = vec3(base + stars(rd) * NIGHT)
   if (H > 0.35) {
     let full = vec3(col + lights.rgb * 1.15 * glow + meteors(X, Y, W) * NIGHT + milkyWay(rd))
     full = vec3(veiled(vec3(moon(rd, full, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))

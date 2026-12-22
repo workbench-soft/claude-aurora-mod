@@ -36,6 +36,7 @@ plain, with the far ranges standing round the whole horizon.
 - **Choice** the fixed scene's land is one picture about 100° wide, from a height map that looks north only. All 360° at its sharpness takes about 3.6 times the columns, past the 160 MB cap. The person picked the parked flight over a softer polar rebuild.
 - **How** `hooks/backdrop.tsx` draws `./sky.ts` in both views and gives it `isParked`, 1 in the 2D view. `flown` in `shader/flight.ts` then holds the route at home, as Reduce Motion does. The lean, the zoom and the spin work as in the flight.
 - **Cost** the 2D view loses the real stars of `specs/real-stars.md` and some sharpness: the flight's shader has no room for the star map under its 64 KB. The person chose this knowing it.
+  The real stars came back to the flight, and so to the 2D view, on 2026-12-22 (`specs/real-stars.md`).
 - **Kept** `shader-fixed/` and `hooks/fixed.ts` still build and pass the check, for a later return.
 
 ## 2026-12-22, mountains all round and a valley behind

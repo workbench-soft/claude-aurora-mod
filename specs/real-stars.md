@@ -6,7 +6,8 @@
 - **Look** each star has its true place, brightness and colour: blue-white Vega, orange Arcturus and Antares. No lines join them, as in a real sky.
 - **Sky** it is the summer sky from 52.5 degrees north, turned to line up with the Milky Way band: Scorpius and Sagittarius sit low beside its core.
 - **Filler** the random stars stay as a dim field of stars too faint to list, so they no longer hide the real patterns.
-- **Flight view** keeps its random stars: its shader is at the code size the engine packs, 65536 bytes.
+- **Flight view** and the 2D view, which draws the parked flight, show the 84 brightest, down to magnitude 3.0: the flight's shader
+  has room for no more under the engine's caps.
 - **Cost** one more bake into the Milky Way's texture at start, and one texel read a pixel. Sharpness 0.96 before, 0.94 after.
 
 ## What it does for the person
@@ -21,7 +22,7 @@ are the real ones, held soft as the eye sees them.
 
 - **Fixed view at night** the real stars fade in with the night, twinkle a little and dim in the haze near the horizon.
 - **Pan and zoom** the stars move with the sky layer, half as far as the land, like the Milky Way.
-- **Flight view** unchanged: the random star field.
+- **Flight view** the same real stars, fewer of them, held still in the sky as the camera turns.
 
 ## How it works: modules, files, data
 
@@ -44,13 +45,13 @@ are the real ones, held soft as the eye sees them.
 
 ## Limits
 
-- The flight view keeps the random stars. Its shader packs to the engine's 65536 bytes: even the shortest star code
-  tipped it over, as did dropping its faint field or one of the Milky Way's star grids.
+- The flight view holds 84 stars. Its shader packs to 65188 of the engine's 65536 bytes and uses 15585 of its 16384
+  bits, and each row of 3 stars costs 128 bits and about 20 bytes.
 - The sky stands still through the night, as the Milky Way does. It does not turn with the hour or the season.
 - Stars dimmer than magnitude 3.8 are random. 64 rows is the most turns a loop may take, and the data cap leaves room
   for about 30 more rows.
 - Two stars within one texel, such as Mizar and Alcor, show as the one nearer its middle.
-- `shader/milkyway.ts` and `shader-fixed/milkyway.ts` are no longer the same file, and so are the two `night.ts`.
+- The two `night.ts` differ only in where the star table comes from.
 - The still Svg sky under the shader (`hooks/night-svg.ts`) keeps its random stars.
 
 ## Changes
@@ -76,3 +77,13 @@ are the real ones, held soft as the eye sees them.
   - **Room** the port packs to 66611 bytes, over the 65536 cap. The four-legged beasts each drew their far and near legs with
     their own call of `legs`: 8 calls of about 366 bytes. `crowd` now draws the legs once for all four kinds, and each beast
     splits into a body under the near legs and a head over them, so the drawing order stays the same.
+- **Changes** `scripts/pack-stars.mts` writes `shader/stars.ts` and the rows in `shader/flight.ts`; `shader/night.ts` and
+  `shader/milkyway.ts` take the fixed view's code; `shader/main.ts` draws `stars(rd)`; `beastLegs` in `shader/beasts.ts`,
+  the bodies and heads in `shader/beasts.ts` and `shader/canids.ts`, and `shader/crowd.ts` that calls them; the build order;
+  `hooks/sky.ts` rebuilt.
+- **Measured** the validator prints no packed size, so a local copy of its checker gave the numbers: 65244 bytes on main,
+  66611 with the stars, 65188 with the shared legs. Sharpness 0.53 before and 0.51 after, memory 154.2 MB before and 154.5 MB after.
+- **Checked** `node scripts/build-shader.mts --check`, `claude plugin validate .` and `claude plugin test .` pass. The four
+  TypeScript warnings in `hooks/backdrop.tsx` and `hooks/sky.ts` were there before.
+- **Left** a look in the Claude app at night, in the flight and the 2D view, and at the beasts walking.
+- **Docs** `README.md` and `CHANGELOG.md` name the stars in the flight view; `specs/milky-way.md` and `specs/panorama.md`.

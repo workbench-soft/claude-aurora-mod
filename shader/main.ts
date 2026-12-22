@@ -4,7 +4,7 @@
 // lake, falls, water (both, drawn small), crowd (the boats, beasts, people and village, placed by cast),
 // fireflies, wisps (ball lightning and wandering lights), highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
 // weather (each day's draw), seasons and film (the grade laid over the finished picture).
-import { atan, dot, length, max, mix, normalize, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { dot, max, mix, normalize, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { halo, moon, skyColor, sunDisc } from './atmosphere'
 import { atlas } from './atlas'
 import { aurora } from './aurora'
@@ -16,8 +16,8 @@ import { AHEAD, heading, lens, OVERHEAD, PAN, pose } from './flight'
 import { banks, fogTint, groundMist } from './fog'
 import { land } from './land'
 import { shadeLand } from './landlight'
-import { galaxy, milkyWay } from './milkyway'
-import { meteors, stars } from './night'
+import { galaxy, milkyWay, stars } from './milkyway'
+import { meteors } from './night'
 import { shadePines } from './pinelight'
 import { cards, grove, pines } from './pines'
 import { crowd } from './crowd'
@@ -48,8 +48,8 @@ const sky = picture(p => {
   const haze = vec3(base + ring * 0.5)
   const glow = NIGHT * AURORA_POWER * AURORA_SEASON
   const lights = vec4(aurora.sample(vec2(p.uv.x, max(p.uv.y, 0.36 - DIP))))
-  // The stars hang in the sky: each keeps its bearing and its height over the horizon as the camera turns.
-  let col = vec3(base + stars(1.5 * atan(rd.x, rd.z), 0.29 + (1.5 * rd.y) / max(length(rd.xz), 0.2)) * vec3(0.85, 0.9, 1) * NIGHT)
+  // The real stars hang in the sky: each keeps its bearing and its height over the horizon as the camera turns.
+  let col = vec3(base + stars(rd) * NIGHT)
   // At rest the far ranges hide the sky below this line, so no engine draws its lights and clouds there.
   // While the camera tilts down, the sky under the line keeps its stars and the rest fades out toward it.
   if (H > 0.35) {

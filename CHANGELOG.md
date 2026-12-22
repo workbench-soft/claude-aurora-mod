@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The night sky in the flight view and the 2D view shows the 84 brightest real stars, with their true brightness and colour, lined up with the Milky Way, so the constellations a person knows show up.
 - A Norwegian village stands on the valley floor behind home: bright red and yellow houses round a tiered stave church with dragon heads on its gables.
 - Valley walls and the dome no longer shimmer as the camera turns: no face is steeper than the renderer holds steady.
 - A sideways drag turns the camera all the way round, past mountains all round home and a deep, wooded valley behind it with a granite prow, spires, side canyons and a dome at its head, and the far ranges round the whole horizon. The 2D view now draws the flight's scene with the drone parked at home, so it turns round too; the older sharp fixed scene and its real stars are kept but not drawn.
