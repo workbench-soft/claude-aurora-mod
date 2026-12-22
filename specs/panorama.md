@@ -70,3 +70,10 @@ plain, with the far ranges standing round the whole horizon.
 - **Size** `shoreAt` in `shader/places.ts` searched the shore in two loops, each writing the land out once. One loop now does both, which made room for the church.
 - **Kept** every figure of the first scene stays.
 - **Cost** sharpness 0.52, was 0.53; memory 154.6 MB; the figures' draw 0.47 ms on a fast GPU.
+
+## 2026-12-22, the trees put back as they were
+
+- **Seen** after the valley grove shipped, no tree showed anywhere in the app, though the check passed.
+- **Cause** the one change to the trees' draw: each tree on one triangle of 3 corners, in place of a card of 4, to fit both groves under the 65536 corners of a draw. The engine's check takes it, but the app drew no tree.
+- **Fix** `shader/pines.ts` and `shader/forest.ts` are back as they were before the valley grove: 4-corner cards, the belt ahead only. Every tree of the first scene shows again.
+- **Next** trees in the valley need a way the app is seen to draw before it ships: a shader has no room for a second draw under its 24 passes, and one draw of 4-corner cards holds 16384 trees, 16188 of them the belt's.
