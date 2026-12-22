@@ -17,7 +17,9 @@ living mountain scene behind the chat and adds a session dashboard.
   past close to the drone. Three rams graze the saddle between the summits and
   a snow leopard prowls beside them. A wolf pack trots round a meadow, a fox
   hunts mice, a bear walks the river bank, fishers cast from the shore, and a
-  village stands on the lake's far shore between the two waterfalls. Three
+  village stands on the lake's far shore between the two waterfalls. Behind home a
+  Norwegian village of red and yellow houses stands round a stave church on the
+  valley floor. Three
   climbers leave their hut, climb the
   left summit over six days and plant a flag, and the drone then rounds it.
   The plan is in `specs/flight-life.md`.

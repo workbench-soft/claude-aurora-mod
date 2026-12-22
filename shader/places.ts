@@ -17,17 +17,17 @@ export const shoreAt = (x: number, side: number) => {
   let near = 0.3
   let far = 2.6
   let found = 0
-  for (let k = 0; k < 24; k += 1) {
-    const at = 0.3 + k * 0.1
-    if (found < 0.5 && ground(vec2(x, mid + side * at), 0) > WATER + 0.003) {
-      far = at
-      near = at - 0.1
-      found = 1
-    }
-  }
-  for (let k = 0; k < 5; k += 1) {
-    const at = (near + far) * 0.5
-    if (ground(vec2(x, mid + side * at), 0) > WATER + 0.003) {
+  // 24 steps out from the line, then 5 halvings between the last two: one loop, since the land is written out at each call.
+  for (let k = 0; k < 29; k += 1) {
+    const at = k < 23.5 ? 0.3 + k * 0.1 : (near + far) * 0.5
+    const dry = ground(vec2(x, mid + side * at), 0) > WATER + 0.003
+    if (k < 23.5) {
+      if (found < 0.5 && dry) {
+        far = at
+        near = at - 0.1
+        found = 1
+      }
+    } else if (dry) {
       far = at
     } else {
       near = at

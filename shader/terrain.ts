@@ -8,6 +8,8 @@ import { eroded, ridged } from './noise'
 /** Low near the camera, full height in the middle distance, gone past it: the far ranges are `ranges`. */
 const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
 
+/** The middle of the Norwegian village on the valley floor, where no tree grows. */
+export const HAMLET = vec2(-0.67, -14.3)
 /** A bump 1 at `s` = `at`, gone `wide` either side. */
 const near = (s: number, at: number, wide: number) => exp(-((s - at) * (s - at)) / (wide * wide))
 

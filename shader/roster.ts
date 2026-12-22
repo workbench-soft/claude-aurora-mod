@@ -1,10 +1,10 @@
 // The list of figures `cast` places, by number: 0 to 2 the boats, 3 and 4 the eagles, 5 to 7 the rams, 8 the snow leopard,
 // 9 the hut, 10 to 12 the climbers, 13 the flag, 14 and 15 the fishers, 16 to 19 the wolves, 20 the fox, 21 the bear,
-// 22 to 28 the village. Here are each kind's card and which figures stand at the water's edge.
+// 22 to 28 the village by the lake, 29 to 34 the village in the valley behind home. Here are each kind's card and which figures stand at the water's edge.
 import { sin, vec4 } from 'claude-code/shader'
 import { T } from './daylight'
 
-export const CAST = 29
+export const CAST = 35
 
 /** Each kind's card, in its own units: left, right, bottom, top. A boat, an eagle, a building, a climber or the flag, a fisher
  * with its rod, and one card for every beast, with room to tip with the slope. */

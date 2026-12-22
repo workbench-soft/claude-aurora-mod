@@ -1,8 +1,9 @@
 // The buildings of the flight, about 1 wide with the ground at y 0: the village houses by the lake, seen from a corner with
-// their gable end and long side, the climbers' hut, and the chapel. `kind` 0 to 5 is a house, 6 the hut, 7 the chapel,
+// their gable end and long side, the climbers' hut, the chapel and the stave church. `kind` 0 to 5 is a house by the lake,
+// 6 the hut, 7 the chapel, 8 the stave church, 10 and up a red or yellow house of the valley village with a turf roof,
 // `snow` whitens the roofs; `t` drives the chimney smoke. Each answers x its shade, y its cover.
 import { floor, fract, max, min, sin, smoothstep, vec2 } from 'claude-code/shader'
-import { box, CREAM, DARK, ellipse, fill, ink, LAMP, limb, over, patch, RED, roof, STONE, thin, WHITE, WOOD } from './figure'
+import { box, BRIGHT, CREAM, DARK, ellipse, fill, ink, LAMP, limb, over, patch, RED, roof, STONE, thin, WHITE, WOOD, YELLOW } from './figure'
 
 /** A window: lit by night for `lit` 1, else a dark pane. */
 const pane = (drawn: vec2, p: vec2, c: vec2, half: vec2, e: number, lit: number) => vec2(ink(drawn, box(p, c, half), e, lit > 0.5 ? LAMP : DARK, 0.2))
@@ -20,9 +21,10 @@ const smoke = (drawn: vec2, p: vec2, c: vec2, e: number, t: number, thick: numbe
 }
 
 const house = (p: vec2, e: number, kind: number, snow: number, t: number) => {
-  const hut = kind > 5.5 ? 1 : 0
-  const wall = hut > 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 1.5 ? WHITE : CREAM
-  const tiles = snow > 0.5 ? WHITE : hut > 0.5 || kind - 2 * floor(kind / 2) > 0.5 ? DARK : RED
+  const hut = kind > 5.5 && kind < 6.5 ? 1 : 0
+  const painted = kind > 9.5 ? 1 : 0
+  const wall = painted > 0.5 ? (kind - 2 * floor(kind / 2) < 0.5 ? BRIGHT : YELLOW) : hut > 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 1.5 ? WHITE : CREAM
+  const tiles = snow > 0.5 ? WHITE : hut + painted > 0.5 || kind - 2 * floor(kind / 2) > 0.5 ? DARK : RED
   const h = 0.42 + 0.08 * fract(kind * 0.37)
   let drawn = vec2(0)
   drawn = vec2(ink(drawn, box(p, vec2(0.02, -0.01), vec2(0.5, 0.035 + 0.03 * hut)), e, STONE, 0.2))
@@ -63,5 +65,25 @@ const chapel = (p: vec2, e: number, snow: number) => {
 }
 
 
+/** A stave church of tarred timber: three tiers of steep shingled roofs, each smaller than the one below, a pointed spire,
+ * and dragon heads curling up from the gable ends. */
+const stave = (p: vec2, e: number, snow: number) => {
+  const shingle = snow > 0.5 ? WHITE : DARK
+  let drawn = vec2(ink(vec2(0), box(p, vec2(0, 0.17), vec2(0.36, 0.17)), e, WOOD, 0.4 + 0.15 * smoothstep(0.4, 0.6, fract(p.x * 30))))
+  drawn = vec2(ink(drawn, box(p, vec2(0, 0.08), vec2(0.05, 0.08)), e, DARK, 0.1))
+  drawn = vec2(pane(drawn, p, vec2(-0.2, 0.2), vec2(0.025, 0.04), e, 1))
+  drawn = vec2(pane(drawn, p, vec2(0.2, 0.2), vec2(0.025, 0.04), e, 1))
+  // Each tier: its roof, then the next wall standing on it. k 0 is the widest.
+  for (let k = 0; k < 3; k += 1) {
+    const half = 0.46 - 0.15 * k
+    const base = 0.33 + 0.3 * k
+    drawn = vec2(ink(drawn, roof(p, -half, half, base, base + 0.27 - 0.03 * k), e, shingle, 0.3 + 0.15 * smoothstep(0.4, 0.6, fract(p.y * 40))))
+    drawn = vec2(over(drawn, thin(min(limb(p, vec2(-half, base), vec2(-half - 0.06, base + 0.1), 0, 0), limb(p, vec2(half, base), vec2(half + 0.06, base + 0.1), 0, 0)), 0.014, e), WOOD, 0.3))
+    drawn = vec2(ink(drawn, box(p, vec2(0, base + 0.22), vec2(max(half - 0.2, 0.02), 0.08)), e, WOOD, 0.5))
+  }
+
+  return vec2(ink(drawn, roof(p, -0.07, 0.07, 1.08, 1.55), e, shingle, 0.4))
+}
+
 export const building = (p: vec2, e: number, kind: number, snow: number, t: number) =>
-  vec2(kind > 6.5 ? chapel(p, e, snow) : house(p, e, kind, snow, t))
+  vec2(kind > 7.5 && kind < 8.5 ? stave(p, e, snow) : kind > 6.5 && kind < 7.5 ? chapel(p, e, snow) : house(p, e, kind, snow, t))

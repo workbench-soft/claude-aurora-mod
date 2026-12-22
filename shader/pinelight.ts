@@ -37,7 +37,7 @@ export const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: v
   needle = vec3(mix(needle * ((shade > 1.4 ? 0.9 : shade)), vec3(0.92, 0.95, 1), snowy))
   // A boat is the last slot: its shade runs from the dark hull to the pale sails.
   needle = vec3(mix(needle, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), shade), slot > 6.5 ? 1 : 0))
-  // Any other figure packs one of ten materials in its shade; its windows glow from dusk to dawn.
+  // Any other figure packs one of twelve materials in its shade; its windows glow from dusk to dawn.
   const figure = slot > 7.5 ? 1 : 0
   const paint = vec4(paintOf(shade))
   needle = vec3(mix(needle, paint.rgb, figure))

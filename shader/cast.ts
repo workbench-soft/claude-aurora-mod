@@ -9,7 +9,7 @@ import { CLIMBED, CLIMBING, climbAt, FLAG, HUT, shoreAt, SUMMIT } from './places
 import { shoreOf } from './roster'
 import { COLD } from './seasons'
 import { heightsAt } from './heights'
-import { WATER } from './terrain'
+import { HAMLET, WATER } from './terrain'
 
 /** Figure `i`: where it stands, its heading over the ground, its size, its kind, four numbers for its pose, and whether it is out. */
 export const cast = (i: number) => {
@@ -135,13 +135,20 @@ export const cast = (i: number) => {
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 28, 0, 0, 0)
     hide = COLD > 0.9
-  } else {
+  } else if (i < 28.5) {
     // The village on the lake's far shore, between the waterfalls: a back row of houses, a front row, and the chapel.
     const j = i - 22
     xz = vec2(shore)
     scale = j < 5.5 ? 0.11 + 0.015 * fract(j * 0.43) : 0.15
     kind = 4
     pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
+  } else {
+    // The Norwegian village on the valley floor behind home: red and yellow houses either side of the stave church.
+    const j = i - 29
+    xz = vec2(HAMLET + (j < 4.5 ? vec2(j - 2 * floor(j / 2) < 0.5 ? -0.55 : 0.55, 1.1 - 0.5 * j) : vec2(0.05, 0)))
+    scale = j < 4.5 ? 0.1 + 0.015 * fract(j * 0.43) : 0.17
+    kind = 4
+    pose = vec4(j < 4.5 ? 10 + j : 8, COLD > 0.6 ? 1 : 0, T, 0)
   }
   // A beast stands on the mean of the ground under its chest and its rump, and tips with the slope between them.
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))

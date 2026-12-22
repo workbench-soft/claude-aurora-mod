@@ -58,4 +58,14 @@ plain, with the far ranges standing round the whole horizon.
 - **Size** the land is written into the shader at each call. `atlas` called it six times and now calls it twice: its four neighbours in one loop, and the land seen from the bed and the water's level (`flood`). That freed the room for the valley.
 - **Kept** the whole first scene stays: the lake village, the fishers, the beasts, the boats, the climbers and every tree ahead.
 - **Cost** sharpness stays 0.53, memory 154.6 MB of 160, the trees' draw 1.24 ms on a fast GPU.
-- **Next** a Norwegian village with a stave church and bright red and yellow houses on the valley floor.
+
+## 2026-12-22, a Norwegian village in the valley
+
+- **Asked** the person asked for a Norwegian-looking village with a stave church in the valley, with bright red and yellow houses.
+- **Where** figures 29 to 34 of `cast` stand on the valley floor round `HAMLET` in `shader/terrain.ts`, x -0.67 and z -14.3: four houses either side of the way and the stave church in the middle. `stand` in `shader/forest.ts` keeps trees 1.2 to 2 units off it.
+- **Houses** `house` in `shader/houses.ts` takes kinds 10 and up as the valley's houses: walls in turn bright red and yellow, turf-dark roofs, white under snow.
+- **Church** `stave` draws tarred timber with three tiers of steep shingled roofs, each smaller than the one below, dragon heads curling up from each gable end and a pointed spire. Its windows glow by night.
+- **Paints** `shader/figure.ts` adds two materials, `BRIGHT` red and `YELLOW`, as 10 and 11. The shade then runs to about 1.17; the trees' picture is 16-bit float, so it holds it, and nothing reads a figure's shade past 1.4 as snow.
+- **Size** `shoreAt` in `shader/places.ts` searched the shore in two loops, each writing the land out once. One loop now does both, which made room for the church.
+- **Kept** every figure of the first scene stays.
+- **Cost** sharpness 0.52, was 0.53; memory 154.6 MB; the figures' draw 0.47 ms on a fast GPU.
