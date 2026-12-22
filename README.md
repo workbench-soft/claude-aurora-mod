@@ -5,14 +5,14 @@ living mountain scene behind the chat and adds a session dashboard.
 
 - **Backdrop** an aurora and the Milky Way over snowy mountains, drawn on the GPU.
   The night sky shows the 84 brightest real stars, so Scorpius and Sagittarius stand by the
-  Milky Way's core. The older sharp fixed scene, kept but not drawn, holds 192 (`specs/real-stars.md`). A day lasts
+  Milky Way's core. The 2D view's sharp scene holds 192 (`specs/real-stars.md`). A day lasts
   5 minutes and a season lasts 5 days. Each day has its own weather: clouds,
   fog, storms with lightning, rainbows, snow and blizzards. Now and then a ball
   of lightning floats low through a storm, and on some nights a pale wandering
   light drifts over the forest (`specs/night-lights.md`).
 - **Two views** a drone flight over a lake with boats, waterfalls and three
-  kinds of trees, and a 2D view where the same scene stands still at home
-  and only turns, leans and zooms.
+  kinds of trees, and a sharp 2D view of its own (`shader-fixed/`) that
+  pans, leans and zooms.
 - **Life in the flight** boats sail round the lake. An eagle sometimes sweeps
   past close to the drone. Three rams graze the saddle between the summits and
   a snow leopard prowls beside them. A wolf pack trots round a meadow, a fox
@@ -100,12 +100,12 @@ plan is in `specs/wheel-zoom.md`.
   show (`/band`).
 - **Flight** the drone moves up to 1 forward along its heading, or 3 back and
   0.9 up, eased over about half a second (`DOLLY` in `shader/flight.ts`).
-- **Older fixed scene** (`shader-fixed/`, kept but not drawn) the land comes up to 1.35 times closer or shrinks to 0.8,
+- **2D view** (`shader-fixed/`) the land comes up to 1.35 times closer or shrinks to 0.8,
   and the sky moves half as much (`shader-fixed/pan.ts`). Far, the land shrinks
   toward the window's bottom, where its baked edge is.
 - **Lasts** with the conversation, like `/flight`.
 
-In the older fixed scene, kept but not drawn, whole layers slide (`shader-fixed/pan.ts`). The land layer
+In the 2D view whole layers slide (`shader-fixed/pan.ts`). The land layer
 is baked 50 % wider and 10 % taller than the window, so it can slide about
 24 % of the width and 5 % of the height each way. The pan takes about 10
 seconds from the middle to the limit. The sky, the stars and the

@@ -1,4 +1,4 @@
-// The backdrop: the drone flight, or the 2D view, where the same scene stands still at home and only turns. /flight switches.
+// The backdrop: the drone flight, or the 2D view's own sharp scene. /flight switches.
 import { atom, read, update } from 'claude-code'
 import type { Register, StateDollar } from 'claude-code'
 
@@ -59,8 +59,11 @@ export function registerBackdrop(on: Parameters<Register>[0]) {
     const flying = await read($, isFlying)
     const values = { isParked: flying ? 0 : 1, isReturning: (await read($, isReturning)) ? 1 : 0, zoom: Math.max(-1, Math.min(1, (await read($, zoom)) - chat.back)) }
 
-    // Both views draw the flight's scene, so the drag turns either all the way round: the 2D view parks the drone at home.
-    // The older sharp 2D scene stays in hooks/fixed.ts, built and checked but not drawn (specs/panorama.md).
-    return <Shader module="./sky.ts" values={values}>{still}</Shader>
+    // The flight draws ./sky.ts and the 2D view its own sharp scene, ./fixed.ts. Each module path stays a literal, so the engine finds both shaders.
+    return flying ? (
+      <Shader module="./sky.ts" values={values}>{still}</Shader>
+    ) : (
+      <Shader module="./fixed.ts" values={{ isReturning: values.isReturning, zoom: values.zoom }}>{still}</Shader>
+    )
   })
 }

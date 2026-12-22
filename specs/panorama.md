@@ -77,3 +77,10 @@ plain, with the far ranges standing round the whole horizon.
 - **Cause** the one change to the trees' draw: each tree on one triangle of 3 corners, in place of a card of 4, to fit both groves under the 65536 corners of a draw. The engine's check takes it, but the app drew no tree.
 - **Fix** `shader/pines.ts` and `shader/forest.ts` are back as they were before the valley grove: 4-corner cards, the belt ahead only. Every tree of the first scene shows again.
 - **Next** trees in the valley need a way the app is seen to draw before it ships: a shader has no room for a second draw under its 24 passes, and one draw of 4-corner cards holds 16384 trees, 16188 of them the belt's.
+
+## 2026-12-22, the 2D view draws its own scene again
+
+- **Seen** the person found the 2D view had lost the trees and the detail of the old 2D scene. The parked flight sees the land from home with nothing close by, and draws the flight's coarser land.
+- **Asked** the 2D view shows everything the old 2D scene showed, from the same code, with a 360° turn added, not a rewrite.
+- **Now** `hooks/backdrop.tsx` draws `./fixed.ts` again in the 2D view, with `isReturning` and `zoom`, as before phase 2. The flight keeps `./sky.ts`, its valley and its village.
+- **Next** the 360° turn goes into `shader-fixed/` itself, keeping its engines.
