@@ -68,6 +68,21 @@ The camera answers the mouse, with the weight of a real camera.
   that rests, so the engine keeps the mouse's last place.
 - **Reduce Motion** the drift is off.
 
+## Wheel zoom
+
+The wheel over the band above the prompt brings the camera closer or takes it
+farther. The plan is in `specs/wheel-zoom.md`.
+
+- **Where** the app gives the backdrop no wheel, and the wheel over the chat
+  scrolls the chat. A `ui.scroll` hook on the band hears it, so the band must
+  show (`/band`).
+- **Flight** the drone moves up to 1 forward along its heading, or 3 back and
+  0.9 up, eased over about half a second (`DOLLY` in `shader/flight.ts`).
+- **Fixed view** the land comes up to 1.35 times closer and the sky half as
+  much (`shader-fixed/pan.ts`). Home is the farthest, since the land layer has
+  no room past the window.
+- **Lasts** with the conversation, like `/flight`.
+
 In the fixed view whole layers slide (`shader-fixed/pan.ts`). The land layer
 is baked 50 % wider and 10 % taller than the window, so it can slide about
 24 % of the width and 5 % of the height each way. The pan takes about 10

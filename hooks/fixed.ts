@@ -162,7 +162,8 @@ const push = (m: number, at: number) => {
   const way = m > 0 ? 1 : -1
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
-const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p => {
+const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
+const lean: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   const seen = mouse()
   const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(2, 0))).xy) * (1 - still))
@@ -176,13 +177,15 @@ const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p =>
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
   const spent = min(vec4(lean.at(vec2(3, 0))).x + step, 60)
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : vec4(spent, 0, 0, 0)
+  const was = vec4(lean.at(vec2(4, 0))).x
+  const eased = vec4(was + (zoom - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : p.cell.x < 3.5 ? vec4(spent, 0, 0, 0) : eased
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
+const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, 0, 1)
 const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.15), -1, 1))
 const SPENT = clamp(vec4(lean.at(vec2(3, 0))).x, 0, 60)
-const { isReturning } = values({ isReturning: [0, 1] })
 const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
 const TILTING = smoothstep(0, 0.25, DIP)
 const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
@@ -192,10 +195,13 @@ const PAN = 0.02 * sin(T * 0.05)
 const PAN_FAR = PAN * 0.5
 const LEAN_X = LEAN.x * max(0.97 * (((MARGIN - 1) * 0.5 * size.x) / size.y - 0.02), 0.003)
 const LEAN_Y = LEAN.y * 0.97 * 0.5 * (MARGIN_Y - 1)
+const LAND_ZOOM = 1 + 0.35 * ZOOM
+const SKY_ZOOM = 1 + 0.175 * ZOOM
+const enlarged = (point: vec2, by: number) => vec2(size * 0.5 + vec2(point - size * 0.5) / by)
 const landUV = (uv: vec2) =>
-  vec2(0.5 + (uv.x - 0.5 + ((PAN + LEAN_X) * size.y) / size.x) / MARGIN, 0.5 + (uv.y - 0.5 + LEAN_Y + DIP) / MARGIN_Y)
-const nearPoint = (point: vec2) => vec2(point + vec2(LEAN_X, LEAN_Y + DIP) * size.y)
-const farPoint = (point: vec2) => vec2(point + vec2(PAN_FAR + LEAN_X * 0.5, LEAN_Y * 0.5 + DIP) * size.y)
+  vec2(0.5 + ((uv.x - 0.5) / LAND_ZOOM + ((PAN + LEAN_X) * size.y) / size.x) / MARGIN, 0.5 + ((uv.y - 0.5) / LAND_ZOOM + LEAN_Y + DIP) / MARGIN_Y)
+const nearPoint = (point: vec2) => vec2(enlarged(point, LAND_ZOOM) + vec2(LEAN_X, LEAN_Y + DIP) * size.y)
+const farPoint = (point: vec2) => vec2(enlarged(point, SKY_ZOOM) + vec2(PAN_FAR + LEAN_X * 0.5, LEAN_Y * 0.5 + DIP) * size.y)
 
 // ---- shader-fixed/weather.ts
 const daily = (seed: number) => {

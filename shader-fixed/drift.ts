@@ -30,8 +30,11 @@ const push = (m: number, at: number) => {
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
 
-/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. Texel 2: where the mouse last was. Texel 3: the seconds since the first frame, up to a minute. */
-export const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p => {
+/** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. `zoom` is the wheel's, 0 home to 1 close. */
+const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
+
+/** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. Texel 2: where the mouse last was. Texel 3: the seconds since the first frame, up to a minute. Texel 4: the zoom, eased. */
+export const lean: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   const seen = mouse()
   // A mouse that rests, or sits over the app's own panels, stays where it was last seen. Reduce Motion holds it in the middle.
@@ -48,19 +51,21 @@ export const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' 
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
   const spent = min(vec4(lean.at(vec2(3, 0))).x + step, 60)
+  const was = vec4(lean.at(vec2(4, 0))).x
+  const eased = vec4(was + (zoom - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : vec4(spent, 0, 0, 0)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : p.cell.x < 3.5 ? vec4(spent, 0, 0, 0) : eased
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
+/** The zoom this frame, eased: 0 home, 1 close. */
+export const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, 0, 1)
 /** The lean this frame, from -1 to 1 each way: 0.85 pan and 0.15 look. The clamp tells the cost check its range. */
 export const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.15), -1, 1))
 
 // The view opens on the sky alone and tilts down to the land: the still scene under the shader shows only sky at first.
 const SPENT = clamp(vec4(lean.at(vec2(3, 0))).x, 0, 60)
 /** How far the picture sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion. */
-/** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. */
-const { isReturning } = values({ isReturning: [0, 1] })
 export const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
 /** 1 while the camera tilts down, 0 once the land is near its place. */
 export const TILTING = smoothstep(0, 0.25, DIP)

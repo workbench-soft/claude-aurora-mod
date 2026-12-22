@@ -2,7 +2,7 @@
 // that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
-// The state sits here, in four texels, stepped each frame.
+// The state sits here, in five texels, stepped each frame. The last eases the wheel's zoom from the band (`zoom` in `values`).
 import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
@@ -30,9 +30,12 @@ const push = (m: number, at: number) => {
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
 
+/** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. `zoom` is the wheel's, -1 far to 1 close. */
+const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
+
 /** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. */
-/** Texel 2: the seconds since the first frame, up to a minute. Texel 3: where the mouse last was. */
-export const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p => {
+/** Texel 2: the seconds since the first frame, up to a minute. Texel 3: where the mouse last was. Texel 4: the zoom, eased. */
+export const lean: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   const seen = mouse()
   // A mouse that rests, or sits over the app's own panels, stays where it was last seen. Reduce Motion holds it in the middle.
@@ -49,19 +52,22 @@ export const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' 
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
   const spent = vec4(min(vec4(lean.at(vec2(2, 0))).x + step, 60), 0, 0, 0)
+  const was = vec4(lean.at(vec2(4, 0))).x
+  const eased = vec4(was + (zoom - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : vec4(m, 0, 0)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : eased
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
+/** The zoom this frame, eased: -1 far back, 0 home, 1 close. */
+export const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, -1, 1)
 /** The lean this frame, from -1 to 1 each way: 0.7 pan and 0.3 look. The clamp tells the cost check its range. */
 export const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.3), -1, 1))
 
 // The flight opens on the sky alone and tilts down to the land: the still scene under the shader shows only sky at first.
 const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
 /** How far the horizon sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion. */
-/** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. */
-const { isReturning } = values({ isReturning: [0, 1] })
+
 export const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
 /** 1 while the camera tilts down, 0 once the land is near its place. */
 export const TILTING = smoothstep(0, 0.25, DIP)

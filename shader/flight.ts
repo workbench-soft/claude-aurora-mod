@@ -2,13 +2,13 @@
 // leaves home and comes back the same way, so laps join smoothly. Between, it rounds a summit, drops
 // through the saddle, skims the lake or runs low up the river. It keeps facing the range. While the climbers' flag stands on
 // the left summit (`places`), every other lap swings round it, close.
-// It leans toward the mouse (`drift`): a small turn, and a little up or down.
+// It leans toward the mouse (`drift`): a small turn, and a little up or down. The wheel over the band moves it along its heading (`ZOOM`).
 // The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
 // A shader holds 24 passes, so the texel with the heading also holds the sky's color overhead.
-import { buffer, cos, dot, floor, fract, sin, size, sqrt, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
+import { buffer, cos, dot, floor, fract, max, sin, size, sqrt, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
-import { HORIZON, LEAN } from './drift'
+import { HORIZON, LEAN, ZOOM } from './drift'
 import { flagUpAt } from './places'
 import { struck, travelled } from './travel'
 
@@ -71,8 +71,14 @@ const flown = () => {
   return vec4(0.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - 3 * c + d - a) * s * s * s))
 }
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
+/** How far the zoom moves the camera along its heading, and how far up: 1 forward when close, 3 back and 0.9 up, clear of the slopes behind, when far. */
+const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-ZOOM, 0) * 0.9)
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
-export const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.15)))
+export const pose: Buffer = buffer(ONE, () => {
+  const f = vec4(flown())
+
+  return vec4(f + vec4(sin(f.w) * DOLLY.x, LEAN.y * 0.07 + DOLLY.y, cos(f.w) * DOLLY.x, LEAN.x * 0.15))
+})
 /** Five texels in one pass: the heading's sine with the sky overhead, the two summits on screen, how far the camera has flown (`travel`), where it was, the lightning's place. */
 export const heading: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))

@@ -228,7 +228,8 @@ const push = (m: number, at: number) => {
   const way = m > 0 ? 1 : -1
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
-const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p => {
+const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
+const lean: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   const seen = mouse()
   const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(3, 0))).xy) * (1 - still))
@@ -242,13 +243,15 @@ const lean: Buffer = buffer({ size: [4, 1], float: 32, filter: 'nearest' }, p =>
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
   const spent = vec4(min(vec4(lean.at(vec2(2, 0))).x + step, 60), 0, 0, 0)
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : vec4(m, 0, 0)
+  const was = vec4(lean.at(vec2(4, 0))).x
+  const eased = vec4(was + (zoom - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : eased
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
+const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, -1, 1)
 const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.3), -1, 1))
 const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
-const { isReturning } = values({ isReturning: [0, 1] })
 const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
 const TILTING = smoothstep(0, 0.25, DIP)
 const HORIZON = 0.29 - DIP
@@ -370,7 +373,11 @@ const flown = () => {
   return vec4(0.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - 3 * c + d - a) * s * s * s))
 }
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
-const pose: Buffer = buffer(ONE, () => vec4(flown() + vec4(0, LEAN.y * 0.07, 0, LEAN.x * 0.15)))
+const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-ZOOM, 0) * 0.9)
+const pose: Buffer = buffer(ONE, () => {
+  const f = vec4(flown())
+  return vec4(f + vec4(sin(f.w) * DOLLY.x, LEAN.y * 0.07 + DOLLY.y, cos(f.w) * DOLLY.x, LEAN.x * 0.15))
+})
 const heading: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
   return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, 0, 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
