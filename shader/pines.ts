@@ -8,7 +8,8 @@ import { abs, buffer, clamp, dot, floor, fract, length, max, min, mix, shapes, s
 import type { Buffer } from 'claude-code/shader'
 import { HORIZON } from './drift'
 import { AHEAD, EYE, RIGHT } from './flight'
-import { slopeAt, stand, treelineAt } from './forest'
+import { atlasAt } from './atlas'
+import { stand, treelineAt } from './forest'
 import { land } from './land'
 import { hash2, noise2 } from './noise'
 import { clearing } from './places'
@@ -30,7 +31,9 @@ export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 3
   const at = vec2(GROVE_CORNER + (p.cell + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
   const base = ground(at, 0)
   const treeline = treelineAt(at)
-  const slope = slopeAt(at)
+  // The slope from the atlas's normal, not four more reads of the land: the shader's code has a size cap.
+  const n = vec4(atlasAt(at))
+  const slope = vec2(vec2(-n.x, -n.y) / max(n.z, 0.05))
 
   // Six kinds, gathered in patches: spruce deep in the range and near the treeline, larch in the low patches, pine between,
   // birch and broadleaf groves on the low ground by the water, and now and then a dead snag.

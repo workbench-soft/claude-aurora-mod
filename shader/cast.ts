@@ -8,7 +8,8 @@ import { AHEAD, EYE, RIGHT } from './flight'
 import { CLIMBED, CLIMBING, climbAt, FLAG, HUT, shoreAt, SUMMIT } from './places'
 import { shoreOf } from './roster'
 import { COLD } from './seasons'
-import { ground, WATER } from './terrain'
+import { heightsAt } from './heights'
+import { WATER } from './terrain'
 
 /** Figure `i`: where it stands, its heading over the ground, its size, its kind, four numbers for its pose, and whether it is out. */
 export const cast = (i: number) => {
@@ -144,8 +145,9 @@ export const cast = (i: number) => {
   }
   // A beast stands on the mean of the ground under its chest and its rump, and tips with the slope between them.
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))
-  const fore = ground(vec2(xz + reach), 0)
-  const aft = ground(vec2(xz - reach), 0)
+  // From the height map, not the land itself: the shader's code has a size cap.
+  const fore = vec4(heightsAt(vec2(xz + reach))).x
+  const aft = vec4(heightsAt(vec2(xz - reach))).x
   const tip = beast > 0.5 ? clamp(((fore - aft) / (scale * 0.9)) * 0.7, -0.35, 0.35) : pose.w
   const stand = max((fore + aft) * 0.5, i > 20.5 && i < 21.5 ? WATER + 0.005 : -9)
   const at = vec3(flies ? air : vec3(xz.x, stand + lift, xz.y))

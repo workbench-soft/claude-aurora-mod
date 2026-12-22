@@ -86,6 +86,12 @@ const ridged = (start: vec2, detail: number) => {
 
 // ---- shader/terrain.ts
 const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
+const gorge = (p: vec2) => {
+  const s = -p.y
+  const wall = smoothstep(2 + 0.06 * s, 2.7 + 0.06 * s, abs(p.x - 0.9 * sin(s * 0.23 + 1.3))) * smoothstep(-4, -9, p.y)
+  const d = vec2((p - vec2(0.9, -23)) / vec2(2.4, 2))
+  return max(mix(0.55, 3.4 + 0.5 * sin(p.x * 0.9) * sin(p.y * 0.7), wall), 4.8 * sqrt(max(1 - dot(d, d), 0)) * step(d.y, 0.5)) - 4 * smoothstep(27, 32, s)
+}
 const dry = (p: vec2, detail: number) => {
   const c = vec2((p - vec2(11, 24)) / vec2(7, 5))
   const mask = max(smoothstep(-0.75, 0.2, eroded(vec2(p * 0.075 + vec2(1.3, 2.9)), 4)), 0.9 * exp(-dot(c, c)))
@@ -93,7 +99,9 @@ const dry = (p: vec2, detail: number) => {
   const peak = ridged(vec2(p * 0.13 + vec2(5.2, 1.7)), detail) * mask * (1 - 0.12 * clamp(1 - left * left, 0, 1))
   const hills = eroded(vec2(p * 0.16 + vec2(3.1, 7.7)), 4)
   const height = 0.35 + 0.36 * hills + 3 * peak + 2.6 * peak * peak * peak * peak
-  return height * shape(p.y) - 4 * smoothstep(25, 32, p.y)
+  const out = max(abs(p.y), abs(p.x) - 2)
+  const ring = height * shape(out) - 4 * smoothstep(25, 32, out)
+  return mix(ring, gorge(p), smoothstep(-2, -8, p.y) * (1 - smoothstep(12, 20, abs(p.x))))
 }
 const WATER = 0.27
 const riverZ = (x: number) => 10.2 + 0.9 * sin(0.3 * x - 2.02) + 0.35 * sin(0.75 * x)
@@ -583,7 +591,6 @@ const stand = (at: vec2, base: number, steep: number, luck: number) => {
   const belt = smoothstep(6.4, 7.6, at.y) * (1 - smoothstep(22.2, 23.4, at.y))
   return smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) * smoothstep(1.15, 0.75, steep)
 }
-const slopeAt = (at: vec2) => vec2(vec2(ground(vec2(at + vec2(0.04, 0)), 0) - ground(vec2(at - vec2(0.04, 0)), 0), ground(vec2(at + vec2(0, 0.04)), 0) - ground(vec2(at - vec2(0, 0.04)), 0)) / 0.08)
 const forestFloor = (albedo: vec3, height: number, up: number, grain: number) => {
   const cover = smoothstep(2.05, 1.5, height + 0.5 * (grain - 0.5)) * smoothstep(0.42, 0.66, up + 0.2 * (grain - 0.5)) * step01(height - WATER - 0.02)
   const grass = vec3(mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD) * (0.55 + 0.9 * grain))
@@ -592,9 +599,9 @@ const forestFloor = (albedo: vec3, height: number, up: number, grain: number) =>
 }
 
 // ---- shader/atlas.ts
-const ATLAS_CORNER = vec2(-28, -4)
-const ATLAS_SPAN = vec2(56, 40)
-const atlas: Buffer = buffer({ once: true, size: [2048, 1536], filter: 'linear', float: 16 }, p => {
+const ATLAS_CORNER = vec2(-32, -32)
+const ATLAS_SPAN = vec2(64, 68)
+const atlas: Buffer = buffer({ once: true, size: [1792, 1920], filter: 'linear', float: 16 }, p => {
   const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
   const e = 0.02
   const dx = ground(vec2(at.x - e, at.y), 1) - ground(vec2(at.x + e, at.y), 1)
@@ -606,7 +613,7 @@ const atlas: Buffer = buffer({ once: true, size: [2048, 1536], filter: 'linear',
 })
 const mapped = (xz: vec2) =>
   smoothstep(0, 3, min(min(xz.x - ATLAS_CORNER.x, ATLAS_CORNER.x + ATLAS_SPAN.x - xz.x), min(xz.y - ATLAS_CORNER.y, ATLAS_CORNER.y + ATLAS_SPAN.y - xz.y)))
-const plainAt = (z: number) => (z > 30 ? -4 : 0.4)
+const PLAIN = -4
 const atlasAt = (xz: vec2) => vec4(mix(vec4(0, 0, 1, 0), vec4(atlas.sample(vec2((xz - ATLAS_CORNER) / ATLAS_SPAN), 0)), mapped(xz)))
 const lie = (a: vec4) => {
   const up = min(sqrt(max(1 - a.x * a.x - a.y * a.y, 0)), a.z)
@@ -614,9 +621,9 @@ const lie = (a: vec4) => {
 }
 
 // ---- shader/heights.ts
-const HEIGHTS_SIZE = vec2(1280, 960)
-const HEIGHTS_STEP = ATLAS_SPAN.x / 1280
-const heights: Buffer = buffer({ once: true, size: [1280, 960], float: 16, filter: 'linear' }, p => {
+const HEIGHTS_SIZE = vec2(1200, 1280)
+const HEIGHTS_STEP = ATLAS_SPAN.x / 1200
+const heights: Buffer = buffer({ once: true, size: [1200, 1280], float: 16, filter: 'linear' }, p => {
   const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
   let two = -1000
   let three = -1000
@@ -638,8 +645,7 @@ const heights: Buffer = buffer({ once: true, size: [1280, 960], float: 16, filte
 })
 const heightsAt = (xz: vec2) => {
   const wide = vec4(heights.sample(vec2((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE), 0))
-  const plain = plainAt(xz.y)
-  return vec4(mix(vec3(plain), vec3(wide.x + wide.z, wide.yw), mapped(xz)), 0)
+  return vec4(mix(vec3(PLAIN), vec3(wide.x + wide.z, wide.yw), mapped(xz)), 0)
 }
 
 // ---- shader/strata.ts
@@ -1315,7 +1321,8 @@ const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 32, filt
   const at = vec2(GROVE_CORNER + (p.cell + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
   const base = ground(at, 0)
   const treeline = treelineAt(at)
-  const slope = slopeAt(at)
+  const n = vec4(atlasAt(at))
+  const slope = vec2(vec2(-n.x, -n.y) / max(n.z, 0.05))
   const c = hash2(vec2(p.cell + vec2(4.73, 9.7)))
   const patch = noise2(vec2(at * 0.33 + vec2(9.1, 4.3))) + 0.22 * smoothstep(9, 19, at.y) + 0.12 * (c - 0.5)
   const conifer = patch > 0.66 || base > treeline - 0.7 ? 0 : patch < 0.42 ? 2 : 1
@@ -1823,8 +1830,8 @@ const cast = (i: number) => {
     pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
   }
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))
-  const fore = ground(vec2(xz + reach), 0)
-  const aft = ground(vec2(xz - reach), 0)
+  const fore = vec4(heightsAt(vec2(xz + reach))).x
+  const aft = vec4(heightsAt(vec2(xz - reach))).x
   const tip = beast > 0.5 ? clamp(((fore - aft) / (scale * 0.9)) * 0.7, -0.35, 0.35) : pose.w
   const stand = max((fore + aft) * 0.5, i > 20.5 && i < 21.5 ? WATER + 0.005 : -9)
   const at = vec3(flies ? air : vec3(xz.x, stand + lift, xz.y))

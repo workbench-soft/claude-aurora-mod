@@ -26,8 +26,6 @@ export const stand = (at: vec2, base: number, steep: number, luck: number) => {
 
   return smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) * smoothstep(1.15, 0.75, steep)
 }
-/** How the ground slopes east and north at a spot. */
-export const slopeAt = (at: vec2) => vec2(vec2(ground(vec2(at + vec2(0.04, 0)), 0) - ground(vec2(at - vec2(0.04, 0)), 0), ground(vec2(at + vec2(0, 0.04)), 0) - ground(vec2(at - vec2(0, 0.04)), 0)) / 0.08)
 
 /** The land's color with the forest floor laid in: earth and grass on gentle ground up to the treeline, gold in autumn, snow in the cold. `up` is how level the ground lies, `grain` its fine noise. */
 export const forestFloor = (albedo: vec3, height: number, up: number, grain: number) => {

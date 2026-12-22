@@ -7,10 +7,10 @@ import { forestCover } from './forest'
 import { bed, ground } from './terrain'
 
 /** The corner of the mapped world and its size, in world units. */
-export const ATLAS_CORNER = vec2(-28, -4)
-export const ATLAS_SPAN = vec2(56, 40)
+export const ATLAS_CORNER = vec2(-32, -32)
+export const ATLAS_SPAN = vec2(64, 68)
 
-export const atlas: Buffer = buffer({ once: true, size: [2048, 1536], filter: 'linear', float: 16 }, p => {
+export const atlas: Buffer = buffer({ once: true, size: [1792, 1920], filter: 'linear', float: 16 }, p => {
   const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
   const e = 0.02
   const dx = ground(vec2(at.x - e, at.y), 1) - ground(vec2(at.x + e, at.y), 1)
@@ -23,11 +23,11 @@ export const atlas: Buffer = buffer({ once: true, size: [2048, 1536], filter: 'l
   return vec4(n.x, n.z, n.y, under > 0.0005 ? under * -10 : forestCover(at, top, n.y))
 })
 
-/** 1 inside the mapped world, falling to 0 over its last 3 units: past it the land is a level plain (`PLAIN`), so the camera can turn all the way round. */
+/** 1 inside the mapped world, falling to 0 over its last 3 units: past it the land is a level plain (`PLAIN`), so the camera can turn all the way round. The land has dropped to it by the map's edge, so no seam shows. */
 export const mapped = (xz: vec2) =>
   smoothstep(0, 3, min(min(xz.x - ATLAS_CORNER.x, ATLAS_CORNER.x + ATLAS_SPAN.x - xz.x), min(xz.y - ATLAS_CORNER.y, ATLAS_CORNER.y + ATLAS_SPAN.y - xz.y)))
-/** The plain's height past the map: low behind and to the sides, gone beyond the range ahead, where the land drops away for the far ranges. */
-export const plainAt = (z: number) => (z > 30 ? -4 : 0.4)
+/** The land's height past the map: it has dropped away there in every direction, for the far ranges. */
+export const PLAIN = -4
 
 /** The ground at a world point: xyz its normal, w its forest cover. A knife edge stays steep, not flat. Past the map, level and bare. */
 export const atlasAt = (xz: vec2) => vec4(mix(vec4(0, 0, 1, 0), vec4(atlas.sample(vec2((xz - ATLAS_CORNER) / ATLAS_SPAN), 0)), mapped(xz)))

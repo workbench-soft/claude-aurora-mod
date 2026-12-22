@@ -27,7 +27,7 @@ plain, with the far ranges standing round the whole horizon.
 
 ### Limits
 
-- **Behind** the plain behind is plain: no forest, lake or village there.
+- **Behind** see the next entry: mountains and a valley now stand there.
 - **Fixed view** keeps its old pan until phase 2.
 - **Demo pages** keep the old turn.
 
@@ -37,3 +37,13 @@ plain, with the far ranges standing round the whole horizon.
 - **How** `hooks/backdrop.tsx` draws `./sky.ts` in both views and gives it `isParked`, 1 in the 2D view. `flown` in `shader/flight.ts` then holds the route at home, as Reduce Motion does. The lean, the zoom and the spin work as in the flight.
 - **Cost** the 2D view loses the real stars of `specs/real-stars.md` and some sharpness: the flight's shader has no room for the star map under its 64 KB. The person chose this knowing it.
 - **Kept** `shader-fixed/` and `hooks/fixed.ts` still build and pass the check, for a later return.
+
+## 2026-12-22, mountains all round and a valley behind
+
+- **Seen** the person turned round and saw a straight stitch and an empty plain. The stitch was the plain past the map jumping from 0.4 to -4 at z 30.
+- **Ring** `dry` in `shader/terrain.ts` measures how far out a point lies as `max(|z|, |x| - 2)`, so the range and its drop stand all round home. Ahead nothing moves, since there z is the larger.
+- **Valley** behind home `gorge` lays a flat floor at 0.55 winding south between walls that rise to about 3.5 in under a unit, with a dome of 4.8 at z -23, its face cut sheer toward home. It blends in from z -2 to -8 within 12 to 20 of the axis. Past z -27 it drops away for the far ranges.
+- **Maps** `atlas` and `heights` now cover x -32 to 32 and z -32 to 36, at 1792 by 1920 and 1200 by 1280. A texel is 0.036 across in the atlas, 0.027 before. Past the maps the land is -4, where it has already dropped, so the edge shows no seam.
+- **Size** the flight shader sits at the engine's 64 KB code cap. The valley takes only sines and one dome. The pines' slope comes from the atlas's normal and the figures stand on the height map, in place of more reads of the land.
+- **Cost** sharpness 0.55 before and 0.53 after, memory 144.8 MB before and 154.2 MB after, of 160.
+- **Not yet** no trees stand in the valley: the grove covers the land ahead only. No waterfall falls from its walls.
