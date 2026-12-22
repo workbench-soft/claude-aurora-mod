@@ -8,6 +8,8 @@ const known = new Set<string>()
 const shown = new Set<string>()
 /** Read by the backdrop's hook. */
 export const chat = { back: 0 }
+/** Debug: whether the first message drawn carried `onScreen`, logged once. */
+let isProbed = false
 
 /** Works out `chat.back` again, and says whether it moved. Rounded, so a small scroll redraws the backdrop once, not on every row. */
 const measure = () => {
@@ -37,14 +39,24 @@ const seen = (id: string, onScreen: object | null | undefined) => {
 
 export function registerChatScroll(on: Parameters<Register>[0]) {
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
+    if (!isProbed) {
+      isProbed = true
+      $.ui.log(`aurora debug: UserMessage on ${e.surface}, onScreen ${JSON.stringify(e.props.onScreen)}`)
+    }
     if (seen(e.requestId, e.props.onScreen)) {
+      $.ui.log(`aurora debug: chat back ${chat.back} of ${order.length} messages, ${shown.size} on screen`)
       $.ui.invalidate('ui.render')
     }
 
     return next(e)
   })
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
+    if (!isProbed) {
+      isProbed = true
+      $.ui.log(`aurora debug: AssistantMessage on ${e.surface}, onScreen ${JSON.stringify(e.props.onScreen)}`)
+    }
     if (seen(e.requestId, e.props.onScreen)) {
+      $.ui.log(`aurora debug: chat back ${chat.back} of ${order.length} messages, ${shown.size} on screen`)
       $.ui.invalidate('ui.render')
     }
 
