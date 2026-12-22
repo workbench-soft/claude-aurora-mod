@@ -119,3 +119,19 @@ The tree light still found a tree's distance as `z / rd.z`, the screen's forward
 ### 2026-12-22 16:20: the pale wedge in the sky
 
 The Milky Way texture holds one patch of the band, and the star map's rows sit below it in the same texture. A ray off the patch read past its edge into those rows, which drew as a pale wedge with straight sides. The fixed view only showed it once it turned all round. `milkyWay` now clamps the read to the patch, in `shader-fixed/` and `shader/`.
+
+## 2026-12-22, trees all round home in the flight
+
+- **Asked** the person asked where the trees went and wants every object of the 2D view in the flight too.
+- **Compared** both views, object by object:
+  - **Trees** the 2D view stands spruce in rings 7.5 to 22.4 units round home, all the way round. The flight's `grove` covers only the belt ahead, x -28 to 28 and z 6.4 to 23.4, so the sides and the valley behind stand bare.
+  - **Tree shadows, fireflies, wisps** both views have them. The flight's fireflies and wisps sit on a world grid, so they show wherever the camera looks.
+  - **Cumulus layer** the 2D view's `clouds` lays a cloud deck with body over the sky. The flight has cirrus, lens clouds, summit clouds and the storm deck, but no cumulus layer.
+  - **Peak shadows** the 2D view's `shadows` lets the peaks shade each other and the valleys as the sun moves. The flight lights each point by its own slope only.
+  - **The rest** sky, sun, moon, stars, Milky Way, meteors, aurora, rainbow, rain, snow, lightning, fog, far ranges and the film grade are in both.
+- **Plan** the grove follows the camera. It stays 228 by 71 trees on the same lattice, but each frame its 71 rows slide in z to the ones in front of the camera, so one draw of 16188 cards still holds it. A tree's place and draws come from its cell in the world, so it stays put as the rows slide.
+  - **Window** it starts 3 behind the camera when it faces north and ends 3 behind when it faces south, centred when it faces east or west. A window that would cover the bare middle round home, z -6.4 to 6.4, slides past it toward the trees, three times as fast as the camera, so far rows come in one at a time and the belt ahead is exactly today's while the camera is home.
+  - **Ring** `stand` grows trees where `max(|z|, |x| - 2)` lies from 6.4 to 23.4, the same measure as the range's ring. Ahead that is z, as before, so the belt ahead keeps every tree.
+  - **Village** the painted village in the valley, round x -0.67 and z -14.3, stays clear of trees.
+  - **Cost** the grove is baked each frame in place of once: about 0.5 ms on a fast GPU.
+- **Later** the cumulus layer and the peak shadows don't fit the flight's code cap today, and wait for room.
