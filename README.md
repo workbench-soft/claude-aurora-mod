@@ -3,11 +3,26 @@
 A mod for Claude Code and the Code tab of the Claude desktop app. It draws a
 living mountain scene behind the chat and adds a session dashboard.
 
-- **Backdrop** an aurora and the Milky Way over snowy mountains, drawn on the GPU. A day lasts
+- **Backdrop** an aurora and the Milky Way over snowy mountains, drawn on the GPU.
+  The night sky shows the 84 brightest real stars, so Scorpius and Sagittarius stand by the
+  Milky Way's core. The 2D view's sharp scene holds 192 (`specs/real-stars.md`). A day lasts
   5 minutes and a season lasts 5 days. Each day has its own weather: clouds,
-  fog, storms with lightning, rainbows, snow and blizzards.
+  fog, storms with lightning, rainbows, snow and blizzards. Now and then a ball
+  of lightning floats low through a storm, and on some nights a pale wandering
+  light drifts over the forest (`specs/night-lights.md`).
 - **Two views** a drone flight over a lake with boats, waterfalls and three
-  kinds of trees, and a sharper fixed view.
+  kinds of trees, and a sharp 2D view of its own (`shader-fixed/`) that
+  pans, leans and zooms.
+- **Life in the flight** boats sail round the lake. An eagle sometimes sweeps
+  past close to the drone. Three rams graze the saddle between the summits and
+  a snow leopard prowls beside them. A wolf pack trots round a meadow, a fox
+  hunts mice, a bear walks the river bank, fishers cast from the shore, and a
+  village stands on the lake's far shore between the two waterfalls. Behind home a
+  Norwegian village of red and yellow houses stands round a stave church on the
+  valley floor. Three
+  climbers leave their hut, climb the
+  left summit over six days and plant a flag, and the drone then rounds it.
+  The plan is in `specs/flight-life.md`.
 - **Mouse drift** the camera wanders slowly by itself and leans toward the
   mouse, with the weight of a real camera.
 - **Film look** haze by distance, a thin mist in the valleys, a soft glow
@@ -28,8 +43,10 @@ living mountain scene behind the chat and adds a session dashboard.
 2. Open a new session in Claude Code or in the Code tab of the Claude desktop
    app. In a session that is already open, type `/reload-plugins`.
 
-The backdrop then shows the sharp fixed view behind the chat. `/flight` turns
-the drone flight on and off. To turn
+The backdrop then shows the 2D view behind the chat. The Fly button
+in the band above the prompt turns the drone flight on, and 2D view turns it
+off. `/flight` and the desktop right-click menu do the same
+(`specs/view-toggle.md`). To turn
 it off, run `claude plugin disable aurora@aurora-local`, and `enable` to turn
 it back on.
 
@@ -37,7 +54,7 @@ it back on.
 
 | Command   | What it does                                          |
 | --------- | ----------------------------------------------------- |
-| `/flight` | Turn the drone flight on or off. Off shows the fixed view |
+| `/flight` | Turn the drone flight on or off. Off shows the 2D view. The band's Fly and 2D view button does the same |
 | `/aurora` | Open the session dashboard pane                       |
 | `/band`   | Show or hide the last turn band                       |
 
@@ -58,25 +75,64 @@ The camera answers the mouse, with the weight of a real camera.
   that rests, so the engine keeps the mouse's last place.
 - **Reduce Motion** the drift is off.
 
-In the fixed view whole layers slide (`shader-fixed/pan.ts`). The land layer
-is baked 50 % wider and 10 % taller than the window, so it can slide about
-24 % of the width and 5 % of the height each way. The pan takes about 10
-seconds from the middle to the limit. The sky, the stars and the
-far ranges move half as far. In the flight view the camera turns up to 0.15
+## Wheel zoom
+
+Press on the bare mountains, where no part of the app covers them, and drag
+up or down to tilt the view: down looks up at the sky, up brings the land
+back. To zoom, tap and press again at once, then drag: up flies forward,
+down flies back, in both views. Drag sideways to pan,
+and let go mid-drag to fling it: the pan coasts on and slows over about a
+second. The sideways drag turns the camera all the way round, in both views,
+past mountains all round home and a Yosemite-like valley behind it, with the far ranges round the whole horizon
+(`specs/panorama.md`). A drag over the whole
+window's height goes from home to the end. Scrolling the chat back also takes the camera back with it, to the farthest at the
+first message, and scrolling to the foot brings it home. The wheel over the
+band above the prompt also brings the camera closer or takes it farther. The
+plan is in `specs/wheel-zoom.md`.
+
+- **Chat scroll** the app gives a mod no scroll offset, so `hooks/scroll.ts`
+  counts the messages after the last one on screen (`onScreen`), as a share of
+  all of them. The desktop app sends no `onScreen` and no band wheel yet, so
+  there only the drag works.
+- **Drag** the shader reads presses from `pointers` in both `drift.ts`
+  engines. Texel 5 of `lean` keeps the zoom in x, whether the press zooms in
+  y and the tilt in z.
+
+- **Where** the app gives the backdrop no wheel, and the wheel over the chat
+  scrolls the chat. A `ui.scroll` hook on the band hears it, so the band must
+  show (`/band`).
+- **Flight** the drone moves up to 1 forward along its heading, or 3 back and
+  0.9 up, eased over about half a second (`DOLLY` in `shader/flight.ts`).
+- **2D view** (`shader-fixed/`) the land comes up to 1.35 times closer or shrinks to 0.8,
+  and the sky moves half as much (`shader-fixed/pan.ts`). Far, the land shrinks
+  toward the window's bottom, where its baked edge is.
+- **Lasts** with the conversation, like `/flight`.
+
+In the 2D view a sideways drag turns the camera all the way round, and a
+fling coasts on for about a second (`shader-fixed/drift.ts`). The land and
+its trees are baked once all round, by angle, in three strips of 120°
+(`bakedView` in `shader-fixed/terrain.ts`), and the picture reads them at
+the angle each pixel looks along (`shader-fixed/pan.ts`). The sky, the
+stars and the aurora turn with it. The mouse still leans the view a little. In the flight view the camera turns up to 0.15
 radians and rises or sinks up to 0.07 (`shader/flight.ts`).
 
 ## How the backdrop starts
 
-Both views open on the shader's starry sky. Then the camera tilts down to
-the mountains. See [the startup spec](specs/sky-first-start.md).
+A new chat opens on the stars, then the camera tilts down to the mountains.
+The plans are in `specs/sky-first-start.md` and `specs/resume-view.md`.
 
+- **Still picture** the Svg under the shader (`SCENE` in `hooks/scene.ts`) is
+  a starry sky alone, with no aurora and no land. So no other scene shows
+  before the live one, and a weak GPU shows only the stars.
+- **Fade** the shader's first frame is clear and the picture fades in over
+  1.2 seconds, so the swap from the Svg shows no jump.
 - **Tilt** the horizon starts 0.8 of a screen height under its place and
   rises over 6 seconds (`DIP` in `shader/drift.ts` and
   `shader-fixed/drift.ts`).
-- **Shader support** Claude shows a static star field while the shader loads
-  and on devices where the shader cannot run.
-- **Reduce Motion** when the shader runs with motion reduced, the mountains
-  appear in their settled position.
+- **Resume** a chat that opened the backdrop before opens on the mountains,
+  in the view it showed last. `isOpened` and `isFlying` last with the
+  conversation, and the shaders read `isReturning` from their `values`.
+- **Reduce Motion** the land stands from the first moment, with no tilt.
 
 ## Snow and rain in the flight view
 
@@ -86,6 +142,7 @@ is in `specs/snow-in-flight.md`.
 - **Travel** `shader/travel.ts` sums the camera's steps to its right and forward, frame by frame, in a texel of the `heading` buffer.
 - **Snow** each layer in `shader/snow.ts` has a depth. Near flakes shift more than far ones, and they spread out as the camera flies forward.
 - **Rain** the streaks in `shader/storm.ts` slide with the heading and against the camera's way.
+- **Lightning** the bolt strikes in the sky behind the land and keeps its place there, so a turn left slides it right. Ridges in front hide it, in both views.
 
 ## Demo pages
 
@@ -94,7 +151,7 @@ day, the season and the weather. Open them in Chrome:
 
 - `demo/drone/aurora-drone.html` the drone flight. Press Fly, or drag the
   Flight slider. Move the mouse over the picture to lean the camera.
-  The demo has its own fade and tilt. `?tilt=3` holds the opening at
+  The page opens with the same fade and tilt. `?tilt=3` holds the opening at
   3 seconds, and a slider's key sets its value, such as `?ph=0.02` for night.
 - `demo/fixed-view.html` the fixed view.
 
@@ -122,7 +179,11 @@ claude plugin install aurora@aurora-local --scope user
 
 ## Change it
 
-The install reads this folder itself, so an edit needs no reinstall.
+The install is a copy in `~/.claude/plugins/cache/aurora-local/`, so sessions
+load `main` as it was last copied. Run `sh scripts/install-hooks.sh` once per
+clone: each commit and merge on `main` then copies `main` there through
+`scripts/sync-install.sh`. Uncommitted work stays out. A new session, or
+`/reload-plugins`, loads the copy.
 
 1. Edit an engine in `shader/` (drone flight) or `shader-fixed/` (fixed
    view). One engine per file, 100 lines at most.
@@ -130,7 +191,7 @@ The install reads this folder itself, so an edit needs no reinstall.
 3. Check: `claude plugin validate .` and `claude plugin test .`.
 4. Type `/reload-plugins` in an open session.
 
-`hooks/sky.ts` and `hooks/fixed.ts` are generated. Edit the engines instead.
+`hooks/sky.ts` and `hooks/fixed.ts` are generated, without the comments, to stay under the engine's 128 KB a shader. Edit the engines instead.
 
 ## Remove
 

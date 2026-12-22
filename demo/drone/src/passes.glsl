@@ -15,7 +15,7 @@ void main(){
   float gap=LOD<.5?DZ:LOD>1.5?(floor(gl_FragCoord.y)<192.?.0125:floor(gl_FragCoord.y)<384.?.025:floor(gl_FragCoord.y)<640.?.05:.1):.0125+.0125*smoothstep(1.9,2.65,zd)+.025*smoothstep(6.2,7.45,zd)+.05*smoothstep(17.5,20.25,zd);
   vec2 at=cam.xz+(fw+rr*(qx/1.5))*zd;float t=AS.x/HW,sp=length(vec2(gap,zd*W/(1.5*C)))/t;
   vec4 a=texture(heights,(at-AO)/AS-.5/vec2(HW,HW*.75));float m=a.y;
-  float h=HK<.01?ground(at,0.):sp<1.?mix(a.x,m,smoothstep(.75,1.,sp)):mix(m,a.w,smoothstep(1.5,2.,sp));
+  float h=HK<.01?ground(at,0.):m;
   o=vec4(h,(h-cam.y)/zd,floor(gl_FragCoord.y),1);
 }
 //## blocks
@@ -289,9 +289,10 @@ float rockTone(vec4 md,vec4 bd,float patch_,float steep,float scree){
   float joints=mix(.5+.25*steep,1.,smoothstep(0.,.3,md.z)),streaks=1.-.45*steep*smoothstep(.52,.7,md.w)*smoothstep(.3,.6,patch_);
   return mix(mix(.42,1.,beds)*joints*streaks,.9+.4*bd.w,.7*scree);}
 // Snow: on ledges and gentle ground above the season's line, lower in the joints, with a ragged edge.
+// A wide ramp: the picture cuts the edge from it at its own size, so it doesn't show this pass's texels.
 float snowOn(vec4 md,vec4 bd,float patch_,float up,float h,float line){
   float hold=smoothstep(.36,.74,up+.25*(md.w-.5)),lift=.5*(patch_-.5)+.25*(md.w-.5)+.35*(1.-smoothstep(.05,.35,md.z));
-  return smoothstep(.36,.5,hold*smoothstep(line-.15,line+.55,h+lift)+.16*(bd.w-.5));}
+  return clamp((hold*smoothstep(line-.15,line+.55,h+lift)+.16*(bd.w-.5)-.19)/.38,0.,1.);}
 void main(){
   vec2 uv=gl_FragCoord.xy/floor(size*RS+.5);vec2 q=vec2((uv.x-.5)*size.x/size.y,uv.y-.5);
   vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;
@@ -307,6 +308,6 @@ void main(){
   vec4 P=mix(seasonP(floor(se)),seasonP(floor(se)+1.),smoothstep(.8,1.,fract(se)));
   float snow=snowOn(md,bd,patch_,mix(n0.y,rough.y,.4),pos.y,P.x);
   // Snow smooths the creases.
-  vec3 n=normalize(mix(rough,n0,.75*snow));
+  vec3 n=normalize(mix(rough,n0,.75*smoothstep(.45,.82,snow)));
   o=vec4(n.x,n.z,mix(rockTone(md,bd,patch_,steep,scree),2.,snow),a4.w);
 }

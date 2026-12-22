@@ -25,7 +25,7 @@ const MOON_SHADE = 0.4 * NIGHT * MOON_FULL * (2 - MOON_FULL)
 export const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
   const tall = a4.z
   const z = a4.w
-  const kind = floor(b4.w / 5000 + 0.1)
+  const kind = floor(b4.w / 12000 + 0.1)
   const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
   const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
   const pads = kind > 0.5 && kind < 1.5 ? 1 : birch + broad
@@ -44,7 +44,7 @@ export const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
   const shape = smoothstep(wide + blur, wide - blur, across) * smoothstep(-0.03, 0, along) * smoothstep(1, 0.82, along)
   // It lies only on the ground at the depth it reaches, and stays off the water.
   const height = EYE.y + ((high - HORIZON) * found.x) / 1.5
-  const ground = (found.y > 0.5 ? 1 : 0) * smoothstep(0.25, 0.1, abs(found.x - z - deep)) * smoothstep(WATER, WATER + 0.03, height)
+  const ground = smoothstep(0.3, 0.7, found.y) * smoothstep(0.25, 0.1, abs(found.x - z - deep)) * smoothstep(WATER, WATER + 0.03, height)
   const power = ELEV < -0.02 ? MOON_SHADE : max(SUN_SHADE * smoothstep(SHADE_LINE, SHADE_LINE + 0.9, height), LOW_SHADE)
 
   return shape * ground * power * mix(1 - 0.2 * pads, 0.45, bare) * exp(-0.025 * z)

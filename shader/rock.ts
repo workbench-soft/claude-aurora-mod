@@ -2,8 +2,8 @@
 // ribs and joints, `bd` along the beds. Each read picks a smaller copy of the tile by distance, so the
 // detail fades with no shimmer. A read at a worked out place is dear in the picture, so the ground is
 // looked up in the atlas here too and the picture reads this buffer once.
-//   rockmap: x and y the creased normal's x and z, z how light the rock is, or 2 under snow, w the forest cover from the atlas
-import { buffer, dot, length, log, max, mix, normalize, size, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
+//   rockmap: x and y the creased normal's x and z, z how light the rock is, mixed toward 2 by the snow's ramp, w the forest cover from the atlas
+import { buffer, clamp, dot, length, log, max, mix, normalize, size, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { atlasAt, lie } from './atlas'
 import { EYE, lens } from './flight'
@@ -32,12 +32,15 @@ const rockTone = (md: vec4, bd: vec4, patch: number, steep: number, scree: numbe
 
   return mix(mix(0.42, 1, beds) * joints * streaks, 0.9 + 0.4 * bd.w, 0.7 * scree)
 }
-/** Snow: on ledges and gentle ground above the season's line, lower in the joints, with a ragged edge. */
+/**
+ * Snow: on ledges and gentle ground above the season's line, lower in the joints, with a ragged edge.
+ * A wide ramp, not the edge itself: the picture cuts the edge from it at its own size, so it doesn't show this buffer's texels.
+ */
 const snowOn = (md: vec4, bd: vec4, patch: number, up: number, height: number) => {
   const hold = smoothstep(0.36, 0.74, up + 0.25 * (md.w - 0.5))
   const lift = 0.5 * (patch - 0.5) + 0.25 * (md.w - 0.5) + 0.35 * (1 - smoothstep(0.05, 0.35, md.z))
 
-  return smoothstep(0.36, 0.5, hold * smoothstep(SNOWLINE - 0.15, SNOWLINE + 0.55, height + lift) + 0.16 * (bd.w - 0.5))
+  return clamp((hold * smoothstep(SNOWLINE - 0.15, SNOWLINE + 0.55, height + lift) + 0.16 * (bd.w - 0.5) - 0.19) / 0.38, 0, 1)
 }
 /** A slow noise shared by the buffer and the picture: where the grass ends, where the rock turns warm. */
 export const patchAt = (xz: vec2) => noise2(vec2(xz * 0.55))
@@ -60,8 +63,8 @@ export const rockmap: Buffer = buffer({ scale: SCALE, filter: 'linear', float: 1
   const slope = vec3(relief(md, bd, t, steep) * ((1 - 0.85 * meadowOn(ground.y, pos.y, patch)) * (1 - 0.6 * scree)))
   const rough = vec3(normalize(ground.xyz - (slope - ground.xyz * dot(ground.xyz, slope))))
   const snow = snowOn(md, bd, patch, mix(ground.y, rough.y, 0.4), pos.y)
-  // Snow smooths the creases.
-  const n = vec3(normalize(mix(rough, ground.xyz, 0.75 * snow)))
+  // Snow smooths the creases, under the edge the picture will cut.
+  const n = vec3(normalize(mix(rough, ground.xyz, 0.75 * smoothstep(0.45, 0.82, snow))))
 
   return vec4(n.x, n.z, mix(rockTone(md, bd, patch, steep, scree), 2, snow), ground.w)
 })

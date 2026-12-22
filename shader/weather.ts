@@ -22,7 +22,7 @@ export const FIRE = 0.5 + 0.8 * daily(2.9)
 /** Fog in the valleys: none on most days, thick on some. */
 export const FOG = smoothstep(0.45, 0.85, daily(4.1))
 /** The aurora's strength tonight, from none to a storm, and its colors, green to purple and red. */
-export const AURORA_POWER = smoothstep(0.15, 0.85, daily(5.7))
+export const AURORA_POWER = 0.35 + 0.65 * smoothstep(0.1, 0.7, daily(5.7))
 export const AURORA_HUE = daily(7.3)
 /** How many meteors fall tonight. */
 export const SHOWER = 1 + 4 * smoothstep(0.6, 1, daily(9.1))
@@ -36,6 +36,8 @@ export const ECLIPSE = step01(daily(17.9) - 0.5) * smoothstep(0.8, 0.95, MOON_FU
 export const WIND = daily(11.9) * 6.2832
 /** Fireflies come out on some evenings. */
 export const FIREFLIES = smoothstep(0.45, 0.8, daily(15.3))
+/** A pale wandering light drifts over the forest on about one night in four. */
+export const WANDERERS = smoothstep(0.7, 0.85, daily(29.9))
 /** High cirrus streaks, and the cumulus that drifts over the summits on some days. */
 export const CIRRUS = smoothstep(0.3, 0.9, daily(21.7)) * (1 - OPEN)
 export const CAPS = smoothstep(0.5, 0.8, daily(19.3)) * (1 - OPEN)

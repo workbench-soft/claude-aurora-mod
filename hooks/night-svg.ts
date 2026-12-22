@@ -1,4 +1,4 @@
-// The SVG night's small lights: stars, sparkles, falling stars and aurora rays.
+// The SVG night's small lights: stars, sparkles and falling stars.
 // Built once at load from a fixed seed, so each load draws the same sky.
 import { seeded } from './random'
 
@@ -28,8 +28,3 @@ for (let i = 0; i < 7; i += 1) {
   meteors += `<g transform="translate(${x} ${y}) rotate(${angle})"><g class="meteor" style="animation-duration: ${n(6 + rand() * 7)}s; animation-delay: -${n(rand() * 12)}s"><line x1="0" y1="0" x2="190" y2="0" stroke="url(#tail)" stroke-width="2.2" stroke-linecap="round"/><circle r="2.4" fill="#ffffff"/><circle r="6" fill="url(#halo)"/></g></g>`
 }
 
-export let rays = ''
-for (let i = 0; i < 44; i += 1) {
-  const x = n(rand() * 1600)
-  rays += `<rect class="ray" x="${x}" y="${n(90 + rand() * 120)}" width="${n(6 + rand() * 16)}" height="${n(260 + rand() * 220)}" style="animation-duration: ${n(2.5 + rand() * 3)}s; animation-delay: -${n(rand() * 5)}s"/>`
-}

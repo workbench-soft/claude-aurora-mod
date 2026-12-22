@@ -2,6 +2,7 @@
 // since a shader may import nothing but 'claude-code/shader'. Run after editing an engine:
 //   node scripts/build-shader.mts          writes hooks/sky.ts (drone flight) and hooks/fixed.ts (fixed view)
 //   node scripts/build-shader.mts --check  fails when either is out of date
+// The joined files carry no comments: read the engines for them.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,8 +10,8 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** Each view's engines, each engine after the ones it reads. */
 const VIEWS = [
-  { folder: 'shader', target: 'sky.ts', order: ['noise', 'terrain', 'daylight', 'weather', 'seasons', 'drift', 'atmosphere', 'travel', 'flight', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'forest', 'atlas', 'heights', 'strata', 'land', 'rocktile', 'rock', 'veil', 'fog', 'ranges', 'aurora', 'night', 'milkyway', 'lake', 'falls', 'water', 'landlight', 'treekind', 'treeshape', 'treeshadow', 'pines', 'boats', 'pinelight', 'fireflies', 'film', 'main'] },
-  { folder: 'shader-fixed', target: 'fixed.ts', order: ['noise', 'noisetex', 'terrain', 'daylight', 'drift', 'pan', 'weather', 'seasons', 'atmosphere', 'clouds', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'fog', 'ranges', 'aurora', 'night', 'milkyway', 'forest', 'heightmap', 'relief', 'shadows', 'landlight', 'pines', 'treeshadow', 'pinelight', 'fireflies', 'veils', 'film', 'main'] },
+  { folder: 'shader', target: 'sky.ts', order: ['noise', 'terrain', 'daylight', 'weather', 'seasons', 'places', 'drift', 'atmosphere', 'travel', 'flight', 'stars', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'forest', 'atlas', 'heights', 'strata', 'land', 'rocktile', 'rock', 'veil', 'fog', 'ranges', 'aurora', 'night', 'milkyway', 'lake', 'falls', 'water', 'landlight', 'treekind', 'treeshape', 'treeshadow', 'pines', 'figure', 'canids', 'beasts', 'folk', 'houses', 'eagle', 'boats', 'roster', 'cast', 'crowd', 'pinelight', 'fireflies', 'wisps', 'film', 'main'] },
+  { folder: 'shader-fixed', target: 'fixed.ts', order: ['noise', 'noisetex', 'terrain', 'daylight', 'drift', 'pan', 'weather', 'seasons', 'atmosphere', 'clouds', 'highclouds', 'summitclouds', 'storm', 'rainbow', 'snow', 'fog', 'ranges', 'aurora', 'stars', 'night', 'milkyway', 'forest', 'heightmap', 'relief', 'shadows', 'landlight', 'pines', 'treeshadow', 'pinelight', 'fireflies', 'wisps', 'veils', 'film', 'main'] },
 ]
 const IMPORT = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+'([^']+)'\n?/g
 const sorted = (set: Set<string>) => [...set].sort().join(', ')
@@ -26,7 +27,14 @@ for (const { folder, target, order } of VIEWS) {
         ;(isType ? types : values).add(item)
       }
     }
-    const body = source.replace(IMPORT, '').replace(/^export (const|function) /gm, '$1 ').trim()
+    // The engine takes at most 128 KB of source, so the comments stay in the engines and the joined file goes without them.
+    const body = source
+      .replace(IMPORT, '')
+      .replace(/^export (const|function) /gm, '$1 ')
+      .replace(/\/\*\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*\n/gm, '')
+      .replace(/^\s*\n/gm, '')
+      .trim()
 
     return `// ---- ${folder}/${name}.ts\n${body}\n`
   })

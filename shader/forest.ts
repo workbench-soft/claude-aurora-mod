@@ -1,7 +1,7 @@
 // Where the forest grows on the land and the texture of its canopy from afar.
 // The pines themselves stand in `pines`.
 // The trees are planted by `stand`, and `forestFloor` lays earth and grass on the ground where they stand.
-import { mix, smoothstep, vec2, vec3 } from 'claude-code/shader'
+import { abs, length, max, mix, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { fbm2, noise2, step01 } from './noise'
 import { AUTUMN_GOLD, COLD, GREEN } from './seasons'
 import { ground, WATER } from './terrain'
@@ -18,16 +18,16 @@ export const canopy = (xz: vec2) => smoothstep(0.3, 0.75, noise2(vec2(xz * 28)) 
 
 /** The height where the trees end, ragged from place to place. */
 export const treelineAt = (at: vec2) => 1.75 + 0.8 * (noise2(vec2(at * 0.45)) - 0.5)
-/** How well a tree grows at a spot: under the treeline, in clumps, inside the belt, above the water, on ground that is not steep. `luck` is the tree's own draw. */
+/** How well a tree grows at a spot: under the treeline, in clumps, in the ring round home, off the valley's village, above the water, on ground that is not steep. `luck` is the tree's own draw. */
 export const stand = (at: vec2, base: number, steep: number, luck: number) => {
   const treeline = treelineAt(at)
   const clump = smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * luck)
-  const belt = smoothstep(6.4, 7.6, at.y) * (1 - smoothstep(22.2, 23.4, at.y))
+  // The ring is measured as the range's is, so ahead it is z, as the belt always was.
+  const out = max(abs(at.y), abs(at.x) - 2)
+  const belt = smoothstep(6.4, 7.6, out) * (1 - smoothstep(22.2, 23.4, out)) * smoothstep(1.1, 1.4, length(vec2((at - vec2(-0.67, -14.3)) / vec2(1.5, 1.6))))
 
   return smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) * smoothstep(1.15, 0.75, steep)
 }
-/** How the ground slopes east and north at a spot. */
-export const slopeAt = (at: vec2) => vec2(vec2(ground(vec2(at + vec2(0.04, 0)), 0) - ground(vec2(at - vec2(0.04, 0)), 0), ground(vec2(at + vec2(0, 0.04)), 0) - ground(vec2(at - vec2(0, 0.04)), 0)) / 0.08)
 
 /** The land's color with the forest floor laid in: earth and grass on gentle ground up to the treeline, gold in autumn, snow in the cold. `up` is how level the ground lies, `grain` its fine noise. */
 export const forestFloor = (albedo: vec3, height: number, up: number, grain: number) => {

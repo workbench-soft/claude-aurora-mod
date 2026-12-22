@@ -35,12 +35,13 @@ export const fogAt = (y: number, far: number, bank: number) => {
   return clamp(AIR * 1.5 * low * thick * (1 - exp(-0.12 * far)) * smoothstep(45, 30, far), 0, 0.94)
 }
 
-/** A thin mist that always drifts along the bottom of the view, over the near ground. */
-export const groundMist = (under: vec3, tint: vec3, X: number, Y: number) => {
+/** A thin mist that always lies along the bottom of the view, over the near ground. Its thick and thin parts come
+ * from `banks`, so they lie on the land and drift with the wind, not with the camera. */
+export const groundMist = (under: vec3, tint: vec3, uv: vec2, Y: number) => {
   if (Y > 0.2) {
     return under
   }
-  const drift = fbm2(vec2(X * 2.5 + T * 0.012, Y * 9 - T * 0.004))
+  const drift = smoothstep(0.25, 0.75, banks.sample(uv).x)
 
   return vec3(mix(under, tint, 0.25 * smoothstep(0.2, 0, Y) * (0.55 + 0.45 * drift)))
 }
