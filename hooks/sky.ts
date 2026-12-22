@@ -771,7 +771,7 @@ const rockTone = (md: vec4, bd: vec4, patch: number, steep: number, scree: numbe
 const snowOn = (md: vec4, bd: vec4, patch: number, up: number, height: number) => {
   const hold = smoothstep(0.36, 0.74, up + 0.25 * (md.w - 0.5))
   const lift = 0.5 * (patch - 0.5) + 0.25 * (md.w - 0.5) + 0.35 * (1 - smoothstep(0.05, 0.35, md.z))
-  return smoothstep(0.36, 0.5, hold * smoothstep(SNOWLINE - 0.15, SNOWLINE + 0.55, height + lift) + 0.16 * (bd.w - 0.5))
+  return clamp((hold * smoothstep(SNOWLINE - 0.15, SNOWLINE + 0.55, height + lift) + 0.16 * (bd.w - 0.5) - 0.19) / 0.38, 0, 1)
 }
 const patchAt = (xz: vec2) => noise2(vec2(xz * 0.55))
 const meadowOn = (up: number, height: number, patch: number) =>
@@ -790,7 +790,7 @@ const rockmap: Buffer = buffer({ scale: SCALE, filter: 'linear', float: 16 }, p 
   const slope = vec3(relief(md, bd, t, steep) * ((1 - 0.85 * meadowOn(ground.y, pos.y, patch)) * (1 - 0.6 * scree)))
   const rough = vec3(normalize(ground.xyz - (slope - ground.xyz * dot(ground.xyz, slope))))
   const snow = snowOn(md, bd, patch, mix(ground.y, rough.y, 0.4), pos.y)
-  const n = vec3(normalize(mix(rough, ground.xyz, 0.75 * snow)))
+  const n = vec3(normalize(mix(rough, ground.xyz, 0.75 * smoothstep(0.45, 0.82, snow))))
   return vec4(n.x, n.z, mix(rockTone(md, bd, patch, steep, scree), 2, snow), ground.w)
 })
 const roughly = (r: vec4) => vec3(normalize(vec3(r.x, sqrt(max(1 - r.x * r.x - r.y * r.y, 0.01)), r.y)))

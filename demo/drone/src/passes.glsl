@@ -289,9 +289,10 @@ float rockTone(vec4 md,vec4 bd,float patch_,float steep,float scree){
   float joints=mix(.5+.25*steep,1.,smoothstep(0.,.3,md.z)),streaks=1.-.45*steep*smoothstep(.52,.7,md.w)*smoothstep(.3,.6,patch_);
   return mix(mix(.42,1.,beds)*joints*streaks,.9+.4*bd.w,.7*scree);}
 // Snow: on ledges and gentle ground above the season's line, lower in the joints, with a ragged edge.
+// A wide ramp: the picture cuts the edge from it at its own size, so it doesn't show this pass's texels.
 float snowOn(vec4 md,vec4 bd,float patch_,float up,float h,float line){
   float hold=smoothstep(.36,.74,up+.25*(md.w-.5)),lift=.5*(patch_-.5)+.25*(md.w-.5)+.35*(1.-smoothstep(.05,.35,md.z));
-  return smoothstep(.36,.5,hold*smoothstep(line-.15,line+.55,h+lift)+.16*(bd.w-.5));}
+  return clamp((hold*smoothstep(line-.15,line+.55,h+lift)+.16*(bd.w-.5)-.19)/.38,0.,1.);}
 void main(){
   vec2 uv=gl_FragCoord.xy/floor(size*RS+.5);vec2 q=vec2((uv.x-.5)*size.x/size.y,uv.y-.5);
   vec3 rr=vec3(cos(yaw),0.,-sin(yaw)),fw=vec3(sin(yaw),0.,cos(yaw));vec3 rdu=rr*q.x+vec3(0.,q.y+.21,0.)+fw*1.5;
@@ -307,6 +308,6 @@ void main(){
   vec4 P=mix(seasonP(floor(se)),seasonP(floor(se)+1.),smoothstep(.8,1.,fract(se)));
   float snow=snowOn(md,bd,patch_,mix(n0.y,rough.y,.4),pos.y,P.x);
   // Snow smooths the creases.
-  vec3 n=normalize(mix(rough,n0,.75*snow));
+  vec3 n=normalize(mix(rough,n0,.75*smoothstep(.45,.82,snow)));
   o=vec4(n.x,n.z,mix(rockTone(md,bd,patch_,steep,scree),2.,snow),a4.w);
 }
