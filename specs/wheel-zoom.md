@@ -2,7 +2,7 @@
 
 ## One-pager
 
-- **What** the mouse wheel over the band above the prompt brings the camera closer or takes it farther.
+- **What** the mouse wheel over the band above the prompt, or a tap then a press and drag on the bare backdrop, brings the camera closer or takes it farther. A plain drag up or down tilts the view.
 - **Why the band** the app gives the backdrop no wheel. The wheel over the chat scrolls the chat, and a mod hears the wheel only over a `Pane` or the `AbovePrompt` band (`ui.scroll`).
 - **Flight view** the drone moves forward along its heading, or back and up, eased over about half a second.
 - **Fixed view** the land comes up to 1.35 times closer or goes to 0.8 times its size, the sky half as much.
@@ -56,3 +56,12 @@ shows it again when hidden.
 - **How** one loop over `pointers` in each `drift.ts` finds the mouse and the held presses. While a press is held, the edge push and the wander are off, and the pan's speed follows the drag: 2.4 of the pan's range for a drag over the whole width (`GRAB`), eased over 0.06 s, so a release keeps the hand's last speed. After release the speed eases to 0 with a time of 1.1 s, and the pan stops dead at the scene's limit.
 - **Range** the pan keeps its old room: about 24 % of the width in the fixed view, 0.15 radians of turn in the flight.
 - **Size** the flight shader packs close to the engine's 64 KB limit, so the two pointer loops became one.
+
+## 2026-12-22, drag tilts, tap and drag zooms
+
+- **Ask** the person wants a drag up or down to move the view up and down, not zoom, and a zoom some other way, since the wheel does nothing on the desktop.
+- **Choice** the shader's pointers carry no button or key, so the zoom takes the one-finger gesture of map apps: tap, press again within 0.4 s, and drag. A plain press tilts.
+- **Tilt** a plain drag moves the picture with the finger, a screen height for the window's height. It adds to `DIP`, the opening's drop, so every layer moves as in the opening. `TILTING` stays the opening's alone. The range is 0 to 0.6 toward the sky in the 2D view, whose baked land ends at the window's bottom, and -0.15 to 0.6 in the flight.
+- **Zoom** a press that starts while a tap lifted under 0.4 s ago zooms as the old drag did, a drag over the whole window's height from home to the end.
+- **State** texel 5 of `lean` in both `drift.ts` engines keeps the drags' zoom in x, the press's mode in y and the tilt in z.
+- **Kept** the sideways drag still turns the camera, in either mode. The band's wheel still zooms where an app sends it.

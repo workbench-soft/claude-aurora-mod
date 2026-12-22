@@ -229,7 +229,9 @@ const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' }, p =>
   const step = min(dt, 0.05)
   let seen = vec3(0, 0, 0)
   let drag = vec3(0, 0, 0)
+  let tap = vec2(0, 0)
   for (const q of pointers) {
+    tap = vec2(q.down > 0.5 && q.over < 0.5 && q.gone > 0.001 && q.gone < 0.4 ? 1 : tap.x, q.down > 0.5 && q.over < 0.5 && q.gone < 0.001 && q.age < 0.001 ? 1 : tap.y)
     if (q.gone < 0.001) {
       seen = seen.z < 0.5 ? vec3(vec2(vec2(q.where.xy) * 2 - 1), 1) : seen
       drag = q.down > 0.5 && q.over < 0.5 ? vec3(drag + vec3(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0, 0), 1)) : drag
@@ -250,10 +252,13 @@ const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' }, p =>
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
   const spent = vec4(min(vec4(lean.at(vec2(2, 0))).x + step, 60), 0, 0, 0)
-  const held = clamp(vec4(lean.at(vec2(5, 0))).x + drag.y * 2, -1, 1)
+  const kept = vec4(lean.at(vec2(5, 0)))
+  const zooming = drag.z < 0.5 ? 0 : tap.y > 0.5 ? tap.x : kept.y
+  const held = clamp(kept.x + drag.y * 2 * zooming, -1, 1)
+  const tilt = clamp(kept.z - drag.y * (1 - zooming), -0.15, 0.6)
   const was = vec4(lean.at(vec2(4, 0))).x
   const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : p.cell.x < 4.5 ? eased : p.cell.x < 5.5 ? vec4(held, 0, 0, 0) : spun
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : p.cell.x < 4.5 ? eased : p.cell.x < 5.5 ? vec4(held, zooming, tilt, 0) : spun
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
@@ -261,8 +266,10 @@ const SPIN = vec4(lean.at(vec2(6, 0))).x
 const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, -1, 1)
 const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.3), -1, 1))
 const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
-const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
-const TILTING = smoothstep(0, 0.25, DIP)
+const OPENING = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
+const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, -0.15, 0.6)
+const DIP = OPENING + TILT
+const TILTING = smoothstep(0, 0.25, OPENING)
 const HORIZON = 0.29 - DIP
 const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
 

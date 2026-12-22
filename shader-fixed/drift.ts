@@ -27,7 +27,10 @@ export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' 
   // One pass over the pointers: the first live one is the mouse, and presses held on the bare backdrop drag, in z whether one is held.
   let seen = vec3(0, 0, 0)
   let drag = vec3(0, 0, 0)
+  // x 1 when a press lifted on the bare backdrop under 0.4 s ago, y 1 on a new press's first frame there.
+  let tap = vec2(0, 0)
   for (const q of pointers) {
+    tap = vec2(q.down > 0.5 && q.over < 0.5 && q.gone > 0.001 && q.gone < 0.4 ? 1 : tap.x, q.down > 0.5 && q.over < 0.5 && q.gone < 0.001 && q.age < 0.001 ? 1 : tap.y)
     if (q.gone < 0.001) {
       seen = seen.z < 0.5 ? vec3(vec2(vec2(q.where.xy) * 2 - 1), 1) : seen
       drag = q.down > 0.5 && q.over < 0.5 ? vec3(drag + vec3(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0, 0), 1)) : drag
@@ -50,8 +53,12 @@ export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' 
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
   const spent = min(vec4(lean.at(vec2(3, 0))).x + step, 60)
-  // A drag over the whole window's height moves the zoom from home to the end, on top of the band's wheel.
-  const held = clamp(vec4(lean.at(vec2(5, 0))).x + drag.y * 2, -1, 1)
+  // A press that starts right after a tap zooms: up close, down far, the window's height from home to the end, on top of the band's wheel.
+  // Any other press tilts: the picture follows the finger up and down, a screen height for the window's height. Texel 5 keeps the zoom in x, the mode in y, the tilt in z.
+  const kept = vec4(lean.at(vec2(5, 0)))
+  const zooming = drag.z < 0.5 ? 0 : tap.y > 0.5 ? tap.x : kept.y
+  const held = clamp(kept.x + drag.y * 2 * zooming, -1, 1)
+  const tilt = clamp(kept.z - drag.y * (1 - zooming), 0, 0.6)
   const was = vec4(lean.at(vec2(4, 0))).x
   const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
 
@@ -62,7 +69,7 @@ export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' 
   const spinning = drag.z > 0.5 ? turn.y + (flick - turn.y) * (1 - exp(-step / 0.06)) : turn.y * exp(-step / 1.1)
   const spin = vec4(turn.x + spinning * step * (1 - still), spinning, 0, 0)
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, abs(free.x) > 1 ? 0 : speed.x, speed.y) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : p.cell.x < 3.5 ? vec4(spent, 0, 0, 0) : p.cell.x < 4.5 ? eased : p.cell.x < 5.5 ? vec4(held, 0, 0, 0) : spin
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, abs(free.x) > 1 ? 0 : speed.x, speed.y) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : p.cell.x < 3.5 ? vec4(spent, 0, 0, 0) : p.cell.x < 4.5 ? eased : p.cell.x < 5.5 ? vec4(held, zooming, tilt, 0) : spin
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
@@ -75,9 +82,12 @@ export const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw *
 
 // The view opens on the sky alone and tilts down to the land: the still scene under the shader shows only sky at first.
 const SPENT = clamp(vec4(lean.at(vec2(3, 0))).x, 0, 60)
-/** How far the picture sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion. */
-export const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
+/** How far the picture sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion, plus the drags' tilt. */
+const OPENING = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
+/** The tilt the drags have given, in screen heights: up to 0.6 toward the sky. */
+const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, 0, 0.6)
+export const DIP = OPENING + TILT
 /** 1 while the camera tilts down, 0 once the land is near its place. */
-export const TILTING = smoothstep(0, 0.25, DIP)
+export const TILTING = smoothstep(0, 0.25, OPENING)
 /** The picture fades in over the still scene's sky, so the swap shows no jump. */
 export const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))

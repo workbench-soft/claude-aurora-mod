@@ -78,7 +78,9 @@ The camera answers the mouse, with the weight of a real camera.
 ## Wheel zoom
 
 Press on the bare mountains, where no part of the app covers them, and drag
-up to fly forward or down to fly back, in both views. Drag sideways to pan,
+up or down to tilt the view: down looks up at the sky, up brings the land
+back. To zoom, tap and press again at once, then drag: up flies forward,
+down flies back, in both views. Drag sideways to pan,
 and let go mid-drag to fling it: the pan coasts on and slows over about a
 second. The sideways drag turns the camera all the way round, in both views,
 past mountains all round home and a Yosemite-like valley behind it, with the far ranges round the whole horizon
@@ -92,8 +94,9 @@ plan is in `specs/wheel-zoom.md`.
   counts the messages after the last one on screen (`onScreen`), as a share of
   all of them. The desktop app sends no `onScreen` and no band wheel yet, so
   there only the drag works.
-- **Drag** the shader reads presses from `pointers` (`dragged` in both
-  `drift.ts` engines) and keeps their sum in texel 5 of `lean`.
+- **Drag** the shader reads presses from `pointers` in both `drift.ts`
+  engines. Texel 5 of `lean` keeps the zoom in x, whether the press zooms in
+  y and the tilt in z.
 
 - **Where** the app gives the backdrop no wheel, and the wheel over the chat
   scrolls the chat. A `ui.scroll` hook on the band hears it, so the band must
