@@ -45,7 +45,7 @@ are the real ones, held soft as the eye sees them.
 
 ## Limits
 
-- The flight view holds 84 stars. Its shader packs to 65188 of the engine's 65536 bytes and uses 15585 of its 16384
+- The flight view holds 84 stars. Its shader packs to 65504 of the engine's 65536 bytes and uses 15972 of its 16384
   bits, and each row of 3 stars costs 128 bits and about 20 bytes.
 - The sky stands still through the night, as the Milky Way does. It does not turn with the hour or the season.
 - Stars dimmer than magnitude 3.8 are random. 64 rows is the most turns a loop may take, and the data cap leaves room
@@ -82,7 +82,8 @@ are the real ones, held soft as the eye sees them.
   the bodies and heads in `shader/beasts.ts` and `shader/canids.ts`, and `shader/crowd.ts` that calls them; the build order;
   `hooks/sky.ts` rebuilt.
 - **Measured** the validator prints no packed size, so a local copy of its checker gave the numbers: 65244 bytes on main,
-  66611 with the stars, 65188 with the shared legs. Sharpness 0.53 before and 0.51 after, memory 154.2 MB before and 154.5 MB after.
+  66611 with the stars, 65188 with the shared legs. After the rebase on the village in the valley, 65245 on main and 65504
+  with the stars: 32 bytes to spare, so the next addition to the flight needs a cut. Sharpness 0.51, memory 154.9 MB.
 - **Checked** `node scripts/build-shader.mts --check`, `claude plugin validate .` and `claude plugin test .` pass. The four
   TypeScript warnings in `hooks/backdrop.tsx` and `hooks/sky.ts` were there before.
 - **Left** a look in the Claude app at night, in the flight and the 2D view, and at the beasts walking.
