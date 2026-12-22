@@ -71,7 +71,8 @@ Both views open on the sky alone, then the camera tilts down to the
 mountains. The plan is in `specs/sky-first-start.md`.
 
 - **Still scene** the Svg under the shader (`SCENE` in `hooks/scene.ts`)
-  shows the sky only. Its land waits 4 seconds, then rises into place over 5.
+  opens on the stars alone, like the shader. Its land and aurora wait 15
+  seconds, then come in over 5, so the shader covers them first.
 - **Fade** the shader's first frame is clear and the picture fades in over
   1.2 seconds, so the swap from the Svg shows no jump.
 - **Tilt** the horizon starts 0.8 of a screen height under its place and

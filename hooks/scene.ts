@@ -12,11 +12,17 @@ const n = (v: number) => Math.round(v * 10) / 10
 const band = (id: string, color: string, peak: number) =>
   `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="${color}" stop-opacity="0"/><stop offset="0.5" class="${color}" stop-opacity="${n(peak * 0.6)}"/><stop offset="0.72" class="${color}" stop-opacity="${peak}"/><stop offset="1" class="${color}" stop-opacity="0"/></linearGradient>`
 
-/** The land waits under the frame while the sky shows alone, then rises into place. Reduce Motion shows it at once. */
+/**
+ * The still scene opens on the stars alone, like the live scene. The land and the
+ * aurora wait under it, long enough for the live scene to cover it, then come in.
+ * Reduce Motion shows them at once.
+ */
 const LAND_IN = `
-.land { animation: land-in 5s cubic-bezier(0.45, 0, 0.55, 1) 4s both; }
+.land { animation: land-in 5s cubic-bezier(0.45, 0, 0.55, 1) 15s both; }
+.lights { animation: lights-in 5s ease-in-out 15s both; }
 @keyframes land-in { from { transform: translateY(640px); } to { transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .land { animation: none; } }`
+@keyframes lights-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .land, .lights { animation: none; } }`
 
 export const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
 <style>
@@ -68,7 +74,7 @@ ${band('green', 'g1', 0.95)}${band('blue', 'b1', 0.8)}${band('violet', 'v1', 0.7
 </defs>
 <rect width="1600" height="1000" fill="url(#sky)"/>
 <g class="night">${stars}${sparkles}</g>
-<rect class="glow" width="1600" height="1000" fill="url(#horizon)"/>
+<g class="lights"><rect class="glow" width="1600" height="1000" fill="url(#horizon)"/>
 <g class="curtains"><g class="pulse">
 <rect class="c cb" x="-700" y="-60" width="3000" height="440" fill="url(#violet)"/>
 <rect class="c ca" x="-700" y="100" width="3000" height="470" fill="url(#green)"/>
@@ -77,7 +83,7 @@ ${band('green', 'g1', 0.95)}${band('blue', 'b1', 0.8)}${band('violet', 'v1', 0.7
 <rect class="c ce" x="-700" y="360" width="3000" height="120" fill="url(#crest)"/>
 <rect class="c cc" x="-700" y="520" width="3000" height="340" fill="url(#pink)"/>
 </g></g>
-<g class="rays">${rays}</g>
+<g class="rays">${rays}</g></g>
 <g class="night">${meteors}</g>
 <g class="land">${MOUNTAINS}${FOREST}</g>
 <rect width="1600" height="1000" fill="url(#vignette)"/>
