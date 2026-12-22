@@ -2,13 +2,13 @@
 // leaves home and comes back the same way, so laps join smoothly. Between, it rounds a summit, drops
 // through the saddle, skims the lake or runs low up the river. It keeps facing the range. While the climbers' flag stands on
 // the left summit (`places`), every other lap swings round it, close.
-// It leans toward the mouse (`drift`): a small turn, and a little up or down. The wheel over the band moves it along its heading (`ZOOM`).
+// It leans toward the mouse (`drift`): a small turn, and a little up or down. The wheel over the band moves it along its heading (`ZOOM`), and a sideways drag turns it all the way round (`SPIN`).
 // The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
 // A shader holds 24 passes, so the texel with the heading also holds the sky's color overhead.
 import { buffer, cos, dot, floor, fract, max, sin, size, sqrt, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
-import { HORIZON, LEAN, ZOOM } from './drift'
+import { HORIZON, LEAN, SPIN, ZOOM } from './drift'
 import { flagUpAt } from './places'
 import { struck, travelled } from './travel'
 
@@ -77,7 +77,9 @@ const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-
 export const pose: Buffer = buffer(ONE, () => {
   const f = vec4(flown())
 
-  return vec4(f + vec4(sin(f.w) * DOLLY.x, LEAN.y * 0.07 + DOLLY.y, cos(f.w) * DOLLY.x, LEAN.x * 0.15))
+  const w = f.w + SPIN
+
+  return vec4(f + vec4(sin(w) * DOLLY.x, LEAN.y * 0.07 + DOLLY.y, cos(w) * DOLLY.x, LEAN.x * 0.15 + SPIN))
 })
 /** Five texels in one pass: the heading's sine with the sky overhead, the two summits on screen, how far the camera has flown (`travel`), where it was, the lightning's place. */
 export const heading: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
@@ -87,8 +89,8 @@ export const heading: Buffer = buffer({ size: [5, 1], float: 32, filter: 'neares
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
-// The camera faces within a quarter turn of north, so the cosine is the sine's positive root.
-const TURN = vec2(sqrt(1 - HEADING.x * HEADING.x), HEADING.x)
+// The drag turns the camera all the way round, so the cosine comes from the heading itself.
+const TURN = vec2(cos(CAMERA.w), sin(CAMERA.w))
 /** The sky straight overhead: it lights the land, the trees and the water. */
 export const OVERHEAD = vec3(HEADING.yzw)
 const SUMMITS = vec4(heading.at(vec2(1, 0)))

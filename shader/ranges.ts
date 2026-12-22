@@ -1,7 +1,7 @@
 // The far ranges: seven ridgelines behind the land, each one paler than the one
 // in front of it, with mist at its foot. Each one has a place in the world,
 // worked out once a frame for each screen column, so they cost little.
-import { abs, atan, buffer, clamp, dot, mix, pow, smoothstep, size, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, atan, buffer, clamp, dot, mix, pow, sign, smoothstep, size, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { DAYLIGHT, NIGHT, TWILIGHT } from './daylight'
 import { AHEAD, EYE, RIGHT, YAW } from './flight'
@@ -33,8 +33,15 @@ const crestAt = (way: vec2, k: number) => {
   const reach = (sqrt(along * along - span * (dot(EYE.xz, EYE.xz) - far * far)) - along) / span
   const hit = vec2(EYE.xz + way * reach)
   // The place along the circle, scaled so the home view keeps its old picture.
-  const s = 1.5 * atan(hit.x, hit.y) + 0.8
-  const rise = 0.165 - 0.06 * smoothstep(0.75, 0.1, s) - 0.018 * k + (0.11 - 0.006 * k) * (ridgeline(s * (1.7 + 0.3 * k) + k * 11.3) - 0.3)
+  const a = atan(hit.x, hit.y)
+  const s = 1.5 * a + 0.8
+  // Behind home the circle closes: there the crest blends with the same crest a full turn on, so the two ends meet.
+  const back = 0.5 * smoothstep(2.6, 3.1416, abs(a))
+  let ridge = ridgeline(s * (1.7 + 0.3 * k) + k * 11.3)
+  if (back > 0) {
+    ridge = mix(ridge, ridgeline((s - 9.4248 * sign(a)) * (1.7 + 0.3 * k) + k * 11.3), back)
+  }
+  const rise = 0.165 - 0.06 * smoothstep(0.75, 0.1, s) - 0.018 * k + (0.11 - 0.006 * k) * (ridge - 0.3)
 
   return 0.29 + ((rise * far) / 1.5 + 1.7 - EYE.y) / reach
 }

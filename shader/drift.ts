@@ -2,14 +2,14 @@
 // that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
-// The state sits here, in six texels, stepped each frame. Texel 4 eases the zoom: the band's wheel (`zoom` in `values`) plus drags on the bare backdrop, kept in texel 5.
+// The state sits here, in seven texels, stepped each frame. Texel 4 eases the zoom: the band's wheel (`zoom` in `values`) plus drags on the bare backdrop, kept in texel 5.
 import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
 const EDGE = 0.7
-/** How far the pan moves for a drag over the whole window's width, so the land roughly keeps under the finger. */
-const GRAB = 2.4
+/** How far the camera turns for a drag over the whole window's width, in radians: a full turn. */
+const GRAB = 6.283
 const SPEED = 0.25
 
 /** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
@@ -23,8 +23,8 @@ const push = (m: number, at: number) => {
 const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
 
 /** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. */
-/** Texel 2: the seconds since the first frame, up to a minute. Texel 3: where the mouse last was. Texel 4: the zoom, eased. Texel 5: the zoom the drags have added. */
-export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p => {
+/** Texel 2: the seconds since the first frame, up to a minute. Texel 3: where the mouse last was. Texel 4: the zoom, eased. Texel 5: the zoom the drags have added. Texel 6: the spin, x the radians turned, y its speed. */
+export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   // One pass over the pointers: the first live one is the mouse, and presses held on the bare backdrop drag, in z whether one is held.
   let seen = vec3(0, 0, 0)
@@ -39,17 +39,18 @@ export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' 
   const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(3, 0))).xy) * (1 - still))
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
-  // A held press turns the edge push off. Across, the pan follows the drag the way the land does, and a fling coasts on, slowing over about a second.
+  // A held press turns the edge push off. Across, the drag spins the camera (texel 6), not the pan.
   const want = vec2(vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z))
-  const flung = clamp((-drag.x * GRAB) / max(step, 0.001), -3, 3)
-  const coast = vec2(pan.zw + vec2(want - pan.zw) * vec2(1 - exp(-step / 1.1), 1 - exp(-step / 0.5)))
-  // While held, the speed follows the drag over a few frames, so the fling on release is the hand's last speed, not one frame's jitter.
-  const speed = vec2(drag.z > 0.5 ? pan.z + (flung - pan.z) * (1 - exp(-step / 0.06)) : coast.x, coast.y)
+  const speed = vec2(pan.zw + vec2(want - pan.zw) * (1 - exp(-step / 0.5)))
+  // While held, the spin's speed follows the drag over a few frames, so a release keeps the hand's last speed; then it slows over about a second.
+  const turn = vec4(lean.at(vec2(6, 0)))
+  const flung = clamp((-drag.x * GRAB) / max(step, 0.001), -12, 12)
+  const spinning = drag.z > 0.5 ? turn.y + (flung - turn.y) * (1 - exp(-step / 0.06)) : turn.y * exp(-step / 1.1)
+  const spun = vec4(turn.x + spinning * step, spinning, 0, 0)
   // With no push the pan floats back, over a minute or so, toward a slow figure of its own.
   const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.6 * (1 - still)
   const idle = 1 - smoothstep(0, 0.05, abs(want.x) + abs(want.y))
-  const free = vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle * (1 - drag.z))
-  const place = vec2(clamp(free, -1, 1))
+  const place = vec2(clamp(vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle * (1 - drag.z)), -1, 1))
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
@@ -59,10 +60,12 @@ export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' 
   const was = vec4(lean.at(vec2(4, 0))).x
   const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, abs(free.x) > 1 ? 0 : speed.x, speed.y) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : p.cell.x < 4.5 ? eased : vec4(held, 0, 0, 0)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : p.cell.x < 4.5 ? eased : p.cell.x < 5.5 ? vec4(held, 0, 0, 0) : spun
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
+/** The turn the drags have given the camera, in radians, unbounded. */
+export const SPIN = vec4(lean.at(vec2(6, 0))).x
 /** The zoom this frame, eased: -1 far back, 0 home, 1 close. */
 export const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, -1, 1)
 /** The lean this frame, from -1 to 1 each way: 0.7 pan and 0.3 look. The clamp tells the cost check its range. */

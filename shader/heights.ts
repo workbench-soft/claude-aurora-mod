@@ -3,9 +3,9 @@
 // point holds the highest ground within a small reach, so some sample always stands on a crest's full height.
 //   heights: x and z the highest ground in 2 by 2 points, as eighths and the rest, so 16 bits hold it finely near
 //   the camera; y the highest in 3 by 3 points, w in 4 by 4
-import { buffer, floor, max, vec2, vec4 } from 'claude-code/shader'
+import { buffer, floor, max, mix, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
-import { ATLAS_CORNER, ATLAS_SPAN } from './atlas'
+import { ATLAS_CORNER, ATLAS_SPAN, mapped, plainAt } from './atlas'
 import { ground } from './terrain'
 
 export const HEIGHTS_SIZE = vec2(1280, 960)
@@ -35,9 +35,11 @@ export const heights: Buffer = buffer({ once: true, size: [1280, 960], float: 16
   return vec4(eighths, three, two - eighths, four)
 })
 
-/** The reaches are centred half a point past their own point: read them there. */
+/** The reaches are centred half a point past their own point: read them there. Past the map, the level plain. */
 export const heightsAt = (xz: vec2) => {
   const wide = vec4(heights.sample(vec2((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE), 0))
 
-  return vec4(wide.x + wide.z, wide.yw, 0)
+  const plain = plainAt(xz.y)
+
+  return vec4(mix(vec3(plain), vec3(wide.x + wide.z, wide.yw), mapped(xz)), 0)
 }
