@@ -73,3 +73,12 @@ scan lines. The far view keeps its look.
 - **Measured** sharpness 0.61, memory 147.6 MB, 24 passes. The picture gets 3.11 ms in place of 2.41 ms.
 - **After the merge with the second tree haze round** sharpness 0.64, memory 145.3 MB, 24 passes.
 - **Docs** this file.
+
+### 2026-12-22 Smooth snow edges on close passes
+
+- **Why** close to a face the snow's edge showed as square blocks, like a low-resolution picture stretched up.
+- **Cause** `rockmap` runs at 0.42 of the window and stored the snow already cut to on or off by a narrow step. The picture stretches the buffer, and its own step on that blend drew each buffer texel as a square.
+- **Change** `rockmap` stores the snow as a wide ramp, about 2.7 times the old step's width. The picture's step on `rockmap.z` makes the edge at its own resolution, so the edge follows a smooth curve. The creases still ease under the old narrow step.
+- **Cost** none: no new read and no new pass.
+- **Edge** the ramp mixes with the rock's tone in one lane, so dark rock holds snow a little later than pale rock. That puts some of the rock's grain into the edge.
+- **Where** `snowOn` in `shader/rock.ts` and `demo/drone/src/passes.glsl`, and the built `hooks/sky.ts`.
