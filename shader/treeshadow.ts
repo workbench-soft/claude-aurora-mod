@@ -25,7 +25,7 @@ const MOON_SHADE = 0.4 * NIGHT * MOON_FULL * (2 - MOON_FULL)
 export const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
   const tall = a4.z
   const z = a4.w
-  const kind = floor(b4.w / 5000 + 0.1)
+  const kind = floor(b4.w / 12000 + 0.1)
   const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
   const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
   const pads = kind > 0.5 && kind < 1.5 ? 1 : birch + broad

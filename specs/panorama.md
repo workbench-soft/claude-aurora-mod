@@ -129,9 +129,10 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
   - **Cumulus layer** the 2D view's `clouds` lays a cloud deck with body over the sky. The flight has cirrus, lens clouds, summit clouds and the storm deck, but no cumulus layer.
   - **Peak shadows** the 2D view's `shadows` lets the peaks shade each other and the valleys as the sun moves. The flight lights each point by its own slope only.
   - **The rest** sky, sun, moon, stars, Milky Way, meteors, aurora, rainbow, rain, snow, lightning, fog, far ranges and the film grade are in both.
-- **Plan** the grove follows the camera. It stays 228 by 71 trees on the same lattice, but each frame its 71 rows slide in z to the ones in front of the camera, so one draw of 16188 cards still holds it. A tree's place and draws come from its cell in the world, so it stays put as the rows slide.
+- **Plan** the grove is baked once, 228 by 196 trees on the same lattice, from the valley at z -24.3 to the range at 23.8. One draw of 4-corner cards holds 16188 of them, 71 rows, so each frame the draw takes the 71 rows in front of the camera. A tree's place and draws come from its cell in the world, so it stays put as the rows slide. The belt ahead keeps its rows' draws, so its trees stand where they did.
   - **Window** it starts 3 behind the camera when it faces north and ends 3 behind when it faces south, centred when it faces east or west. A window that would cover the bare middle round home, z -6.4 to 6.4, slides past it toward the trees, three times as fast as the camera, so far rows come in one at a time and the belt ahead is exactly today's while the camera is home.
   - **Ring** `stand` grows trees where `max(|z|, |x| - 2)` lies from 6.4 to 23.4, the same measure as the range's ring. Ahead that is z, as before, so the belt ahead keeps every tree.
   - **Village** the painted village in the valley, round x -0.67 and z -14.3, stays clear of trees.
-  - **Cost** the grove is baked each frame in place of once: about 0.5 ms on a fast GPU.
+  - **Room** the code cap had no room for the rows' choice in the draw. The grove now keeps each tree's height, so the draw works it out no more, and `groveRow` in `shader/flight.ts` picks the rows once a frame, into the `heading` texel that keeps where the camera was.
+  - **Cost** sharpness 0.51, was 0.52; memory 155.4 MB, was 154.5; the trees' draw 1.36 ms on a fast GPU, was 1.27.
 - **Later** the cumulus layer and the peak shadows don't fit the flight's code cap today, and wait for room.

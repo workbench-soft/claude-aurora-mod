@@ -9,14 +9,14 @@ import { sideLight } from './treekind'
  * so it can't shimmer as the camera flies. */
 const keep = (period: number, z: number) => smoothstep(3 * z, 6 * z, period * 1.5 * size.y)
 
-/** `a4` is x across the card, y up it, z the tree's height, w its depth. `b4` is x a draw, w the tree's number plus 5000 times its kind. */
+/** `a4` is x across the card, y up it, z the tree's height, w its depth. `b4` is x a draw, w the tree's number plus 12000 times its kind. */
 export const drawTree = (a4: vec4, b4: vec4) => {
   const up = a4.y
   const tall = a4.z
   const z = a4.w
   const b = b4.x
-  const kind = floor(b4.w / 5000 + 0.1)
-  const cell = b4.w - kind * 5000
+  const kind = floor(b4.w / 12000 + 0.1)
+  const cell = b4.w - kind * 12000
   const a = hash1(cell * 0.731 + 3.1)
   const c = fract(a * 57.31 + cell * 0.137)
   const pine = kind > 0.5 && kind < 1.5 ? 1 : 0

@@ -417,6 +417,11 @@ const flown = () => {
   const d = way(leg + 2)
   return vec4(0.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - 3 * c + d - a) * s * s * s))
 }
+const groveRow = (z: number, north: number) => {
+  const front = z - 3 + (north - 1) * 5.7
+  const start = max(front, min(6.4, 3 * front + 12.8))
+  return clamp(floor((min(start, max(-23.8, 3 * start + 22)) - 6.4) / (56 / 228)), -125, 0)
+}
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-ZOOM, 0) * 0.9)
 const pose: Buffer = buffer(ONE, () => {
@@ -426,7 +431,7 @@ const pose: Buffer = buffer(ONE, () => {
 })
 const heading: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
-  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, 0, 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, groveRow(cam.z, cos(cam.w)), 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
@@ -624,7 +629,8 @@ const treelineAt = (at: vec2) => 1.75 + 0.8 * (noise2(vec2(at * 0.45)) - 0.5)
 const stand = (at: vec2, base: number, steep: number, luck: number) => {
   const treeline = treelineAt(at)
   const clump = smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * luck)
-  const belt = smoothstep(6.4, 7.6, at.y) * (1 - smoothstep(22.2, 23.4, at.y))
+  const out = max(abs(at.y), abs(at.x) - 2)
+  const belt = smoothstep(6.4, 7.6, out) * (1 - smoothstep(22.2, 23.4, out)) * smoothstep(1.1, 1.4, length(vec2((at - vec2(-0.67, -14.3)) / vec2(1.5, 1.6))))
   return smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) * smoothstep(1.15, 0.75, steep)
 }
 const forestFloor = (albedo: vec3, height: number, up: number, grain: number) => {
@@ -1313,8 +1319,8 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const tall = a4.z
   const z = a4.w
   const b = b4.x
-  const kind = floor(b4.w / 5000 + 0.1)
-  const cell = b4.w - kind * 5000
+  const kind = floor(b4.w / 12000 + 0.1)
+  const cell = b4.w - kind * 12000
   const a = hash1(cell * 0.731 + 3.1)
   const c = fract(a * 57.31 + cell * 0.137)
   const pine = kind > 0.5 && kind < 1.5 ? 1 : 0
@@ -1392,7 +1398,7 @@ const MOON_SHADE = 0.4 * NIGHT * MOON_FULL * (2 - MOON_FULL)
 const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
   const tall = a4.z
   const z = a4.w
-  const kind = floor(b4.w / 5000 + 0.1)
+  const kind = floor(b4.w / 12000 + 0.1)
   const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
   const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
   const pads = kind > 0.5 && kind < 1.5 ? 1 : birch + broad
@@ -1418,38 +1424,40 @@ const ACROSS = 228
 const DEEP = 71
 const TREE_GAP = 56 / ACROSS
 const GROVE_CORNER = vec2(-28, 6.4)
-const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP], float: 32, filter: 'nearest' }, p => {
-  const a = hash2(vec2(p.cell + vec2(1.37, 17.3)))
-  const b = hash2(vec2(p.cell + vec2(2.91, 5.1)))
-  const at = vec2(GROVE_CORNER + (p.cell + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
+const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], float: 32, filter: 'nearest' }, p => {
+  const w = vec2(p.cell - vec2(0, 125))
+  const a = hash2(vec2(w + vec2(1.37, 17.3)))
+  const b = hash2(vec2(w + vec2(2.91, 5.1)))
+  const at = vec2(GROVE_CORNER + (w + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
   const base = ground(at, 0)
   const treeline = treelineAt(at)
   const n = vec4(atlasAt(at))
   const slope = vec2(vec2(-n.x, -n.y) / max(n.z, 0.05))
-  const c = hash2(vec2(p.cell + vec2(4.73, 9.7)))
+  const c = hash2(vec2(w + vec2(4.73, 9.7)))
   const patch = noise2(vec2(at * 0.33 + vec2(9.1, 4.3))) + 0.22 * smoothstep(9, 19, at.y) + 0.12 * (c - 0.5)
   const conifer = patch > 0.66 || base > treeline - 0.7 ? 0 : patch < 0.42 ? 2 : 1
   const low = noise2(vec2(at * 0.55 + vec2(31, 7))) + 0.5 * smoothstep(1, 0.45, base) + 0.25 * (a - 0.5)
   const leaf = base < treeline - 0.75 && (low > 0.84 || fract(c * 37) > 0.95) ? (fract(b * 53) < 0.55 ? 3 : 4) : conifer
   const kind = fract(a * 91) < 0.022 ? 5 : leaf
-  return vec4(base, stand(at, base, length(slope), a) * clearing(at) + 2 * kind, slope)
+  const grows = stand(at, base, length(slope), a) * clearing(at)
+  const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
+  return vec4(base, (grows < 0.15 ? 0 : tall) + 2 * kind, slope)
 })
 const pines: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 })
-const HOME = vec2(clamp(floor((EYE.xz - GROVE_CORNER) / TREE_GAP), vec2(0), vec2(ACROSS, DEEP)))
 const cards = shapes(
   { count: 4, instances: ACROSS * DEEP, cover: 1, draw: 'strip', into: pines, blend: 'over', clear: true },
   (vertex, instance) => {
+    const slid = vec2(0, vec4(heading.at(vec2(3, 0))).z)
+    const home = vec2(clamp(floor((EYE.xz - GROVE_CORNER) / TREE_GAP) - slid, vec2(0), vec2(ACROSS, DEEP)))
     const row = floor(instance / ACROSS)
     const column = instance - row * ACROSS
-    const cell = vec2(column < HOME.x ? column : ACROSS - 1 - (column - HOME.x), row < HOME.y ? row : DEEP - 1 - (row - HOME.y))
+    const cell = vec2(vec2(column < home.x ? column : ACROSS - 1 - (column - home.x), row < home.y ? row : DEEP - 1 - (row - home.y)) + slid + vec2(0, 125))
     const tree = vec4(grove.at(cell))
     const kind = floor(tree.y / 2)
-    const grows = tree.y - 2 * kind
-    const a = hash2(vec2(cell + vec2(1.37, 17.3)))
-    const b = hash2(vec2(cell + vec2(2.91, 5.1)))
-    const c = hash2(vec2(cell + vec2(4.73, 9.7)))
-    const at = vec2(GROVE_CORNER + (cell + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
-    const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
+    const tall = tree.y - 2 * kind
+    const a = hash2(vec2(cell + vec2(1.37, -107.7)))
+    const b = hash2(vec2(cell + vec2(2.91, -119.9)))
+    const at = vec2(GROVE_CORNER + (cell - vec2(0, 125) + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
     const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
     const wide = 0.5 * tall + 0.006 * max(depth, 0)
     const across = dot(vec2(tree.zw), vec2(RIGHT.xz))
@@ -1461,15 +1469,15 @@ const cards = shapes(
     return {
       at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
       a: vec4(x, y / tall, tall, depth),
-      b: vec4(b, across, rise, cell.x + cell.y * 57 + 5000 * kind),
-      hide: grows < 0.15 || depth < 0.05,
+      b: vec4(b, across, rise, cell.x + cell.y * 57 + 12000 * kind),
+      hide: tall < 0.01 || depth < 0.05,
     }
   },
   spot => {
     const behind = vec4(land.sample(spot.uv, 0))
     const drawn = vec4(drawTree(spot.a, spot.b) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
     const dark = shadowOf(spot.a, spot.b, behind, spot.uv.y) * (1 - drawn.w)
-    return vec4(drawn + vec4(spot.a.w, 0, 0.15 + slotOf(floor(spot.b.w / 5000 + 0.1)) * 0.35, 1) * dark)
+    return vec4(drawn + vec4(spot.a.w, 0, 0.15 + slotOf(floor(spot.b.w / 12000 + 0.1)) * 0.35, 1) * dark)
   },
 )
 

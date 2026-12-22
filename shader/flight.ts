@@ -5,7 +5,7 @@
 // It leans toward the mouse (`drift`): a small turn, and a little up or down. The wheel over the band moves it along its heading (`ZOOM`), and a sideways drag turns it all the way round (`SPIN`).
 // The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
 // A shader holds 24 passes, so the texel with the heading also holds the sky's color overhead.
-import { buffer, cos, dot, floor, fract, max, sin, size, sqrt, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
+import { buffer, clamp, cos, dot, floor, fract, max, min, sin, size, sqrt, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
 import { HORIZON, LEAN, PARKED, SPIN, ZOOM } from './drift'
@@ -103,6 +103,15 @@ const flown = () => {
 
   return vec4(0.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - 3 * c + d - a) * s * s * s))
 }
+/** The first row of the trees' grove (`pines`) that the draw takes for a camera at `z` facing `north` (the heading's
+ *  cosine), counted from the belt ahead: 0 to -125. It takes the 17.4 units in front: from 3 behind the camera facing north
+ *  to 3 behind facing south. Rows that would cover the bare middle round home slide past it, three times as fast as the camera. */
+const groveRow = (z: number, north: number) => {
+  const front = z - 3 + (north - 1) * 5.7
+  const start = max(front, min(6.4, 3 * front + 12.8))
+
+  return clamp(floor((min(start, max(-23.8, 3 * start + 22)) - 6.4) / (56 / 228)), -125, 0)
+}
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** How far the zoom moves the camera along its heading, and how far up: 1 forward when close, 3 back and 0.9 up, clear of the slopes behind, when far. */
 const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-ZOOM, 0) * 0.9)
@@ -114,11 +123,11 @@ export const pose: Buffer = buffer(ONE, () => {
 
   return vec4(f + vec4(sin(w) * DOLLY.x, LEAN.y * 0.07 + DOLLY.y, cos(w) * DOLLY.x, LEAN.x * 0.15 + SPIN))
 })
-/** Five texels in one pass: the heading's sine with the sky overhead, the two summits on screen, how far the camera has flown (`travel`), where it was, the lightning's place. */
+/** Five texels in one pass: the heading's sine with the sky overhead, the two summits on screen, how far the camera has flown (`travel`), where it was with the trees' first row (`groveRow`), the lightning's place. */
 export const heading: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
-  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, 0, 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, groveRow(cam.z, cos(cam.w)), 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
