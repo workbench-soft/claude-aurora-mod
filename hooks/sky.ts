@@ -1177,6 +1177,7 @@ const SUN_UP = smoothstep(-0.035, 0.01, ELEV)
 const sideLight = (side: number) => mix(1, 0.6 + 0.8 * clamp(0.3 + 0.7 * side * SUNWARD, 0, 1) * (0.8 + 0.2 * side * side), SUN_UP)
 
 // ---- shader/treeshape.ts
+const keep = (period: number, z: number) => smoothstep(3 * z, 6 * z, period * 1.5 * size.y)
 const drawTree = (a4: vec4, b4: vec4) => {
   const up = a4.y
   const tall = a4.z
@@ -1196,7 +1197,8 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const pads = pine + leafy
   const dx = a4.x - (c - 0.5) * 0.06 * tall * clamp(up, 0, 1)
   const edge = ((2.5 * z) / (1.5 * size.y)) * (1 + 0.8 * smoothstep(7, 22, z))
-  const tier = fract(up * mix(5 + 9 * c, 8 + 8 * c, larch) + b + 0.35 * noise1(up * 3 + cell))
+  const coarse = keep(tall / 15, z)
+  const tier = mix(0.5, fract(up * mix(5 + 9 * c, 8 + 8 * c, larch) + b + 0.35 * noise1(up * 3 + cell)), coarse)
   const side = dx > 0 ? 17 : 0
   const branch = mix(0.75, 0.68, larch) + mix(0.5, 0.6, larch) * noise1(up * mix(9 + 8 * a, 24 + 12 * a, larch) + cell * 31 + side)
   const taper = pow(clamp(1 - up, 0, 1), mix(0.75 + 0.5 * b, 0.95 + 0.3 * b, larch))
@@ -1219,11 +1221,11 @@ const drawTree = (a4: vec4, b4: vec4) => {
   }
   const dome = vec2(dx / (0.38 * tall), (up - trunk0 - (1 - trunk0) * 0.56) / ((1 - trunk0) * 0.33))
   best = max(best, pads * dot(dome, dome))
-  const rag = noise2(vec2((dx / tall) * 15 + cell, up * 15 + cell * 0.3))
+  const rag = mix(0.5, noise2(vec2((dx / tall) * 15 + cell, up * 15 + cell * 0.3)), coarse)
   best += (rag - 0.5) * mix(1.3, 1.5, broad)
   const soft = (8 * edge) / tall
   const half = mix(cone, tall * (0.24 + 0.1 * broad - 0.07 * birch), pads)
-  const fine = noise2(vec2(dx * 60 + cell * 7, up * tall * 60 + cell))
+  const fine = mix(0.5, noise2(vec2(dx * 60 + cell * 7, up * tall * 60 + cell)), coarse)
   const airy = 0.7 + 0.3 * smoothstep(0.25, 0.6, fine)
   const twigs = (0.5 + 0.4 * smoothstep(0.35, 0.65, rag)) * (0.5 + 0.5 * (1 - abs(dx) / (half + 0.0001)))
   const rim = abs(dx) / (cone + 0.0001)
@@ -1237,7 +1239,7 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const sunny = min(needles * sideLight(clamp(dx / (half + 0.0001), -1, 1)), 1.35)
   const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pads) * (1 - 0.6 * bare)
   const snow = max(COLD * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
-  const bark = birch * stem * (1 - crown) * (fine > 0.4 ? 1 : 0)
+  const bark = birch * stem * (1 - crown) * smoothstep(0.35, 0.45, fine)
   const out = a4.x / (0.2 * tall)
   const lens = max(1 - out * out, 0)
   const blade = noise1((a4.x / tall) * mix(60, 9, COLD) + cell * 3)
@@ -1276,7 +1278,7 @@ const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
   const blur = (z / (1.5 * size.y)) * (abs(SHADOW_WAY.y) + abs(SHADOW_WAY.x) / b4.z) + tall * (0.045 * along + 0.03 * pads)
   const shape = smoothstep(wide + blur, wide - blur, across) * smoothstep(-0.03, 0, along) * smoothstep(1, 0.82, along)
   const height = EYE.y + ((high - HORIZON) * found.x) / 1.5
-  const ground = (found.y > 0.5 ? 1 : 0) * smoothstep(0.25, 0.1, abs(found.x - z - deep)) * smoothstep(WATER, WATER + 0.03, height)
+  const ground = smoothstep(0.3, 0.7, found.y) * smoothstep(0.25, 0.1, abs(found.x - z - deep)) * smoothstep(WATER, WATER + 0.03, height)
   const power = ELEV < -0.02 ? MOON_SHADE : max(SUN_SHADE * smoothstep(SHADE_LINE, SHADE_LINE + 0.9, height), LOW_SHADE)
   return shape * ground * power * mix(1 - 0.2 * pads, 0.45, bare) * exp(-0.025 * z)
 }
@@ -1334,7 +1336,7 @@ const cards = shapes(
   },
   spot => {
     const behind = vec4(land.sample(spot.uv, 0))
-    const drawn = vec4(behind.y > 0.5 && spot.a.w > behind.x + 0.3 ? vec4(0) : vec4(drawTree(spot.a, spot.b)))
+    const drawn = vec4(drawTree(spot.a, spot.b) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
     const dark = shadowOf(spot.a, spot.b, behind, spot.uv.y) * (1 - drawn.w)
     return vec4(drawn + vec4(spot.a.w, 0, 0.15 + slotOf(floor(spot.b.w / 5000 + 0.1)) * 0.35, 1) * dark)
   },
@@ -1661,7 +1663,7 @@ const paintBoat = (spot: Spot, p: vec2, behind: vec4) => {
   const below = p.y < 0 ? 1 : 0
   const at = vec2(p.y < 0 ? vec2(p.x + 0.004 * sin(p.y * 500 + T * 3), p.y * -1.5) : vec2(p))
   const boat = vec2(boatShape(at, ((depth * 1.2) / (0.9 * size.y)) * (1 + below)))
-  const clear = behind.y < 0.5 || behind.x > depth - 0.2 - 0.12 * depth * below ? 1 : 0
+  const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.2 - 0.12 * depth * below - behind.x)
   return vec4(vec4(depth, boat.x * mix(1, 0.5, below), 2.6, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
 }
 
@@ -1863,7 +1865,7 @@ const crowd = shapes(
     }
     const shade = kind > 1.5 ? shadow(spot.a.xy, 0.5) : 0
     const lit = fig.y > 0.5 || fig.y > shade ? fig.x : code(DARK, 0)
-    const clear = behind.y < 0.5 || behind.x > depth - 0.1 - 0.04 * depth ? 1 : 0
+    const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x)
     return vec4(vec4(depth, lit, 2.9, 1) * (min(max(fig.y, shade), 1) * clear))
   },
 )

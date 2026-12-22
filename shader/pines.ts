@@ -83,7 +83,8 @@ export const cards = shapes(
   },
   spot => {
     const behind = vec4(land.sample(spot.uv, 0))
-    const drawn = vec4(behind.y > 0.5 && spot.a.w > behind.x + 0.3 ? vec4(0) : vec4(drawTree(spot.a, spot.b)))
+    // A ridge nearer than the tree hides it, with a soft edge, so the line doesn't crawl as the camera flies.
+    const drawn = vec4(drawTree(spot.a, spot.b) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
     const dark = shadowOf(spot.a, spot.b, behind, spot.uv.y) * (1 - drawn.w)
 
     return vec4(drawn + vec4(spot.a.w, 0, 0.15 + slotOf(floor(spot.b.w / 5000 + 0.1)) * 0.35, 1) * dark)

@@ -26,3 +26,18 @@
   - **Lake** `water.ts` gives the mirror's shore the ray's bearing.
 - **Cost** each fix is a few sums a pixel. The fireflies read `land` once more, only on the bottom of the screen on evenings they are out.
 - **Checked** `tsc --noEmit` and `node scripts/build-shader.mts --check` pass.
+
+## 2026-12-22 No flicker on the trees and figures in flight
+
+- **Ask** the owner saw every object flicker in the flight view and asked for a smooth flight.
+- **Fault** the trees, boats, beasts and houses draw into `pines`, at half a texel a point, and the picture runs at 0.54 pixels a point. Patterns finer than a texel shimmer as the camera moves under them, and hard yes or no tests flip pixel by pixel along a moving edge:
+  - **Fine patterns** a far tree's tiers, ragged rim and needles ran finer than a texel.
+  - **Ridges** a tree or figure behind a ridge was cut by a hard test on `land`, which runs at another size, so the cut crawled.
+  - **Shadows** a tree's shadow fell only where `land` covered more than half the pixel.
+- **Fix**
+  - **Fade** `keep` in `treeshape.ts` fades a pattern to its mean once its period falls from 6 to 3 points times the depth's scale, about 3 to 1.5 texels. The tiers, the rim, the needles and the birch bark share one fade, from a period of a fifteenth of the tree's height.
+  - **Soft ridges** `pines`, `crowd` and `boats` hide what stands behind a ridge over a soft band of depth and cover.
+  - **Soft shadows** `shadowOf` fades with the land's cover.
+- **Room** the flight shader sits at the engine's 65536 byte limit. A soft grass tuft at each tree's foot and a separate needle fade went over it, so the tuft keeps its hard edge.
+- **Checked** `node scripts/build-shader.mts --check` passes, and the engine packs the flight shader with sharpness 0.54 as before.
+- **Not checked** the look inside the Claude app: no tool here draws the engine's shader.
