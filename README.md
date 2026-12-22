@@ -70,14 +70,19 @@ The camera answers the mouse, with the weight of a real camera.
 
 ## Wheel zoom
 
-Scrolling the chat back takes the camera back with it, to the farthest at the
+Press on the bare mountains, where no part of the app covers them, and drag
+up to fly forward or down to fly back, in both views. A drag over the whole
+window's height goes from home to the end. Scrolling the chat back also takes the camera back with it, to the farthest at the
 first message, and scrolling to the foot brings it home. The wheel over the
 band above the prompt also brings the camera closer or takes it farther. The
 plan is in `specs/wheel-zoom.md`.
 
 - **Chat scroll** the app gives a mod no scroll offset, so `hooks/scroll.ts`
   counts the messages after the last one on screen (`onScreen`), as a share of
-  all of them.
+  all of them. The desktop app sends no `onScreen` and no band wheel yet, so
+  there only the drag works.
+- **Drag** the shader reads presses from `pointers` (`dragged` in both
+  `drift.ts` engines) and keeps their sum in texel 5 of `lean`.
 
 - **Where** the app gives the backdrop no wheel, and the wheel over the chat
   scrolls the chat. A `ui.scroll` hook on the band hears it, so the band must

@@ -2,7 +2,7 @@
 // that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
-// The state sits here, in five texels, stepped each frame. The last eases the wheel's zoom from the band (`zoom` in `values`).
+// The state sits here, in six texels, stepped each frame. Texel 4 eases the zoom: the band's wheel (`zoom` in `values`) plus drags on the bare backdrop, kept in texel 5.
 import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
@@ -23,6 +23,17 @@ const mouse = () => {
 
   return vec3(to, found)
 }
+/** How far presses on the bare backdrop moved up this frame, 0 to 1 the window's height: a drag up flies forward. */
+const dragged = () => {
+  let d = 0
+  for (const m of pointers) {
+    if (m.down > 0.5 && m.over < 0.5 && m.gone < 0.001 && m.age > 0) {
+      d += m.where.y - m.where.w
+    }
+  }
+
+  return d
+}
 /** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
 const push = (m: number, at: number) => {
   const way = m > 0 ? 1 : -1
@@ -34,8 +45,8 @@ const push = (m: number, at: number) => {
 const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
 
 /** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. */
-/** Texel 2: the seconds since the first frame, up to a minute. Texel 3: where the mouse last was. Texel 4: the zoom, eased. */
-export const lean: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
+/** Texel 2: the seconds since the first frame, up to a minute. Texel 3: where the mouse last was. Texel 4: the zoom, eased. Texel 5: the zoom the drags have added. */
+export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   const seen = mouse()
   // A mouse that rests, or sits over the app's own panels, stays where it was last seen. Reduce Motion holds it in the middle.
@@ -52,10 +63,12 @@ export const lean: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' 
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
   const spent = vec4(min(vec4(lean.at(vec2(2, 0))).x + step, 60), 0, 0, 0)
+  // A drag over the whole window's height moves the zoom from home to the end, on top of the band's wheel.
+  const held = clamp(vec4(lean.at(vec2(5, 0))).x + dragged() * 2, -1, 1)
   const was = vec4(lean.at(vec2(4, 0))).x
-  const eased = vec4(was + (zoom - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
+  const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : eased
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : p.cell.x < 4.5 ? eased : vec4(held, 0, 0, 0)
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))

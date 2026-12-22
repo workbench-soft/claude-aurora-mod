@@ -1,14 +1,11 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import { chat, probe } from './scroll'
 import { EMPTY, base, duration } from './stats'
 
 // Change the tag when Session's fields change, so an old stored value is declined.
 const session = atom({ plugin: 'aurora', key: 'session' } as const, EMPTY, { shape: 'session-1' })
 const isBandHidden = atom({ plugin: 'aurora', key: 'isBandHidden' } as const, false)
-// Debug: a press on Check bumps it, so the band draws the counters again.
-const checks = atom({ plugin: 'aurora', key: 'checks' } as const, 0)
 
 const PANE = 'aurora-dashboard'
 const TITLE = 'Session'
@@ -45,10 +42,6 @@ export function registerViews(on: Parameters<Register>[0]) {
         {t.errors > 0 && <Text color="text-danger">· {t.errors} failed</Text>}
         <Button key="open" label="Dashboard" onPress={() => $.ui.open({ id: PANE, title: TITLE })} />
         <Button key="hide" label="Hide" onPress={() => update($, isBandHidden, () => true)} />
-        <Text dimColor>
-          · debug {await read($, checks)}: draws {probe.draws}, onScreen {probe.reports} (first {probe.first}), back {chat.back}, wheel {probe.wheel}, scrolled back {String((e.props.view as { isScrolledBack?: boolean }).isScrolledBack)}
-        </Text>
-        <Button key="check" label="Check" onPress={() => update($, checks, n => n + 1)} />
       </Box>
     )
   })

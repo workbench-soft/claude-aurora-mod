@@ -158,12 +158,21 @@ const mouse = () => {
   }
   return vec3(to, found)
 }
+const dragged = () => {
+  let d = 0
+  for (const m of pointers) {
+    if (m.down > 0.5 && m.over < 0.5 && m.gone < 0.001 && m.age > 0) {
+      d += m.where.y - m.where.w
+    }
+  }
+  return d
+}
 const push = (m: number, at: number) => {
   const way = m > 0 ? 1 : -1
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
 const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
-const lean: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
+const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   const seen = mouse()
   const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(2, 0))).xy) * (1 - still))
@@ -177,9 +186,10 @@ const lean: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p =>
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
   const spent = min(vec4(lean.at(vec2(3, 0))).x + step, 60)
+  const held = clamp(vec4(lean.at(vec2(5, 0))).x + dragged() * 2, -1, 1)
   const was = vec4(lean.at(vec2(4, 0))).x
-  const eased = vec4(was + (zoom - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : p.cell.x < 3.5 ? vec4(spent, 0, 0, 0) : eased
+  const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : p.cell.x < 3.5 ? vec4(spent, 0, 0, 0) : p.cell.x < 4.5 ? eased : vec4(held, 0, 0, 0)
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))

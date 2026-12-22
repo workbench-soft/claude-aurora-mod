@@ -43,3 +43,9 @@ shows it again when hidden.
 - **How** `hooks/scroll.ts` keeps the messages in the order they were first drawn and the set on screen. `chat.back` is the share of messages after the last one in view, 0 at the foot and 1 at the first message, in steps of 1/40. A change redraws the backdrop.
 - **Camera** the backdrop's `zoom` is the band wheel's zoom less `chat.back`, so scrolling back takes the camera back, to the farthest at the first message.
 - **Limit** a chat resumed with old messages counts them in the order the app draws them.
+
+## 2026-12-22, drag on the backdrop
+
+- **Found** a readout in the band showed the desktop app gives a mod no scroll signal: 18 message draws with no `onScreen`, no `isScrolledBack` on the band's view, and no `ui.scroll` from the wheel over the band. The readout is gone again.
+- **Kept** `hooks/scroll.ts` and the band's `ui.scroll` hook stay, for a surface that sends them, the terminal now and the desktop later.
+- **Drag** a press on the bare backdrop, where no part of the app covers it, and a drag up flies forward, a drag down flies back. A drag over the whole window's height moves the zoom from home to its end. The shader reads it from `pointers` itself (`dragged` in both `drift.ts` engines), keeps it in texel 5 of `lean`, and adds the band's `zoom` to it. It lasts until the shader starts again.
