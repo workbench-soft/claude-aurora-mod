@@ -11,9 +11,11 @@ living mountain scene behind the chat and adds a session dashboard.
 - **Two views** a drone flight over a lake with boats, waterfalls and three
   kinds of trees, and a sharper fixed view.
 - **Life in the flight** boats sail round the lake. An eagle sometimes sweeps
-  past close to the drone. A ram and a snow leopard roam the summits, wolves,
-  a fox and a bear live by the water, fishers cast from the bank, and a village
-  stands on the lake's north shore. Three climbers leave their hut, climb the
+  past close to the drone. Three rams graze the saddle between the summits and
+  a snow leopard prowls beside them. A wolf pack trots round a meadow, a fox
+  hunts mice, a bear walks the river bank, fishers cast from the shore, and a
+  village stands on the lake's far shore between the two waterfalls. Three
+  climbers leave their hut, climb the
   left summit over six days and plant a flag, and the drone then rounds it.
   The plan is in `specs/flight-life.md`.
 - **Mouse drift** the camera wanders slowly by itself and leans toward the

@@ -1,26 +1,25 @@
-// The list of figures `cast` places, by number: 0 to 2 the boats, 3 and 4 the eagles, 5 the ram, 6 the snow leopard, 7 the hut,
-// 8 to 10 the climbers, 11 the flag, 12 and 13 the fishers, 14 to 17 the wolves, 18 the fox, 19 the bear, 20 to 27 the village.
-// Here are each kind's card and where along the shore the shore folk stand, so `cast` finds the shore once a figure.
-import { floor, fract, sin, vec4 } from 'claude-code/shader'
+// The list of figures `cast` places, by number: 0 to 2 the boats, 3 and 4 the eagles, 5 to 7 the rams, 8 the snow leopard,
+// 9 the hut, 10 to 12 the climbers, 13 the flag, 14 and 15 the fishers, 16 to 19 the wolves, 20 the fox, 21 the bear,
+// 22 to 28 the village. Here are each kind's card and which figures stand at the water's edge.
+import { sin, vec4 } from 'claude-code/shader'
 import { T } from './daylight'
 
-export const CAST = 28
+export const CAST = 29
 
-/** Each kind's card, in its own units: left, right, bottom, top. In order: boat, eagle, ram, leopard, building, climber, flag, fisher, wolf, fox, bear. */
+/** Each kind's card, in its own units: left, right, bottom, top. A boat, an eagle, a building, a climber or the flag, a fisher
+ * with its rod, and one card for every beast, with room to tip with the slope. */
 export const cardOf = (k: number) =>
-  vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-0.42, 0.36, -0.65, 0.62) : k < 2.5 ? vec4(-0.5, 0.72, -0.02, 0.98) : k < 3.5 ? vec4(-1.15, 0.72, -0.02, 0.8)
-    : k < 4.5 ? vec4(-0.62, 0.84, -0.14, 1.6) : k < 5.5 ? vec4(-0.52, 0.48, -0.03, 1.3) : k < 6.5 ? vec4(-0.18, 0.62, -0.02, 1.08) : k < 7.5 ? vec4(-0.45, 1.7, -0.15, 1.85)
-    : k < 9.5 ? vec4(-0.95, 0.78, -0.02, 1.05) : vec4(-0.62, 0.86, -0.02, 0.98))
+  vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-1.25, 1.25, -0.75, 1.1) : k > 3.5 && k < 4.5 ? vec4(-0.72, 0.9, -0.14, 1.6)
+    : k > 4.5 && k < 6.5 ? vec4(-0.52, 0.62, -0.06, 1.3) : k > 6.5 && k < 7.5 ? vec4(-0.45, 1.7, -0.15, 1.85) : vec4(-1.3, 1, -0.6, 1.3))
 
-/** The wolves trot back and forth along the south shore, each on the path of the one ahead, 1.7 seconds behind. */
-export const wolfTime = (k: number) => (T - k * 1.7) * 0.035
-/** The village: six houses along the shore, the chapel behind them, the jetty at the water. */
-export const villageX = (j: number) => (j < 5.5 ? -4.3 + j * 0.42 + 0.05 * sin(j * 4.1) : j < 6.5 ? -3.25 : -3.65)
-export const villageBack = (j: number) => (j < 5.5 ? 0.18 + 0.28 * fract(j * 1.92) : j < 6.5 ? 0.85 : -0.01)
-
-/** Where along the river figure `i` stands, in x, and on which side: 1 north, -1 south. For the rest, 0. */
+/** The bear's walk along the south bank of the east river. */
+export const bearX = () => 5.1 + 0.6 * sin(T * 0.045)
+/** Where figure `i` stands by the water: x its place along it, y the side of the river's line, 1 north, z whether it stands there
+ * at all, w how far back from the edge. The fishers, the bear, and the village in two rows with the chapel at its east end. */
 export const shoreOf = (i: number) => {
-  const x = i < 11.5 ? 0 : i < 13.5 ? 1.55 + (i - 12) * 0.75 : i < 17.5 ? 1 + 2 * sin(wolfTime(i - 14)) : i < 18.5 ? -1.3 + 0.3 * sin(T * 0.05) : i < 19.5 ? 3.6 + 0.45 * sin(T * 0.025) : villageX(i - 20)
+  const j = i - 22
+  const row = j < 2.5 ? 0 : 1
 
-  return vec4(x, i > 13.5 && i < 17.5 ? -1 : 1, i > 11.5 ? 1 : 0, floor(i))
+  return vec4(i < 15.5 ? vec4(-2.33 + 0.75 * (i - 14), 1, i > 13.5 ? 1 : 0, 0.012) : i < 21.5 ? vec4(bearX(), -1, i > 20.5 ? 1 : 0, 0.03)
+    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : vec4(-1.12, 1, 1, 0.2))
 }

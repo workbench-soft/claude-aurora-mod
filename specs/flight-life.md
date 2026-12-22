@@ -2,11 +2,12 @@
 
 ## One-pager
 
-- **What** the drone flight gets people, beasts and a village: boats that sail round the lake, an eagle that sweeps close past the drone and one that circles the left summit, a ram and a snow leopard on the summits, a wolf pack, a fox and a bear by the water, two fishers on the river bank, a village with a chapel and a jetty on the lake's north shore, and a hut with three climbers who climb the left summit over six days and plant a flag on it.
+- **What** the drone flight gets people, beasts and a village: boats that sail round the lake, an eagle that sweeps close past the drone and one that circles the left summit, three rams and a snow leopard on the saddle between the summits, a wolf pack, a fox and a bear on the meadows and the river bank, two fishers on the lake shore, a village with a chapel on the lake's far shore between the waterfalls, and a hut with three climbers who climb the left summit over six days and plant a flag on it.
 - **How** each figure is one upright card in one new shapes pass, `crowd`, drawn into the trees' picture after the trees. `cast` places each figure every frame, and the figure engines paint it from simple parts.
 - **Flag lap** while the flag stands, every other lap of the drone flies a fifth route that swings round it.
-- **Cost** the crowd pass costs about 0.27 ms a frame on a fast GPU. The validator's sharpness on a fast GPU goes from 0.58 to 0.55.
-- **Not checked** the look inside the Claude app: the engine's shader language runs only there. The fixed view and the demo pages have none of the figures.
+- **Cost** the crowd pass costs about 0.27 ms a frame on a fast GPU. The validator's sharpness on a fast GPU goes from 0.58 to 0.54.
+- **Size** the whole flight shader sits just under the engine's packed limit of 65536 bytes. A new figure needs an old part to go.
+- **Not checked** the look inside the Claude app: the engine's shader language runs only there. The figures were checked in an off-screen preview that runs the same sums. The fixed view and the demo pages have none of the figures.
 
 ## 2026-12-22 Boats that sail, beasts, people, a village and a climb
 
@@ -32,3 +33,28 @@
 - **Light** `pinelight` lights the figures like the trees, as slot 8. The shade packs one of ten materials and a tone (`figure.ts`). Lamp windows add a warm glow at night.
 - **Checked** `node scripts/build-shader.mts --check`, `claude plugin validate .` (no shader errors, the LICENSE warning was there before) and `claude plugin test .` pass.
 - **Left** a look in the Claude app with `/flight` on, at noon and at night: the sizes, the places and the colors are first guesses from the land's heights.
+
+## 2026-12-22 Second pass: walking beasts, a village clear of the waterfall
+
+- **Ask** the owner found the first version poor: the leopard stood still, the buildings stood in the waterfall, and the figures did not please the eye.
+- **Preview** the engine's shader language draws only inside the Claude app, so the first version went out unseen. This pass used an off-screen preview: a script turns the figure engines into GLSL, headless Chrome draws them over the same terrain sums and saves pictures. It lives outside the repo, in the session's scratch folder.
+- **What the pictures showed** the chapel and the houses straddled the left waterfall's foot. The fishers stood by the right fall. The ram and the leopard moved under 0.01 a second on sheer rock. The wolves stood on stilts, the eagle read as a fish, the flag was three climbers tall, and the colors were far brighter than the trees.
+- **Places** picked again from the height map, on ground a figure can stand on:
+  - **Village** six houses in two rows and the chapel on the far shore of the lake, x -2.7 to -1.1, a gentle slope 0.4 east of the left fall. The back row draws first. `clearing` keeps the trees off it.
+  - **Fishers** on the waterline under the village.
+  - **Hut and climb** the hut on a shelf at (-1, 12.3). The climb runs up to the saddle, west along its ridge and up the last rise to the summit.
+  - **Rams and leopard** three rams on the saddle, x -2.5 to -1.3, and the leopard on its east end.
+  - **Wolves, fox, bear** the wolves on the meadow west of the lake, the fox on the meadow of the lake's near shore, the bear on the south bank of the east river.
+- **Motion**
+  - **Rams** each walks eight seconds of every fourteen, then stops and grazes.
+  - **Leopard** walks the saddle back and forth at about 0.035 a second.
+  - **Wolves** trot one behind the other round a loop 3 long, a lap in about 170 seconds. The fox trots a smaller loop and leaps every 9 seconds.
+  - **Slope** a beast stands on the mean of the ground under its chest and its rump and tips with the slope between them, up to 19 degrees. That costs one more ground read a figure.
+  - **Feet** `tread` keeps a foot on the ground for 62% of a stride and swings it back through the air. The stride runs backward when a beast turns round, so it does not walk backward.
+- **Drawing** the beasts have a knee and a hock, the wolf carries its head level, the fox is lower with a brush, the ram has a ridged horn, the leopard is grey with rosettes. The houses have dark timber gables and muted roofs. The palette is darker, close to the trees. Every figure on the ground gets one soft shadow, drawn in `crowd`.
+- **Size** the engine also refuses a shader that packs to more than 65536 bytes, and the first redraw went over. To fit:
+  - **Shared code** `legs` draws a fore and a hind leg for every beast, and `ink` lays one shape.
+  - **Cut** the eagle keeps one view, wings spread as in a bank. The jetty, the sitting fisher, the beasts' eyes and two windows a house are gone.
+- **Sizes** people 0.042 to 0.046, wolf 0.05, fox 0.034, bear 0.07, ram 0.045, leopard 0.055, house 0.11, chapel 0.15, hut 0.1, flag 0.075, boat 0.2.
+- **Checked** in the preview: the home view, the village, the saddle, the wolves' meadow, and three frames three seconds apart for the leopard and the wolves. `node scripts/build-shader.mts --check`, `claude plugin validate .` (the LICENSE finding was there before) and `claude plugin test .` pass.
+- **Left** a look in the Claude app with `/flight` on. The preview lights the figures with its own simple light, so the real brightness by day and at night is not checked.

@@ -1,7 +1,7 @@
 // Draws everyone in `cast` into the trees' picture, after the trees: one upright card each, facing the camera, turned to
 // show the figure's side, mirrored to face the way it goes and narrower as it goes toward the camera or away. A ridge
 // nearer than the figure hides it. `pinelight` lights the cards: the boats as slot 7, every other figure as slot 8.
-import { abs, dot, floor, length, max, min, mix, shapes, size, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, atan, dot, floor, length, max, min, mix, shapes, size, vec2, vec3, vec4 } from 'claude-code/shader'
 import { bear, leopard, ram } from './beasts'
 import { paintBoat } from './boats'
 import { canid } from './canids'
@@ -10,13 +10,14 @@ import { cardOf, CAST } from './roster'
 import { HORIZON } from './drift'
 import { eagle } from './eagle'
 import { AHEAD, EYE, RIGHT } from './flight'
+import { code, DARK, shadow, turned } from './figure'
 import { climber, fisher, flag } from './folk'
 import { building } from './houses'
 import { land } from './land'
 import { pines } from './pines'
 
 /** How narrow each kind may get seen end on: boats and beasts most, people and buildings less. */
-const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
+const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
 
 export const crowd = shapes(
   { count: 4, instances: CAST, cover: 0.08, draw: 'strip', into: pines, blend: 'over' },
@@ -43,12 +44,13 @@ export const crowd = shapes(
     const depth = spot.a.z
     const kind = floor(spot.a.w + 0.0001)
     const scale = max(spot.a.w - kind, 0.01)
-    const p = vec2(spot.a.xy)
+    const b = vec4(spot.b)
+    const beast = kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 1 : 0
+    const p = vec2(turned(vec2(spot.a.xy), vec2(0), atan(b.w) * beast))
     if (kind < 0.5) {
       return paintBoat(spot, vec2(p * scale), behind)
     }
     const e = (depth * 1.33) / (size.y * scale)
-    const b = vec4(spot.b)
     let fig = vec2(0)
     if (kind < 1.5) {
       fig = vec2(eagle(p, e, b.x, b.y))
@@ -69,8 +71,11 @@ export const crowd = shapes(
     } else {
       fig = vec2(bear(p, e, b.x))
     }
+    // Everyone on the ground stands on a soft shadow.
+    const shade = kind > 1.5 ? shadow(spot.a.xy, 0.5) : 0
+    const lit = fig.y > 0.5 || fig.y > shade ? fig.x : code(DARK, 0)
     const clear = behind.y < 0.5 || behind.x > depth - 0.1 - 0.04 * depth ? 1 : 0
 
-    return vec4(vec4(depth, fig.x, 2.9, 1) * (min(fig.y, 1) * clear))
+    return vec4(vec4(depth, lit, 2.9, 1) * (min(max(fig.y, shade), 1) * clear))
   },
 )

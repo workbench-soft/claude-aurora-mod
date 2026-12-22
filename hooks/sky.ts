@@ -166,17 +166,18 @@ const COLD = smoothstep(1.4, 0.8, SNOWLINE)
 
 // ---- shader/places.ts
 const SUMMIT = vec2(-3.31, 13.69)
-const HUT = vec2(-2.6, 12.9)
+const HUT = vec2(-1, 12.3)
+const VILLAGE = vec2(-1.8, 11.25)
 const shoreAt = (x: number, side: number) => {
   const mid = riverZ(x)
   let near = 0.3
-  let far = 2.5
+  let far = 2.6
   let found = 0
-  for (let k = 0; k < 32; k += 1) {
-    const at = 0.3 + k * 0.07
+  for (let k = 0; k < 24; k += 1) {
+    const at = 0.3 + k * 0.1
     if (found < 0.5 && ground(vec2(x, mid + side * at), 0) > WATER + 0.003) {
       far = at
-      near = at - 0.07
+      near = at - 0.1
       found = 1
     }
   }
@@ -201,17 +202,13 @@ const flagUpAt = (t: number) => {
   return n > 3.5 || (n > 2.5 && fract(t / DAY + 0.02) > 0.73)
 }
 const climbAt = (u: number) => {
-  const s = clamp(u, 0, 1) * 3
-  const a = vec2(s < 1 ? HUT : s < 2 ? vec2(-2.85, 13.12) : vec2(-3.12, 13.42))
-  const b = vec2(s < 1 ? vec2(-2.85, 13.12) : s < 2 ? vec2(-3.12, 13.42) : SUMMIT)
-  return vec2(mix(a, b, s - min(floor(s), 2)))
+  const s = clamp(u, 0, 1) * 4
+  const a = vec2(s < 1 ? HUT : s < 2 ? vec2(-1.5, 13.38) : s < 3 ? vec2(-2.2, 13.5) : vec2(-2.78, 13.57))
+  const b = vec2(s < 1 ? vec2(-1.5, 13.38) : s < 2 ? vec2(-2.2, 13.5) : s < 3 ? vec2(-2.78, 13.57) : SUMMIT)
+  return vec2(mix(a, b, s - min(floor(s), 3)))
 }
-const VILLAGE_X = -3.2
-const clearing = (at: vec2) => {
-  const v = vec2((at - vec2(VILLAGE_X, riverZ(VILLAGE_X) + 2)) / vec2(1.5, 0.65))
-  const f = vec2((at - vec2(1.9, riverZ(1.9) + 0.85)) / vec2(0.6, 0.3))
-  return smoothstep(0.85, 1.1, length(v)) * smoothstep(0.18, 0.28, length(vec2(at - HUT))) * smoothstep(0.8, 1.1, length(f))
-}
+const clearing = (at: vec2) =>
+  smoothstep(0.85, 1.1, length(vec2((at - VILLAGE) / vec2(1, 0.5)))) * smoothstep(0.16, 0.26, length(vec2(at - HUT)))
 
 // ---- shader/drift.ts
 const EDGE = 0.7
@@ -1346,8 +1343,8 @@ const WOOD = 7
 const LAMP = 8
 const BLUE = 9
 const color = (m: number) =>
-  vec3(m < 0.5 ? vec3(0.035, 0.03, 0.028) : m < 1.5 ? vec3(0.3, 0.29, 0.27) : m < 2.5 ? vec3(0.42, 0.42, 0.43) : m < 3.5 ? vec3(0.9, 0.9, 0.88) : m < 4.5 ? vec3(0.62, 0.55, 0.42)
-    : m < 5.5 ? vec3(0.62, 0.26, 0.06) : m < 6.5 ? vec3(0.55, 0.07, 0.05) : m < 7.5 ? vec3(0.25, 0.15, 0.08) : m < 8.5 ? vec3(0.05, 0.05, 0.06) : vec3(0.08, 0.18, 0.5))
+  vec3(m < 0.5 ? vec3(0.018, 0.016, 0.015) : m < 1.5 ? vec3(0.13, 0.122, 0.11) : m < 2.5 ? vec3(0.3, 0.3, 0.31) : m < 3.5 ? vec3(0.5, 0.5, 0.48) : m < 4.5 ? vec3(0.34, 0.28, 0.19)
+    : m < 5.5 ? vec3(0.36, 0.14, 0.035) : m < 6.5 ? vec3(0.25, 0.06, 0.04) : m < 7.5 ? vec3(0.105, 0.064, 0.036) : m < 8.5 ? vec3(0.03, 0.03, 0.035) : vec3(0.04, 0.09, 0.27))
 const code = (material: number, tone: number) => 0.15 + 0.085 * (material + 0.95 * clamp(tone, 0, 1))
 const paintOf = (shade: number) => {
   const k = max((shade - 0.15) / 0.085, 0)
@@ -1385,105 +1382,123 @@ const turned = (p: vec2, c: vec2, angle: number) => {
   const q = vec2(p - c)
   return vec2(c + vec2(q.x * cos(angle) + q.y * sin(angle), q.y * cos(angle) - q.x * sin(angle)))
 }
+const ink = (drawn: vec2, d: number, e: number, material: number, tone: number) => vec2(over(drawn, fill(d, e), material, tone))
+const shadow = (p: vec2, reach: number) => 0.42 * smoothstep(1, 0.25, length(vec2(p.x / reach, p.y / 0.04)))
+const tread = (phase: number) => {
+  const f = fract(phase)
+  const air = clamp((f - 0.62) / 0.38, 0, 1)
+  return vec2(f < 0.62 ? 1 - (2 * f) / 0.62 : -1 + 2 * air * air * (3 - 2 * air), sin(air * 3.1416))
+}
+const foreleg = (p: vec2, top: vec2, foot: vec2, w: number) => {
+  const elbow = vec2(mix(top, foot, 0.46) + vec2(-0.08 * top.y, 0))
+  return min(limb(p, top, elbow, w * 1.25, w * 0.8), limb(p, elbow, foot, w * 0.8, w * 0.62))
+}
+const hindleg = (p: vec2, top: vec2, foot: vec2, w: number) => {
+  const knee = vec2(mix(top, foot, 0.4) + vec2(0.2 * top.y, 0))
+  const hock = vec2(mix(top, foot, 0.74) + vec2(-0.14 * top.y, 0))
+  return min(limb(p, top, knee, w * 1.9, w), min(limb(p, knee, hock, w, w * 0.68), limb(p, hock, foot, w * 0.68, w * 0.6)))
+}
+const legs = (drawn: vec2, p: vec2, e: number, g: number, lag: number, shoulder: vec2, hip: vec2, feet: vec2, step: vec2, w: vec2, paint: vec2) => {
+  const a = vec2(tread(g + lag))
+  const b = vec2(tread(g))
+  const fore = vec2(ink(drawn, foreleg(p, shoulder, vec2(feet.x + a.x * step.x, a.y * step.y), w.x), e, paint.x, paint.y))
+  return vec2(ink(fore, hindleg(p, hip, vec2(feet.y + b.x * step.x, b.y * step.y), w.y), e, paint.x, paint.y))
+}
 
 // ---- shader/canids.ts
-const leg = (p: vec2, hip: vec2, w: number, phase: number, stride: number, bend: number) => {
-  const a = phase * 6.2832
-  const foot = vec2(hip.x + sin(a) * stride, max(cos(a), 0) * stride * 0.45)
-  const knee = vec2(mix(hip, foot, 0.5) + vec2(bend * hip.y * 0.14, 0))
-  return min(limb(p, hip, knee, w, w * 0.75), limb(p, knee, foot, w * 0.75, w * 0.5))
-}
-const canid = (p: vec2, e: number, g: number, fox: number) => {
-  const bob = 0.02 * sin(g * 12.566)
+const canid = (at: vec2, e: number, g: number, fox: number) => {
+  const p = vec2(fox > 0.5 ? vec2(at.x * 0.94, at.y / 0.76) : at)
+  const bob = 0.012 * sin(g * 12.566)
   const coat = fox > 0.5 ? RUST : GREY
-  const socks = fox > 0.5 ? DARK : GREY
-  const lift = fox > 0.5 ? 0.92 : 1
-  const w = fox > 0.5 ? 0.04 : 0.05
-  const front = vec2(0.27, 0.5 * lift + bob)
-  const hind = vec2(-0.28, 0.52 * lift + bob)
+  const sock = fox > 0.5 ? DARK : GREY
+  const w = fox > 0.5 ? 0.034 : 0.044
+  const shoulder = vec2(0.26, 0.45 + bob)
+  const hip = vec2(-0.3, 0.47 + bob)
   let drawn = vec2(0)
-  drawn = vec2(over(drawn, fill(leg(p, front, w, g + 0.5, 0.17, 0.3), e), socks, 0.2))
-  drawn = vec2(over(drawn, fill(leg(p, hind, w, g, 0.17, -1), e), socks, 0.2))
-  const sway = 0.04 * sin(g * 6.2832)
-  const t0 = vec2(-0.36, 0.62 * lift + bob)
-  const t1 = vec2(fox > 0.5 ? vec2(-0.62, 0.55 + sway) : vec2(-0.55, 0.47 + sway))
-  const t2 = vec2(fox > 0.5 ? vec2(-0.88, 0.52 + sway * 1.5) : vec2(-0.6, 0.32 + sway * 1.5))
-  const tail = min(limb(p, t0, t1, 0.05, fox > 0.5 ? 0.085 : 0.065), limb(p, t1, t2, fox > 0.5 ? 0.085 : 0.065, 0.03))
-  drawn = vec2(over(drawn, fill(tail, e), fox > 0.5 && p.x < -0.78 ? WHITE : coat, 0.45 + 0.2 * smoothstep(0.3, 0.6, p.y)))
-  const body = min(ellipse(p, vec2(-0.02, 0.6 * lift + bob), vec2(0.36, 0.13)), min(ellipse(p, vec2(0.24, 0.62 * lift + bob), vec2(0.16, 0.15)), ellipse(p, vec2(-0.27, 0.62 * lift + bob), vec2(0.13, 0.14))))
-  const belly = smoothstep(0.66 * lift, 0.5 * lift, p.y)
-  drawn = vec2(over(drawn, fill(body, e), fox > 0.5 && p.x > 0.2 && belly > 0.5 ? WHITE : coat, 0.3 + 0.55 * belly))
-  drawn = vec2(over(drawn, fill(leg(p, front, w, g, 0.17, 0.3), e), socks, 0.6))
-  drawn = vec2(over(drawn, fill(leg(p, hind, w, g + 0.5, 0.17, -1), e), socks, 0.6))
-  const head = vec2(0.47, 0.82 * lift + bob)
-  const neck = limb(p, vec2(0.28, 0.66 * lift + bob), head, 0.09, 0.07)
-  drawn = vec2(over(drawn, fill(neck, e), fox > 0.5 && p.y < head.y - 0.05 ? WHITE : coat, 0.5))
-  const skull = min(ellipse(p, head, vec2(0.1, 0.075)), limb(p, vec2(head + vec2(0.05, -0.02)), vec2(head + vec2(0.19, -0.06)), 0.045, 0.026))
-  drawn = vec2(over(drawn, fill(skull, e), coat, 0.55 + 0.3 * smoothstep(head.y + 0.02, head.y - 0.05, p.y)))
-  const ears = min(limb(p, vec2(head + vec2(-0.03, 0.05)), vec2(head + vec2(-0.05, 0.16)), 0.03, 0.004), limb(p, vec2(head + vec2(0.01, 0.05)), vec2(head + vec2(0.01, 0.15)), 0.03, 0.004))
-  drawn = vec2(over(drawn, fill(ears, e), fox > 0.5 ? DARK : coat, 0.3))
-  drawn = vec2(over(drawn, fill(ellipse(p, vec2(head + vec2(0.195, -0.058)), vec2(0.02)), e), DARK, 0))
-  return vec2(over(drawn, fill(ellipse(p, vec2(head + vec2(0.04, 0.015)), vec2(0.013)), e), DARK, 0.1))
+  const leg = p.y > 0.24 ? coat : sock
+  drawn = vec2(legs(drawn, vec2(p - vec2(0.04, 0)), e, g, 0.5, shoulder, hip, vec2(0.26, -0.34), vec2(0.15, 0.07), vec2(w), vec2(leg, 0.18)))
+  const sway = 0.035 * sin(g * 6.2832)
+  const root = vec2(-0.43, 0.57 + bob)
+  const mid = vec2(fox > 0.5 ? vec2(-0.7, 0.5 + sway) : vec2(-0.57, 0.4 + sway))
+  const tip = vec2(fox > 0.5 ? vec2(-0.98, 0.47 + sway * 1.6) : vec2(-0.64, 0.2 + sway * 1.6))
+  const brush = fox > 0.5 ? 0.095 : 0.07
+  const tail = min(limb(p, root, mid, 0.05, brush), limb(p, mid, tip, brush, 0.035))
+  drawn = vec2(ink(drawn, tail, e, fox > 0.5 && p.x < -0.86 ? WHITE : coat, 0.4 + 0.25 * smoothstep(0.3, 0.6, p.y)))
+  const trunk = min(ellipse(p, vec2(-0.03, 0.55 + bob), vec2(0.36, 0.115)), min(ellipse(p, vec2(0.22, 0.54 + bob), vec2(0.17, 0.155)), ellipse(p, vec2(-0.29, 0.56 + bob), vec2(0.15, 0.14))))
+  const under = smoothstep(0.62, 0.44, p.y)
+  drawn = vec2(ink(drawn, trunk, e, fox > 0.5 && under > 0.6 && p.x > 0.05 ? WHITE : coat, 0.2 + 0.5 * under))
+  drawn = vec2(legs(drawn, p, e, g + 0.5, 0.5, shoulder, hip, vec2(0.26, -0.34), vec2(0.15, 0.07), vec2(w), vec2(leg, 0.5)))
+  const head = vec2(0.58, 0.63 + bob * 0.5)
+  const neck = limb(p, vec2(0.3, 0.6 + bob), head, 0.115, 0.075)
+  drawn = vec2(ink(drawn, neck, e, fox > 0.5 && p.y < head.y - 0.06 ? WHITE : coat, 0.42 + 0.3 * smoothstep(head.y, head.y - 0.12, p.y)))
+  const nose = vec2(head + vec2(0.21, -0.055))
+  const skull = min(ellipse(p, head, vec2(0.095, 0.078)), limb(p, vec2(head + vec2(0.05, -0.015)), nose, 0.05, 0.026))
+  drawn = vec2(ink(drawn, skull, e, coat, 0.5 + 0.35 * smoothstep(head.y + 0.02, head.y - 0.06, p.y)))
+  const tall = fox > 0.5 ? 0.17 : 0.12
+  const ears = min(limb(p, vec2(head + vec2(-0.05, 0.045)), vec2(head + vec2(-0.085, tall)), 0.034, 0.004), limb(p, vec2(head + vec2(-0.005, 0.055)), vec2(head + vec2(-0.02, tall + 0.01)), 0.034, 0.004))
+  drawn = vec2(ink(drawn, ears, e, fox > 0.5 ? DARK : coat, 0.3))
+  return vec2(ink(drawn, ellipse(p, nose, vec2(0.022, 0.019)), e, DARK, 0))
 }
 
 // ---- shader/beasts.ts
 const bear = (p: vec2, e: number, g: number) => {
-  const bob = 0.015 * sin(g * 12.566)
-  const front = vec2(0.3, 0.44 + bob)
-  const hind = vec2(-0.3, 0.46 + bob)
-  const fur = 0.3 + 0.35 * smoothstep(0.45, 0.9, p.y)
-  let drawn = vec2(over(vec2(0), fill(leg(p, front, 0.085, g + 0.5, 0.12, 0.2), e), WOOD, 0.15))
-  drawn = vec2(over(drawn, fill(leg(p, hind, 0.085, g, 0.12, -0.6), e), WOOD, 0.15))
-  const body = min(ellipse(p, vec2(0, 0.6 + bob), vec2(0.46, 0.25)), min(ellipse(p, vec2(0.2, 0.8 + bob), vec2(0.2, 0.12)), ellipse(p, vec2(-0.32, 0.62 + bob), vec2(0.18, 0.2))))
-  drawn = vec2(over(drawn, fill(body, e), WOOD, fur))
-  drawn = vec2(over(drawn, fill(leg(p, front, 0.09, g, 0.12, 0.2), e), WOOD, 0.35))
-  drawn = vec2(over(drawn, fill(leg(p, hind, 0.09, g + 0.5, 0.12, -0.6), e), WOOD, 0.35))
-  const head = vec2(0.56, 0.66 + bob)
-  const skull = min(ellipse(p, head, vec2(0.14, 0.12)), limb(p, vec2(head + vec2(0.06, -0.03)), vec2(head + vec2(0.2, -0.06)), 0.06, 0.045))
-  drawn = vec2(over(drawn, fill(min(skull, ellipse(p, vec2(head + vec2(-0.04, 0.12)), vec2(0.045))), e), WOOD, 0.45))
-  drawn = vec2(over(drawn, fill(ellipse(p, vec2(head + vec2(0.2, -0.06)), vec2(0.03)), e), DARK, 0))
-  return vec2(over(drawn, fill(ellipse(p, vec2(head + vec2(0.05, 0.03)), vec2(0.016)), e), DARK, 0))
+  const roll = 0.012 * sin(g * 12.566)
+  const shoulder = vec2(0.3, 0.42 + roll)
+  const hip = vec2(-0.32, 0.44 - roll)
+  const fur = 0.3 + 0.4 * smoothstep(0.35, 0.85, p.y) + 0.06 * sin(p.x * 40) * sin(p.y * 33)
+  let drawn = vec2(0)
+  drawn = vec2(legs(drawn, vec2(p - vec2(0.05, 0)), e, g + 0.5, 0.25, shoulder, hip, vec2(0.3, -0.36), vec2(0.11, 0.05), vec2(0.088, 0.073), vec2(WOOD, 0.14)))
+  const trunk = min(ellipse(p, vec2(-0.02, 0.56), vec2(0.45, 0.24)), min(ellipse(p, vec2(0.2, 0.7 + roll), vec2(0.22, 0.17)), ellipse(p, vec2(-0.32, 0.58 - roll), vec2(0.2, 0.22))))
+  drawn = vec2(ink(drawn, trunk, e, WOOD, fur))
+  drawn = vec2(legs(drawn, p, e, g, 0.25, shoulder, hip, vec2(0.3, -0.36), vec2(0.11, 0.05), vec2(0.088, 0.073), vec2(WOOD, 0.38)))
+  const head = vec2(0.6, 0.5 + 0.02 * sin(g * 6.2832))
+  drawn = vec2(ink(drawn, limb(p, vec2(0.36, 0.62), head, 0.19, 0.13), e, WOOD, fur))
+  const skull = min(ellipse(p, head, vec2(0.14, 0.125)), min(limb(p, vec2(head + vec2(0.07, -0.03)), vec2(head + vec2(0.2, -0.075)), 0.07, 0.05), ellipse(p, vec2(head + vec2(-0.05, 0.12)), vec2(0.045))))
+  drawn = vec2(ink(drawn, skull, e, WOOD, 0.42 + 0.3 * smoothstep(head.x + 0.05, head.x + 0.22, p.x)))
+  return vec2(ink(drawn, ellipse(p, vec2(head + vec2(0.225, -0.07)), vec2(0.03, 0.026)), e, DARK, 0))
 }
 const ram = (p: vec2, e: number, g: number, graze: number) => {
-  const front = vec2(0.24, 0.42)
-  const hind = vec2(-0.24, 0.44)
-  let drawn = vec2(over(vec2(0), fill(leg(p, front, 0.035, g + 0.5, 0.1, 0.3), e), DARK, 0.3))
-  drawn = vec2(over(drawn, fill(leg(p, hind, 0.035, g, 0.1, -1), e), DARK, 0.3))
-  const curl = sin(p.x * 62) * sin(p.y * 57)
-  drawn = vec2(over(drawn, fill(ellipse(p, vec2(0, 0.57), vec2(0.36, 0.17)) + 0.012 * curl, e), CREAM, 0.55 + 0.2 * curl + 0.2 * smoothstep(0.5, 0.7, p.y)))
-  drawn = vec2(over(drawn, fill(leg(p, front, 0.04, g, 0.1, 0.3), e), DARK, 0.6))
-  drawn = vec2(over(drawn, fill(leg(p, hind, 0.04, g + 0.5, 0.1, -1), e), DARK, 0.6))
-  const head = vec2(mix(vec2(0.46, 0.78), vec2(0.5, 0.2), graze))
-  const nose = vec2(head + mix(vec2(0.11, -0.04), vec2(0.04, -0.1), graze))
-  drawn = vec2(over(drawn, fill(limb(p, vec2(0.28, 0.6), head, 0.085, 0.06), e), CREAM, 0.45))
-  drawn = vec2(over(drawn, fill(min(ellipse(p, head, vec2(0.075, 0.06)), limb(p, head, nose, 0.05, 0.03)), e), GREY, 0.6))
-  const ring = vec2(head + mix(vec2(-0.04, 0.02), vec2(-0.02, 0.05), graze))
-  const horn = abs(length(vec2(p - ring)) - 0.055) - 0.024
-  drawn = vec2(over(drawn, fill(horn, e), STONE, 0.75 + 0.2 * sin((p.x + p.y) * 140)))
-  return vec2(over(drawn, fill(ellipse(p, vec2(head + vec2(0.02, 0.02)), vec2(0.012)), e), DARK, 0))
+  const shoulder = vec2(0.22, 0.42)
+  const hip = vec2(-0.26, 0.44)
+  let drawn = vec2(0)
+  drawn = vec2(legs(drawn, vec2(p - vec2(0.05, 0)), e, g + 0.5, 0.25, shoulder, hip, vec2(0.22, -0.29), vec2(0.1, 0.06), vec2(0.038, 0.032), vec2(WOOD, 0.1)))
+  const trunk = min(ellipse(p, vec2(-0.03, 0.58), vec2(0.36, 0.18)), min(ellipse(p, vec2(0.2, 0.6), vec2(0.18, 0.2)), ellipse(p, vec2(-0.27, 0.59), vec2(0.16, 0.185))))
+  const pale = smoothstep(0.5, 0.42, p.y) + smoothstep(-0.32, -0.42, p.x)
+  drawn = vec2(ink(drawn, trunk, e, pale > 0.6 ? WHITE : CREAM, pale > 0.6 ? 0.45 : 0.15 + 0.4 * smoothstep(0.78, 0.5, p.y) + 0.05 * sin(p.x * 50) * sin(p.y * 44)))
+  drawn = vec2(legs(drawn, p, e, g, 0.25, shoulder, hip, vec2(0.22, -0.29), vec2(0.1, 0.06), vec2(0.038, 0.032), vec2(WOOD, 0.35)))
+  const head = vec2(mix(vec2(0.47, 0.84), vec2(0.5, 0.16), graze))
+  const nose = vec2(head + mix(vec2(0.12, -0.075), vec2(0.06, -0.11), graze))
+  drawn = vec2(ink(drawn, limb(p, vec2(0.3, 0.64), head, 0.1, 0.06), e, CREAM, 0.25))
+  drawn = vec2(ink(drawn, min(ellipse(p, head, vec2(0.075, 0.062)), limb(p, head, nose, 0.052, 0.032)), e, CREAM, 0.3 + 0.4 * smoothstep(0.03, 0.14, length(vec2(p - head)))))
+  const ring = vec2(head + vec2(-0.1, 0))
+  const round = vec2(p - ring)
+  const horn = abs(length(round) - 0.11) - 0.045 * smoothstep(-0.2, 0.12, round.y + 0.3 * round.x)
+  const open = round.x > 0.03 && round.y < 0.02 ? 1 : 0
+  return vec2(over(drawn, fill(horn, e) * (1 - open), GREY, 0.45 + 0.4 * sin((round.x - round.y) * 90)))
 }
 const leopard = (p: vec2, e: number, g: number) => {
-  const front = vec2(0.28, 0.36)
-  const hind = vec2(-0.3, 0.38)
-  const sway = 0.06 * sin(g * 3.1416)
-  let drawn = vec2(over(vec2(0), fill(leg(p, front, 0.05, g + 0.5, 0.14, 0.3), e), WHITE, 0.4))
-  drawn = vec2(over(drawn, fill(leg(p, hind, 0.05, g, 0.14, -1), e), WHITE, 0.4))
-  const t1 = vec2(-0.72, 0.34)
-  const t2 = vec2(-0.98, 0.42 + sway)
-  const tail = min(limb(p, vec2(-0.4, 0.5), t1, 0.07, 0.065), min(limb(p, t1, t2, 0.065, 0.07), limb(p, t2, vec2(-1.06, 0.56 + sway * 1.5), 0.07, 0.06)))
-  const body = min(ellipse(p, vec2(0, 0.46), vec2(0.42, 0.14)), min(ellipse(p, vec2(0.24, 0.47), vec2(0.14, 0.14)), ellipse(p, vec2(-0.3, 0.5), vec2(0.14, 0.15))))
-  const head = vec2(0.5, 0.56)
-  const skull = min(ellipse(p, head, vec2(0.095, 0.085)), min(ellipse(p, vec2(head + vec2(0.08, -0.03)), vec2(0.05, 0.04)), ellipse(p, vec2(head + vec2(-0.03, 0.08)), vec2(0.025))))
-  const coat = min(min(tail, body), skull)
-  drawn = vec2(over(drawn, fill(coat, e), WHITE, 0.55 + 0.15 * smoothstep(0.5, 0.38, p.y)))
-  const q = vec2(p * 15)
-  const cell = vec2(q - vec2(0.5) - (q - fract(q)))
-  const r = length(vec2(cell + 0.18 * vec2(sin(q.y - fract(q.y)), sin(q.x - fract(q.x)))))
-  const spot = smoothstep(0.34, 0.27, r) * smoothstep(0.08, 0.15, r) * fill(coat + 0.02, e)
-  drawn = vec2(over(drawn, spot, GREY, 0.15))
-  drawn = vec2(over(drawn, fill(leg(p, front, 0.055, g, 0.14, 0.3), e), WHITE, 0.7))
-  drawn = vec2(over(drawn, fill(leg(p, hind, 0.055, g + 0.5, 0.14, -1), e), WHITE, 0.7))
-  return vec2(over(drawn, fill(ellipse(p, vec2(head + vec2(0.04, 0.015)), vec2(0.014)), e), DARK, 0.2))
+  const slink = 0.01 * sin(g * 12.566)
+  const shoulder = vec2(0.28, 0.33 + slink)
+  const hip = vec2(-0.32, 0.35 - slink)
+  let drawn = vec2(0)
+  drawn = vec2(legs(drawn, vec2(p - vec2(0.05, 0)), e, g + 0.5, 0.25, shoulder, hip, vec2(0.28, -0.35), vec2(0.15, 0.05), vec2(0.06, 0.054), vec2(STONE, 0.3)))
+  const sway = 0.05 * sin(g * 3.1416)
+  const t1 = vec2(-0.72, 0.3 + sway * 0.5)
+  const t2 = vec2(-1, 0.25 + sway)
+  const tail = min(limb(p, vec2(-0.44, 0.42), t1, 0.07, 0.068), min(limb(p, t1, t2, 0.068, 0.07), limb(p, t2, vec2(-1.17, 0.38 + sway * 1.6), 0.07, 0.058)))
+  const trunk = min(ellipse(p, vec2(-0.02, 0.43), vec2(0.43, 0.125)), min(ellipse(p, vec2(0.25, 0.43 + slink), vec2(0.16, 0.15)), ellipse(p, vec2(-0.31, 0.45 - slink), vec2(0.17, 0.155))))
+  const head = vec2(0.52, 0.5 + slink)
+  const skull = min(min(limb(p, vec2(0.33, 0.47), head, 0.12, 0.09), ellipse(p, head, vec2(0.1, 0.09))), min(ellipse(p, vec2(head + vec2(0.085, -0.03)), vec2(0.055, 0.045)), ellipse(p, vec2(head + vec2(-0.035, 0.085)), vec2(0.03))))
+  const coat = min(min(tail, trunk), skull)
+  const under = smoothstep(0.42, 0.3, p.y) * smoothstep(-0.5, -0.4, p.x)
+  drawn = vec2(ink(drawn, coat, e, under > 0.5 ? WHITE : STONE, under > 0.5 ? 0.6 : 0.62 + 0.3 * smoothstep(0.6, 0.35, p.y)))
+  const q = vec2(p * 13)
+  const cell = vec2(fract(q) - vec2(0.5))
+  const r = length(vec2(cell + 0.2 * vec2(sin((q.y - fract(q.y)) * 1.7), sin((q.x - fract(q.x)) * 2.3))))
+  const spot = smoothstep(0.36, 0.27, r) * smoothstep(0.06, 0.16, r) * fill(coat + 0.025, e) * (1 - under) * smoothstep(0.09, 0.03, e)
+  drawn = vec2(over(drawn, spot * 0.75, GREY, 0.25))
+  drawn = vec2(legs(drawn, p, e, g, 0.25, shoulder, hip, vec2(0.28, -0.35), vec2(0.15, 0.05), vec2(0.06, 0.054), vec2(STONE, 0.78)))
+  return vec2(ink(drawn, ellipse(p, vec2(head + vec2(0.135, -0.03)), vec2(0.016, 0.014)), e, DARK, 0.1))
 }
 
 // ---- shader/folk.ts
@@ -1496,48 +1511,41 @@ const climber = (s: vec2, e: number, g: number, walking: number, wave: number, j
   const footB = vec2(-step, max(-cos(a), 0) * 0.08 * walking)
   const legA = min(limb(p, hip, vec2(mix(hip, footA, 0.5) + vec2(0.06, 0)), 0.055, 0.048), limb(p, vec2(mix(hip, footA, 0.5) + vec2(0.06, 0)), footA, 0.048, 0.042))
   const legB = min(limb(p, hip, vec2(mix(hip, footB, 0.5) + vec2(0.06, 0)), 0.055, 0.048), limb(p, vec2(mix(hip, footB, 0.5) + vec2(0.06, 0)), footB, 0.048, 0.042))
-  let drawn = vec2(over(vec2(0), fill(legB, e), p.y < 0.07 ? DARK : GREY, 0.15))
-  drawn = vec2(over(drawn, fill(limb(p, vec2(0.03, 0.76), vec2(-0.06 - 0.5 * step, 0.55), 0.035, 0.03), e), jacket, 0.2))
-  drawn = vec2(over(drawn, thin(limb(p, vec2(-0.02, 0.5), vec2(-0.48, 0.42 + 0.03 * sin(a)), 0, 0), 0.012, e), RED, 0.85))
-  drawn = vec2(over(drawn, fill(legA, e), p.y < 0.07 ? DARK : GREY, 0.35))
-  drawn = vec2(over(drawn, fill(box(p, vec2(-0.1, 0.69), vec2(0.06, 0.11)) - 0.02, e), RUST, 0.4))
-  drawn = vec2(over(drawn, fill(ellipse(p, vec2(-0.1, 0.84), vec2(0.075, 0.03)), e), BLUE, 0.45))
-  drawn = vec2(over(drawn, fill(limb(p, hip, vec2(0.03, 0.78), 0.085, 0.095), e), jacket, 0.5 + 0.25 * smoothstep(0.55, 0.78, p.y)))
-  drawn = vec2(over(drawn, fill(ellipse(p, vec2(0.05, 0.9), vec2(0.058, 0.064)), e), CREAM, 0.55))
-  drawn = vec2(over(drawn, fill(max(ellipse(p, vec2(0.045, 0.925), vec2(0.068, 0.052)), 0.905 - p.y), e), WHITE, 0.8))
+  let drawn = vec2(0)
+  drawn = vec2(ink(drawn, legB, e, p.y < 0.07 ? DARK : GREY, 0.15))
+  drawn = vec2(ink(drawn, limb(p, vec2(0.03, 0.76), vec2(-0.06 - 0.5 * step, 0.55), 0.035, 0.03), e, jacket, 0.2))
+  drawn = vec2(over(drawn, thin(limb(p, vec2(-0.02, 0.5), vec2(-0.4, 0.2 + 0.03 * sin(a)), 0, 0), 0.012, e), RED, 0.6))
+  drawn = vec2(ink(drawn, legA, e, p.y < 0.07 ? DARK : GREY, 0.35))
+  drawn = vec2(ink(drawn, box(p, vec2(-0.1, 0.69), vec2(0.06, 0.11)) - 0.02, e, RUST, 0.4))
+  drawn = vec2(ink(drawn, ellipse(p, vec2(-0.1, 0.84), vec2(0.075, 0.03)), e, BLUE, 0.45))
+  drawn = vec2(ink(drawn, limb(p, hip, vec2(0.03, 0.78), 0.085, 0.095), e, jacket, 0.5 + 0.25 * smoothstep(0.55, 0.78, p.y)))
+  drawn = vec2(ink(drawn, ellipse(p, vec2(0.05, 0.9), vec2(0.058, 0.064)), e, CREAM, 0.55))
+  drawn = vec2(ink(drawn, max(ellipse(p, vec2(0.045, 0.925), vec2(0.068, 0.052)), 0.905 - p.y), e, WHITE, 0.8))
   const hand = vec2(mix(vec2(0.15 + 0.5 * step, 0.6), vec2(0.13 + 0.06 * sin(T * 9), 1.13), wave))
-  drawn = vec2(over(drawn, fill(limb(p, vec2(0.03, 0.76), hand, 0.035, 0.03), e), jacket, 0.65))
+  drawn = vec2(ink(drawn, limb(p, vec2(0.03, 0.76), hand, 0.035, 0.03), e, jacket, 0.65))
   const tip = vec2(hand + mix(vec2(0.07, -0.42), vec2(0.02, 0.32), wave))
   drawn = vec2(over(drawn, thin(limb(p, hand, tip, 0, 0), 0.014, e), STONE, 0.9))
-  drawn = vec2(over(drawn, thin(limb(p, vec2(hand + vec2(-0.05, 0.03)), vec2(hand + vec2(0.07, 0.03)), 0, 0), 0.014, e), STONE, 0.7))
-  return vec2(over(drawn, fill(ellipse(p, hand, vec2(0.03)), e), DARK, 0.3))
+  return vec2(ink(drawn, ellipse(p, hand, vec2(0.03)), e, DARK, 0.3))
 }
-const fisher = (p: vec2, e: number, cast: number, sitting: number) => {
-  const hip = vec2(0, mix(0.5, 0.32, sitting))
-  const lift = hip.y - 0.5
+const fisher = (p: vec2, e: number, cast: number, jacket: number) => {
   const back = smoothstep(0.8, 0.86, cast) * (1 - smoothstep(0.86, 0.91, cast))
   const flick = smoothstep(0.86, 0.91, cast) * (1 - smoothstep(0.91, 1, cast))
   const angle = 0.55 + 1.35 * back - 0.3 * flick + 0.04 * sin(T * 0.7)
-  const hands = vec2(0.17, 0.62 + lift)
+  const hands = vec2(0.17, 0.62)
   const tip = vec2(hands + vec2(cos(angle), sin(angle)) * 1.25)
   const cork = vec2(mix(vec2(1.5, -0.08 + 0.008 * sin(T * 3)), tip, back * 0.9))
-  let drawn = vec2(over(vec2(0), sitting * fill(box(p, vec2(-0.02, 0.13), vec2(0.08, 0.13)), e), WOOD, 0.45))
-  const knee = vec2(mix(vec2(0.04, 0.25), vec2(0.2, 0.33), sitting))
-  const foot = vec2(mix(vec2(0.05, 0), vec2(0.22, 0), sitting))
-  drawn = vec2(over(drawn, fill(min(limb(p, hip, knee, 0.06, 0.05), limb(p, knee, foot, 0.05, 0.045)), e), p.y < 0.2 ? DARK : GREY, 0.3))
-  drawn = vec2(over(drawn, fill(min(limb(p, vec2(hip + vec2(-0.03, 0)), vec2(-0.03, 0.25 * (1 - sitting) + 0.33 * sitting), 0.06, 0.05), limb(p, vec2(-0.03, 0.25 * (1 - sitting) + 0.33 * sitting), vec2(-0.04 + 0.2 * sitting, 0), 0.05, 0.045)), e), p.y < 0.2 ? DARK : GREY, 0.45))
-  const jacket = sitting > 0.5 ? RUST : BLUE
-  drawn = vec2(over(drawn, fill(limb(p, hip, vec2(0.03, 0.78 + lift), 0.09, 0.095), e), jacket, 0.5 + 0.25 * smoothstep(0.55 + lift, 0.78 + lift, p.y)))
-  drawn = vec2(over(drawn, fill(ellipse(p, vec2(0.05, 0.9 + lift), vec2(0.058, 0.064)), e), CREAM, 0.55))
-  drawn = vec2(over(drawn, fill(min(box(p, vec2(0.04, 0.955 + lift), vec2(0.11, 0.012)), box(p, vec2(0.04, 0.995 + lift), vec2(0.06, 0.04)) - 0.01), e), WOOD, 0.55))
-  drawn = vec2(over(drawn, fill(limb(p, vec2(0.03, 0.76 + lift), hands, 0.035, 0.03), e), jacket, 0.7))
+  let drawn = vec2(0)
+  drawn = vec2(ink(drawn, min(limb(p, vec2(0, 0.5), vec2(0.05, 0), 0.06, 0.045), limb(p, vec2(-0.03, 0.5), vec2(-0.05, 0), 0.06, 0.045)), e, p.y < 0.2 ? DARK : GREY, 0.35))
+  drawn = vec2(ink(drawn, limb(p, vec2(0, 0.5), vec2(0.03, 0.78), 0.09, 0.095), e, jacket, 0.5 + 0.25 * smoothstep(0.55, 0.78, p.y)))
+  drawn = vec2(ink(drawn, ellipse(p, vec2(0.05, 0.9), vec2(0.058, 0.064)), e, CREAM, 0.55))
+  drawn = vec2(ink(drawn, min(box(p, vec2(0.04, 0.955), vec2(0.11, 0.012)), box(p, vec2(0.04, 0.995), vec2(0.06, 0.04)) - 0.01), e, WOOD, 0.55))
+  drawn = vec2(ink(drawn, limb(p, vec2(0.03, 0.76), hands, 0.035, 0.03), e, jacket, 0.7))
   drawn = vec2(over(drawn, thin(limb(p, vec2(hands + vec2(-0.12, -0.08)), tip, 0, 0), 0.016 - 0.009 * clamp(p.y - hands.y, 0, 1), e), WOOD, 0.2))
   drawn = vec2(over(drawn, thin(limb(p, tip, cork, 0, 0), 0.006, e), GREY, 0.95))
-  drawn = vec2(over(drawn, fill(ellipse(p, cork, vec2(0.025, 0.02)), e), RED, 0.8))
-  return vec2(over(drawn, fill(ellipse(p, hands, vec2(0.03)), e), CREAM, 0.5))
+  return vec2(ink(drawn, ellipse(p, cork, vec2(0.025, 0.02)), e, RED, 0.8))
 }
 const flag = (p: vec2, e: number, raise: number) => {
-  let drawn = vec2(over(vec2(0), fill(min(ellipse(p, vec2(0, 0.03), vec2(0.14, 0.05)), ellipse(p, vec2(0.04, 0.08), vec2(0.08, 0.04))), e), STONE, 0.4 + 0.3 * sin(p.x * 70)))
+  let drawn = vec2(ink(vec2(0), min(ellipse(p, vec2(0, 0.03), vec2(0.14, 0.05)), ellipse(p, vec2(0.04, 0.08), vec2(0.08, 0.04))), e, STONE, 0.4 + 0.3 * sin(p.x * 70)))
   drawn = vec2(over(drawn, thin(limb(p, vec2(0, 0.02), vec2(0, 1), 0, 0), 0.018, e), STONE, 0.95))
   const wave = 0.035 * sin(p.x * 11 - T * 5) * clamp(p.x / 0.55, 0, 1)
   const top = mix(0.32, 1, raise)
@@ -1547,7 +1555,7 @@ const flag = (p: vec2, e: number, raise: number) => {
 }
 
 // ---- shader/houses.ts
-const pane = (drawn: vec2, p: vec2, c: vec2, half: vec2, e: number, lit: number) => vec2(over(drawn, fill(box(p, c, half), e), lit > 0.5 ? LAMP : DARK, 0.2))
+const pane = (drawn: vec2, p: vec2, c: vec2, half: vec2, e: number, lit: number) => vec2(ink(drawn, box(p, c, half), e, lit > 0.5 ? LAMP : DARK, 0.2))
 const smoke = (drawn: vec2, p: vec2, c: vec2, e: number, t: number, thick: number) => {
   let out = vec2(drawn)
   for (let k = 0; k < 4; k += 1) {
@@ -1562,72 +1570,60 @@ const house = (p: vec2, e: number, kind: number, snow: number, t: number) => {
   const wall = hut > 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 1.5 ? WHITE : CREAM
   const tiles = snow > 0.5 ? WHITE : hut > 0.5 || kind - 2 * floor(kind / 2) > 0.5 ? DARK : RED
   const h = 0.42 + 0.08 * fract(kind * 0.37)
-  let drawn = vec2(over(vec2(0), fill(box(p, vec2(0, -0.05), vec2(0.5, 0.08 + 0.04 * hut)), e), STONE, 0.4))
-  drawn = vec2(over(drawn, fill(box(p, vec2(0.22, h * 0.5), vec2(0.28, h * 0.5)), e), wall, 0.32))
+  let drawn = vec2(0)
+  drawn = vec2(ink(drawn, box(p, vec2(0.02, -0.01), vec2(0.5, 0.035 + 0.03 * hut)), e, STONE, 0.2))
+  drawn = vec2(ink(drawn, box(p, vec2(0.22, h * 0.5), vec2(0.28, h * 0.5)), e, wall, 0.32))
   const lights = fract(kind * 0.71)
   drawn = vec2(pane(drawn, p, vec2(0.08, h * 0.6), vec2(0.04, 0.05), e, lights > 0.25 ? 1 : 0))
-  drawn = vec2(pane(drawn, p, vec2(0.24, h * 0.6), vec2(0.04, 0.05), e, hut))
   drawn = vec2(pane(drawn, p, vec2(0.4, h * 0.6), vec2(0.04, 0.05), e, lights > 0.6 ? 1 : 0))
   const side = patch(p, vec2(-0.02, h - 0.03), vec2(0.56, h - 0.03), vec2(0.36, h + 0.3), vec2(-0.28, h + 0.3))
-  drawn = vec2(over(drawn, fill(side, e), tiles, 0.5 + 0.12 * smoothstep(0.4, 0.6, fract(p.y * 28))))
-  drawn = vec2(over(drawn, fill(box(p, vec2(0.26, h + 0.24), vec2(0.035, 0.09)), e), STONE, 0.45))
+  drawn = vec2(ink(drawn, side, e, tiles, 0.32 + 0.12 * smoothstep(0.4, 0.6, fract(p.y * 28))))
+  drawn = vec2(ink(drawn, box(p, vec2(0.26, h + 0.24), vec2(0.035, 0.09)), e, STONE, 0.45))
   drawn = vec2(smoke(drawn, p, vec2(0.26, h + 0.34), e, t + kind * 3, 0.5 + 0.5 * snow))
-  drawn = vec2(over(drawn, fill(box(p, vec2(-0.28, h * 0.5), vec2(0.22, h * 0.5)), e), wall, 0.62))
-  drawn = vec2(over(drawn, fill(roof(p, -0.48, -0.08, h - 0.01, h + 0.235), e), wall, 0.55))
-  drawn = vec2(over(drawn, fill(box(p, vec2(-0.28, 0.1), vec2(0.05, 0.1)), e), WOOD, 0.12))
+  drawn = vec2(ink(drawn, box(p, vec2(-0.28, h * 0.5), vec2(0.22, h * 0.5)), e, wall, 0.62))
+  drawn = vec2(ink(drawn, roof(p, -0.48, -0.08, h - 0.01, h + 0.235), e, WOOD, 0.45 + 0.2 * smoothstep(0.4, 0.6, fract(p.x * 40))))
+  drawn = vec2(ink(drawn, box(p, vec2(-0.28, 0.1), vec2(0.05, 0.1)), e, WOOD, 0.12))
   drawn = vec2(pane(drawn, p, vec2(-0.41, h * 0.62), vec2(0.035, 0.045), e, lights > 0.4 ? 1 : 0))
   drawn = vec2(pane(drawn, p, vec2(-0.15, h * 0.62), vec2(0.035, 0.045), e, hut + (lights > 0.15 ? 1 : 0)))
-  drawn = vec2(pane(drawn, p, vec2(-0.28, h + 0.1), vec2(0.03, 0.035), e, lights > 0.7 ? 1 : 0))
   const eaves = max(roof(p, -0.56, 0, h - 0.035, h + 0.3), -roof(p, -0.47, -0.09, h, h + 0.235))
-  return vec2(over(drawn, fill(eaves, e), tiles, 0.65))
+  return vec2(ink(drawn, eaves, e, tiles, 0.5))
 }
 const chapel = (p: vec2, e: number, snow: number) => {
-  let drawn = vec2(over(vec2(0), fill(box(p, vec2(-0.15, 0.2), vec2(0.33, 0.24)), e), WHITE, 0.5))
-  drawn = vec2(over(drawn, fill(roof(p, -0.52, 0.22, 0.42, 0.68), e), snow > 0.5 ? WHITE : RED, 0.55))
+  let drawn = vec2(0)
+  drawn = vec2(ink(drawn, box(p, vec2(-0.15, 0.2), vec2(0.33, 0.24)), e, WHITE, 0.5))
+  drawn = vec2(ink(drawn, roof(p, -0.52, 0.22, 0.42, 0.68), e, snow > 0.5 ? WHITE : RED, 0.35))
   drawn = vec2(pane(drawn, p, vec2(-0.3, 0.22), vec2(0.035, 0.07), e, 1))
   drawn = vec2(pane(drawn, p, vec2(-0.05, 0.22), vec2(0.035, 0.07), e, 1))
-  drawn = vec2(over(drawn, fill(box(p, vec2(0.3, 0.4), vec2(0.1, 0.44)), e), WHITE, 0.62))
-  drawn = vec2(over(drawn, fill(ellipse(p, vec2(0.3, 0.7), vec2(0.04)), e), DARK, 0.2))
-  drawn = vec2(over(drawn, fill(roof(p, 0.18, 0.42, 0.83, 1.4), e), snow > 0.5 ? WHITE : DARK, 0.45))
+  drawn = vec2(ink(drawn, box(p, vec2(0.3, 0.4), vec2(0.1, 0.44)), e, WHITE, 0.62))
+  drawn = vec2(ink(drawn, ellipse(p, vec2(0.3, 0.7), vec2(0.04)), e, DARK, 0.2))
+  drawn = vec2(ink(drawn, roof(p, 0.18, 0.42, 0.83, 1.4), e, snow > 0.5 ? WHITE : DARK, 0.45))
   return vec2(over(drawn, thin(min(limb(p, vec2(0.3, 1.38), vec2(0.3, 1.52), 0, 0), limb(p, vec2(0.26, 1.47), vec2(0.34, 1.47), 0, 0)), 0.012, e), STONE, 0.9))
 }
-const jetty = (p: vec2, e: number, t: number) => {
-  const posts = min(min(box(p, vec2(-0.45, -0.05), vec2(0.015, 0.07)), box(p, vec2(-0.15, -0.05), vec2(0.015, 0.07))), min(box(p, vec2(0.15, -0.05), vec2(0.015, 0.07)), box(p, vec2(0.45, -0.05), vec2(0.015, 0.07))))
-  let drawn = vec2(over(vec2(0), fill(posts, e), WOOD, 0.15))
-  drawn = vec2(over(drawn, fill(box(p, vec2(0, 0.03), vec2(0.5, 0.018)), e), WOOD, 0.45 + 0.15 * smoothstep(0.4, 0.6, fract(p.x * 18))))
-  const bob = 0.008 * sin(t * 1.6)
-  const hull = max(ellipse(p, vec2(0.62, 0.02 + bob), vec2(0.2, 0.065)), p.y - 0.03 - bob)
-  return vec2(over(drawn, fill(hull, e), RED, 0.45 + 0.3 * smoothstep(-0.03, 0.02, p.y - bob)))
-}
 const building = (p: vec2, e: number, kind: number, snow: number, t: number) =>
-  vec2(kind > 7.5 ? jetty(p, e, t) : kind > 6.5 ? chapel(p, e, snow) : house(p, e, kind, snow, t))
+  vec2(kind > 6.5 ? chapel(p, e, snow) : house(p, e, kind, snow, t))
 
 // ---- shader/eagle.ts
-const wing = (p: vec2, span: number, up: number, lift: number) => {
-  const tipY = up * span + lift
-  const front = vec2(0.05, tipY - up * 0.07)
-  const back = vec2(-0.13, tipY - up * 0.04)
-  const a = vec2(0.08, up * 0.03)
-  const b = vec2(-0.1, up * 0.03)
-  const blade = up > 0 ? patch(p, b, a, front, back) : patch(p, a, b, back, front)
-  let d = min(blade, ellipse(p, vec2(-0.02, up * span * 0.42 + lift * 0.4), vec2(0.13, span * 0.42)))
+const wing = (p: vec2, root: vec2, wrist: vec2, tip: vec2) => {
+  const out = vec2((tip - wrist) * 0.22)
+  const back = vec2(-out.y, out.x)
+  let d = min(limb(p, root, wrist, 0.17, 0.15), limb(p, wrist, tip, 0.15, 0.06))
   for (let k = 0; k < 5; k += 1) {
-    const x = 0.04 - k * 0.04
-    d = min(d, limb(p, vec2(x, tipY - up * 0.06), vec2(x - 0.025 + k * 0.004, tipY + up * (0.05 - k * 0.006)), 0.017, 0.006))
+    const from = vec2(wrist + (tip - wrist) * (0.55 + 0.09 * k))
+    d = min(d, limb(p, from, vec2(from + out * (1.5 - 0.12 * k) + back * (0.5 - 0.42 * k)), 0.034, 0.012))
   }
   return d
 }
-const eagle = (p: vec2, e: number, flap: number, beat: number) => {
-  const lift = 0.16 * sin(flap) * beat
-  const span = 0.5 - 0.1 * abs(sin(flap)) * beat
-  let drawn = vec2(over(vec2(0), fill(wing(p, span * 0.86, 1, lift), e), WOOD, 0.18))
-  drawn = vec2(over(drawn, fill(patch(p, vec2(-0.16, -0.035), vec2(-0.16, 0.035), vec2(-0.37, 0.09), vec2(-0.37, -0.09)), e), WOOD, p.x < -0.3 ? 0.2 : 0.45))
-  const near = wing(p, span, -1, lift)
-  drawn = vec2(over(drawn, fill(near, e), WOOD, 0.3 + 0.25 * smoothstep(-0.02, 0.06, p.x) * smoothstep(-span, -0.1, p.y)))
-  drawn = vec2(over(drawn, fill(ellipse(p, vec2(0, 0), vec2(0.2, 0.058)), e), WOOD, 0.35 + 0.15 * cos(p.x * 9)))
-  drawn = vec2(over(drawn, fill(ellipse(p, vec2(0.22, 0.012), vec2(0.066, 0.046)), e), RUST, 0.55))
-  return vec2(over(drawn, fill(limb(p, vec2(0.27, 0.01), vec2(0.315, -0.006), 0.021, 0.008), e), CREAM, 0.95))
+const spread = (p: vec2, e: number, flap: number, beat: number) => {
+  const q = vec2(abs(p.x), p.y)
+  const lift = 0.1 + 0.36 * sin(flap) * beat
+  const late = 0.16 + 0.5 * sin(flap - 0.9) * beat
+  const feathers = wing(q, vec2(0.06, 0.02), vec2(0.45, lift), vec2(0.96, lift + late))
+  let drawn = vec2(ink(vec2(0), patch(p, vec2(-0.17, -0.28), vec2(0.17, -0.28), vec2(0.06, 0), vec2(-0.06, 0)), e, WOOD, 0.3 + 0.35 * smoothstep(-0.1, -0.2, p.y)))
+  drawn = vec2(ink(drawn, feathers, e, WOOD, 0.2 + 0.25 * smoothstep(0.5, 0.1, q.x) + 0.12 * sin(q.x * 46)))
+  drawn = vec2(ink(drawn, ellipse(p, vec2(0, 0.01), vec2(0.1, 0.15)), e, WOOD, 0.35))
+  return vec2(ink(drawn, ellipse(p, vec2(0, 0.15), vec2(0.06, 0.065)), e, RUST, 0.55))
 }
+const eagle = (p: vec2, e: number, flap: number, beat: number) => vec2(spread(p, e, flap, beat))
 
 // ---- shader/boats.ts
 const boatShape = (p: vec2, e: number) => {
@@ -1661,23 +1657,22 @@ const paintBoat = (spot: Spot, p: vec2, behind: vec4) => {
 }
 
 // ---- shader/roster.ts
-const CAST = 28
+const CAST = 29
 const cardOf = (k: number) =>
-  vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-0.42, 0.36, -0.65, 0.62) : k < 2.5 ? vec4(-0.5, 0.72, -0.02, 0.98) : k < 3.5 ? vec4(-1.15, 0.72, -0.02, 0.8)
-    : k < 4.5 ? vec4(-0.62, 0.84, -0.14, 1.6) : k < 5.5 ? vec4(-0.52, 0.48, -0.03, 1.3) : k < 6.5 ? vec4(-0.18, 0.62, -0.02, 1.08) : k < 7.5 ? vec4(-0.45, 1.7, -0.15, 1.85)
-    : k < 9.5 ? vec4(-0.95, 0.78, -0.02, 1.05) : vec4(-0.62, 0.86, -0.02, 0.98))
-const wolfTime = (k: number) => (T - k * 1.7) * 0.035
-const villageX = (j: number) => (j < 5.5 ? -4.3 + j * 0.42 + 0.05 * sin(j * 4.1) : j < 6.5 ? -3.25 : -3.65)
-const villageBack = (j: number) => (j < 5.5 ? 0.18 + 0.28 * fract(j * 1.92) : j < 6.5 ? 0.85 : -0.01)
+  vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-1.25, 1.25, -0.75, 1.1) : k > 3.5 && k < 4.5 ? vec4(-0.72, 0.9, -0.14, 1.6)
+    : k > 4.5 && k < 6.5 ? vec4(-0.52, 0.62, -0.06, 1.3) : k > 6.5 && k < 7.5 ? vec4(-0.45, 1.7, -0.15, 1.85) : vec4(-1.3, 1, -0.6, 1.3))
+const bearX = () => 5.1 + 0.6 * sin(T * 0.045)
 const shoreOf = (i: number) => {
-  const x = i < 11.5 ? 0 : i < 13.5 ? 1.55 + (i - 12) * 0.75 : i < 17.5 ? 1 + 2 * sin(wolfTime(i - 14)) : i < 18.5 ? -1.3 + 0.3 * sin(T * 0.05) : i < 19.5 ? 3.6 + 0.45 * sin(T * 0.025) : villageX(i - 20)
-  return vec4(x, i > 13.5 && i < 17.5 ? -1 : 1, i > 11.5 ? 1 : 0, floor(i))
+  const j = i - 22
+  const row = j < 2.5 ? 0 : 1
+  return vec4(i < 15.5 ? vec4(-2.33 + 0.75 * (i - 14), 1, i > 13.5 ? 1 : 0, 0.012) : i < 21.5 ? vec4(bearX(), -1, i > 20.5 ? 1 : 0, 0.03)
+    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : vec4(-1.12, 1, 1, 0.2))
 }
 
 // ---- shader/cast.ts
 const cast = (i: number) => {
   const want = vec4(shoreOf(i))
-  const shore = vec2(want.z > 0.5 ? shoreAt(want.x, want.y) : vec2(0))
+  const shore = vec2(want.z > 0.5 ? vec2(shoreAt(want.x, want.y) + vec2(0, want.y * want.w)) : vec2(0))
   let xz = vec2(0)
   let lift = 0
   let air = vec3(0)
@@ -1687,12 +1682,13 @@ const cast = (i: number) => {
   let kind = 0
   let pose = vec4(0)
   let hide = false
+  let beast = 0
   if (i < 2.5) {
     const s = vec4(sail(i))
     air = vec3(s.xyz)
     flies = true
     dir = vec2(sailing(i, s.w))
-    scale = 0.25
+    scale = 0.2
     hide = COLD > 0.98
   } else if (i < 3.5) {
     const n = floor((T + 20) / 75)
@@ -1714,79 +1710,97 @@ const cast = (i: number) => {
     scale = 0.15
     kind = 1
     pose = vec4(T * 7.5, smoothstep(0.75, 0.8, f) * (1 - smoothstep(0.9, 0.95, f)), 0, 0)
-  } else if (i < 5.5) {
-    const g = fract(T / 14)
-    xz = vec2(-2.3 + 0.12 * sin(T * 0.03), 13.8)
-    dir = vec2(cos(T * 0.03), 0)
-    scale = 0.065
-    kind = 2
-    pose = vec4(xz.x * 38, smoothstep(0.3, 0.45, g) * (1 - smoothstep(0.85, 1, g)), 0, 0)
-  } else if (i < 6.5) {
-    xz = vec2(0.8 + 0.22 * sin(T * 0.035), 12.6 + 0.05 * sin(T * 0.05))
-    dir = vec2(cos(T * 0.035), 0)
-    scale = 0.075
-    kind = 3
-    pose = vec4(xz.x * 24, 0, 0, 0)
   } else if (i < 7.5) {
+    const k = i - 5
+    const c = (T + k * 5) / 14
+    const f = fract(c) * 14
+    const a = (floor(c) * 8 + min(f, 8)) * 0.075 + k * 2.1
+    xz = vec2(-1.9 + (k - 1) * 0.24 + 0.33 * sin(a), 13.4 - 0.03 * k)
+    dir = vec2(cos(a), 0)
+    scale = 0.045
+    kind = 2
+    beast = 1
+    pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 44, smoothstep(8, 9, f) * (1 - smoothstep(13, 14, f)), 0, 0)
+  } else if (i < 8.5) {
+    const a = T * 0.078
+    xz = vec2(-0.75 + 0.45 * sin(a), 13.42)
+    dir = vec2(cos(a), 0)
+    scale = 0.055
+    kind = 3
+    beast = 1
+    pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 36, 0, 0, 0)
+  } else if (i < 9.5) {
     xz = vec2(HUT)
-    scale = 0.14
+    scale = 0.1
     kind = 4
     pose = vec4(6, COLD > 0.6 ? 1 : 0, T, 0)
-  } else if (i < 10.5) {
-    const k = i - 8
-    const u = max(CLIMBED - k * 0.035, 0)
-    xz = vec2(u > 0.0001 ? climbAt(u) : vec2(HUT + vec2(0.08 + k * 0.05, -0.04)))
+  } else if (i < 12.5) {
+    const k = i - 10
+    const u = max(CLIMBED - k * 0.012, 0)
+    xz = vec2(u > 0.0001 ? climbAt(u) : vec2(HUT + vec2(0.07 + k * 0.035, -0.03)))
     dir = vec2(vec2(climbAt(u + 0.01) - climbAt(u - 0.01)) * (CLIMBING < -0.5 ? -1 : 1) + vec2(0.0001, 0))
+    scale = 0.042
     kind = 5
-    pose = vec4(u * 74, abs(CLIMBING) * (u > 0.0001 && u < 0.999 ? 1 : 0), FLAG > 0.5 && CLIMBED > 0.99 ? step(0.5, fract(T / 6 + k * 0.3)) : 0, k < 0.5 ? 6 : k < 1.5 ? 9 : 5)
-  } else if (i < 11.5) {
-    xz = vec2(SUMMIT + vec2(0.02, 0))
-    scale = 0.12
+    pose = vec4(u * 190, abs(CLIMBING) * (u > 0.0001 && u < 0.999 ? 1 : 0), FLAG > 0.5 && CLIMBED > 0.99 ? step(0.5, fract(T / 6 + k * 0.3)) : 0, k < 0.5 ? 6 : k < 1.5 ? 9 : 5)
+  } else if (i < 13.5) {
+    xz = vec2(SUMMIT + vec2(0.015, 0))
+    scale = 0.075
     kind = 6
     pose = vec4(FLAG, 0, 0, 0)
     hide = FLAG <= 0
-  } else if (i < 13.5) {
-    xz = vec2(shore + vec2(0, 0.03))
-    dir = vec2(1, -0.3)
+  } else if (i < 15.5) {
+    xz = vec2(shore)
+    dir = vec2(i < 14.5 ? 1 : -1, -0.35)
+    scale = 0.046
     kind = 7
-    pose = vec4(fract((T + 6 * (i - 12)) / 16), i - 12, 0, 0)
-  } else if (i < 17.5) {
-    const k = i - 14
-    xz = vec2(shore.x, shore.y - 0.14 - 0.06 * (k - 2 * floor(k / 2)))
-    dir = vec2(cos(wolfTime(k)), 0)
-    scale = 0.065
+    pose = vec4(fract((T + 6 * (i - 14)) / 16), i < 14.5 ? 9 : 5, 0, 0)
+  } else if (i < 19.5) {
+    const k = i - 16
+    const a = T * 0.037 - k * 0.1
+    const wide = 1 + 0.12 * (k - 2 * floor(k / 2))
+    xz = vec2(-6 + 1.5 * wide * cos(a), 8.9 + 0.42 * wide * sin(a))
+    dir = vec2(-1.5 * sin(a), 0.42 * cos(a))
+    scale = 0.05
     kind = 8
-    pose = vec4(xz.x * 22, 0, 0, 0)
-  } else if (i < 18.5) {
+    beast = 1
+    pose = vec4(a * 60 + k * 0.37, 0, 0, 0)
+  } else if (i < 20.5) {
     const f = fract(T / 9)
     const leap = f > 0.82 && f < 0.97 ? sin(((f - 0.82) / 0.15) * 3.1416) : 0
-    xz = vec2(shore + vec2(0, 0.45))
-    lift = 0.03 * leap
-    dir = vec2(cos(T * 0.05), 0)
-    scale = 0.045
+    const a = T * 0.06
+    xz = vec2(-2 + 0.7 * cos(a), 7.05 + 0.25 * sin(a))
+    lift = 0.022 * leap
+    dir = vec2(-0.7 * sin(a), 0.25 * cos(a))
+    scale = 0.034
     kind = 9
-    pose = vec4(xz.x * 33 + leap * 0.25, 0, 0, 0)
-  } else if (i < 19.5) {
-    xz = vec2(shore - vec2(0, 0.02))
-    dir = vec2(cos(T * 0.025), 0)
-    scale = 0.09
+    beast = 1
+    pose = vec4(a * 41 + leap * 0.25, 0, 0, 0)
+  } else if (i < 21.5) {
+    xz = vec2(shore)
+    dir = vec2(cos(T * 0.045), 0)
+    scale = 0.07
     kind = 10
-    pose = vec4(xz.x * 23, 0, 0, 0)
+    beast = 1
+    pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 28, 0, 0, 0)
     hide = COLD > 0.9
   } else {
-    const j = i - 20
-    xz = vec2(shore + vec2(0, villageBack(j)))
-    scale = j < 5.5 ? 0.12 + 0.015 * fract(j * 0.43) : j < 6.5 ? 0.16 : 0.2
+    const j = i - 22
+    xz = vec2(shore)
+    scale = j < 5.5 ? 0.11 + 0.015 * fract(j * 0.43) : 0.15
     kind = 4
-    pose = vec4(j < 5.5 ? j : j + 1, COLD > 0.6 ? 1 : 0, T, 0)
+    pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
   }
-  const floorY = i > 18.5 ? WATER + 0.01 : -9
-  const at = vec3(flies ? air : vec3(xz.x, (i > 26.5 ? WATER + 0.01 : max(ground(xz, 0), floorY)) + lift, xz.y))
-  return { at, dir, scale: min(scale, 0.49), kind, pose, hide }
+  const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))
+  const fore = ground(vec2(xz + reach), 0)
+  const aft = ground(vec2(xz - reach), 0)
+  const tip = beast > 0.5 ? clamp(((fore - aft) / (scale * 0.9)) * 0.7, -0.35, 0.35) : pose.w
+  const stand = max((fore + aft) * 0.5, i > 20.5 && i < 21.5 ? WATER + 0.005 : -9)
+  const at = vec3(flies ? air : vec3(xz.x, stand + lift, xz.y))
+  return { at, dir, scale: min(scale, 0.49), kind, pose: vec4(pose.xyz, tip), hide }
 }
 
 // ---- shader/crowd.ts
-const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
+const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
 const crowd = shapes(
   { count: 4, instances: CAST, cover: 0.08, draw: 'strip', into: pines, blend: 'over' },
   (vertex, instance) => {
@@ -1811,12 +1825,13 @@ const crowd = shapes(
     const depth = spot.a.z
     const kind = floor(spot.a.w + 0.0001)
     const scale = max(spot.a.w - kind, 0.01)
-    const p = vec2(spot.a.xy)
+    const b = vec4(spot.b)
+    const beast = kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 1 : 0
+    const p = vec2(turned(vec2(spot.a.xy), vec2(0), atan(b.w) * beast))
     if (kind < 0.5) {
       return paintBoat(spot, vec2(p * scale), behind)
     }
     const e = (depth * 1.33) / (size.y * scale)
-    const b = vec4(spot.b)
     let fig = vec2(0)
     if (kind < 1.5) {
       fig = vec2(eagle(p, e, b.x, b.y))
@@ -1837,8 +1852,10 @@ const crowd = shapes(
     } else {
       fig = vec2(bear(p, e, b.x))
     }
+    const shade = kind > 1.5 ? shadow(spot.a.xy, 0.5) : 0
+    const lit = fig.y > 0.5 || fig.y > shade ? fig.x : code(DARK, 0)
     const clear = behind.y < 0.5 || behind.x > depth - 0.1 - 0.04 * depth ? 1 : 0
-    return vec4(vec4(depth, fig.x, 2.9, 1) * (min(fig.y, 1) * clear))
+    return vec4(vec4(depth, lit, 2.9, 1) * (min(max(fig.y, shade), 1) * clear))
   },
 )
 

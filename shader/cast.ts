@@ -1,19 +1,19 @@
 // Where each figure of `roster` is this frame, which way it goes, its size, its kind and its pose. `crowd` draws each as one card.
 // Each figure finds the shore once and reads the ground under it once: the terrain is the costliest sum in the shader.
-// The beasts' strides follow the ground they cover, so their feet don't slide.
-import { abs, cos, floor, fract, max, min, sin, smoothstep, step, still, vec2, vec3, vec4 } from 'claude-code/shader'
+// The beasts' strides follow the ground they cover, so their feet don't slide, and they tip with the slope under them.
+import { abs, clamp, cos, floor, fract, length, max, min, sin, smoothstep, step, still, vec2, vec3, vec4 } from 'claude-code/shader'
 import { sail, sailing } from './boats'
 import { T } from './daylight'
 import { AHEAD, EYE, RIGHT } from './flight'
 import { CLIMBED, CLIMBING, climbAt, FLAG, HUT, shoreAt, SUMMIT } from './places'
-import { shoreOf, villageBack, wolfTime } from './roster'
+import { shoreOf } from './roster'
 import { COLD } from './seasons'
 import { ground, WATER } from './terrain'
 
 /** Figure `i`: where it stands, its heading over the ground, its size, its kind, four numbers for its pose, and whether it is out. */
 export const cast = (i: number) => {
   const want = vec4(shoreOf(i))
-  const shore = vec2(want.z > 0.5 ? shoreAt(want.x, want.y) : vec2(0))
+  const shore = vec2(want.z > 0.5 ? vec2(shoreAt(want.x, want.y) + vec2(0, want.y * want.w)) : vec2(0))
   // `xz` and `lift` for a figure on the ground; `air` for one that is not, as boats and eagles.
   let xz = vec2(0)
   let lift = 0
@@ -24,12 +24,13 @@ export const cast = (i: number) => {
   let kind = 0
   let pose = vec4(0)
   let hide = false
+  let beast = 0
   if (i < 2.5) {
     const s = vec4(sail(i))
     air = vec3(s.xyz)
     flies = true
     dir = vec2(sailing(i, s.w))
-    scale = 0.25
+    scale = 0.2
     hide = COLD > 0.98
   } else if (i < 3.5) {
     // Now and then the eagle sweeps across close in front of the drone, beating its wings, then gliding.
@@ -53,80 +54,101 @@ export const cast = (i: number) => {
     scale = 0.15
     kind = 1
     pose = vec4(T * 7.5, smoothstep(0.75, 0.8, f) * (1 - smoothstep(0.9, 0.95, f)), 0, 0)
-  } else if (i < 5.5) {
-    // The ram wanders the east face of the left summit and grazes, head down, for part of every 14 seconds.
-    const g = fract(T / 14)
-    xz = vec2(-2.3 + 0.12 * sin(T * 0.03), 13.8)
-    dir = vec2(cos(T * 0.03), 0)
-    scale = 0.065
-    kind = 2
-    pose = vec4(xz.x * 38, smoothstep(0.3, 0.45, g) * (1 - smoothstep(0.85, 1, g)), 0, 0)
-  } else if (i < 6.5) {
-    // The snow leopard prowls a ledge on the right summit's west face.
-    xz = vec2(0.8 + 0.22 * sin(T * 0.035), 12.6 + 0.05 * sin(T * 0.05))
-    dir = vec2(cos(T * 0.035), 0)
-    scale = 0.075
-    kind = 3
-    pose = vec4(xz.x * 24, 0, 0, 0)
   } else if (i < 7.5) {
+    // Three rams on the saddle between the summits: each walks eight seconds of every fourteen, then stops and grazes.
+    const k = i - 5
+    const c = (T + k * 5) / 14
+    const f = fract(c) * 14
+    const a = (floor(c) * 8 + min(f, 8)) * 0.075 + k * 2.1
+    xz = vec2(-1.9 + (k - 1) * 0.24 + 0.33 * sin(a), 13.4 - 0.03 * k)
+    dir = vec2(cos(a), 0)
+    scale = 0.045
+    kind = 2
+    beast = 1
+    pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 44, smoothstep(8, 9, f) * (1 - smoothstep(13, 14, f)), 0, 0)
+  } else if (i < 8.5) {
+    // The snow leopard prowls the saddle's east end, back and forth, toward the rams and away.
+    const a = T * 0.078
+    xz = vec2(-0.75 + 0.45 * sin(a), 13.42)
+    dir = vec2(cos(a), 0)
+    scale = 0.055
+    kind = 3
+    beast = 1
+    pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 36, 0, 0, 0)
+  } else if (i < 9.5) {
     xz = vec2(HUT)
-    scale = 0.14
+    scale = 0.1
     kind = 4
     pose = vec4(6, COLD > 0.6 ? 1 : 0, T, 0)
-  } else if (i < 10.5) {
+  } else if (i < 12.5) {
     // The climbers, roped a little apart: waiting at the hut door, on the climb, or on the top waving round the flag.
-    const k = i - 8
-    const u = max(CLIMBED - k * 0.035, 0)
-    xz = vec2(u > 0.0001 ? climbAt(u) : vec2(HUT + vec2(0.08 + k * 0.05, -0.04)))
+    const k = i - 10
+    const u = max(CLIMBED - k * 0.012, 0)
+    xz = vec2(u > 0.0001 ? climbAt(u) : vec2(HUT + vec2(0.07 + k * 0.035, -0.03)))
     dir = vec2(vec2(climbAt(u + 0.01) - climbAt(u - 0.01)) * (CLIMBING < -0.5 ? -1 : 1) + vec2(0.0001, 0))
+    scale = 0.042
     kind = 5
-    pose = vec4(u * 74, abs(CLIMBING) * (u > 0.0001 && u < 0.999 ? 1 : 0), FLAG > 0.5 && CLIMBED > 0.99 ? step(0.5, fract(T / 6 + k * 0.3)) : 0, k < 0.5 ? 6 : k < 1.5 ? 9 : 5)
-  } else if (i < 11.5) {
-    xz = vec2(SUMMIT + vec2(0.02, 0))
-    scale = 0.12
+    pose = vec4(u * 190, abs(CLIMBING) * (u > 0.0001 && u < 0.999 ? 1 : 0), FLAG > 0.5 && CLIMBED > 0.99 ? step(0.5, fract(T / 6 + k * 0.3)) : 0, k < 0.5 ? 6 : k < 1.5 ? 9 : 5)
+  } else if (i < 13.5) {
+    xz = vec2(SUMMIT + vec2(0.015, 0))
+    scale = 0.075
     kind = 6
     pose = vec4(FLAG, 0, 0, 0)
     hide = FLAG <= 0
-  } else if (i < 13.5) {
-    // Two fishers on the bank of the river, one standing and one on a stool, each casting at its own time.
-    xz = vec2(shore + vec2(0, 0.03))
-    dir = vec2(1, -0.3)
+  } else if (i < 15.5) {
+    // Two fishers on the shore under the village, each casting at its own time.
+    xz = vec2(shore)
+    dir = vec2(i < 14.5 ? 1 : -1, -0.35)
+    scale = 0.046
     kind = 7
-    pose = vec4(fract((T + 6 * (i - 12)) / 16), i - 12, 0, 0)
-  } else if (i < 17.5) {
-    const k = i - 14
-    xz = vec2(shore.x, shore.y - 0.14 - 0.06 * (k - 2 * floor(k / 2)))
-    dir = vec2(cos(wolfTime(k)), 0)
-    scale = 0.065
+    pose = vec4(fract((T + 6 * (i - 14)) / 16), i < 14.5 ? 9 : 5, 0, 0)
+  } else if (i < 19.5) {
+    // The wolf pack trots a long loop round the meadow west of the lake, one behind the other.
+    const k = i - 16
+    const a = T * 0.037 - k * 0.1
+    const wide = 1 + 0.12 * (k - 2 * floor(k / 2))
+    xz = vec2(-6 + 1.5 * wide * cos(a), 8.9 + 0.42 * wide * sin(a))
+    dir = vec2(-1.5 * sin(a), 0.42 * cos(a))
+    scale = 0.05
     kind = 8
-    pose = vec4(xz.x * 22, 0, 0, 0)
-  } else if (i < 18.5) {
-    // The fox hunts mice in the meadow east of the village: a few steps, then a leap every 9 seconds.
+    beast = 1
+    pose = vec4(a * 60 + k * 0.37, 0, 0, 0)
+  } else if (i < 20.5) {
+    // The fox hunts mice in the meadow on the lake's near shore: it trots a loop and leaps every 9 seconds.
     const f = fract(T / 9)
     const leap = f > 0.82 && f < 0.97 ? sin(((f - 0.82) / 0.15) * 3.1416) : 0
-    xz = vec2(shore + vec2(0, 0.45))
-    lift = 0.03 * leap
-    dir = vec2(cos(T * 0.05), 0)
-    scale = 0.045
+    const a = T * 0.06
+    xz = vec2(-2 + 0.7 * cos(a), 7.05 + 0.25 * sin(a))
+    lift = 0.022 * leap
+    dir = vec2(-0.7 * sin(a), 0.25 * cos(a))
+    scale = 0.034
     kind = 9
-    pose = vec4(xz.x * 33 + leap * 0.25, 0, 0, 0)
-  } else if (i < 19.5) {
-    // The bear wades along the edge of the river. It sleeps through the winter.
-    xz = vec2(shore - vec2(0, 0.02))
-    dir = vec2(cos(T * 0.025), 0)
-    scale = 0.09
+    beast = 1
+    pose = vec4(a * 41 + leap * 0.25, 0, 0, 0)
+  } else if (i < 21.5) {
+    // The bear ambles along the bank of the east river. It sleeps through the winter.
+    xz = vec2(shore)
+    dir = vec2(cos(T * 0.045), 0)
+    scale = 0.07
     kind = 10
-    pose = vec4(xz.x * 23, 0, 0, 0)
+    beast = 1
+    pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 28, 0, 0, 0)
     hide = COLD > 0.9
   } else {
-    const j = i - 20
-    xz = vec2(shore + vec2(0, villageBack(j)))
-    scale = j < 5.5 ? 0.12 + 0.015 * fract(j * 0.43) : j < 6.5 ? 0.16 : 0.2
+    // The village on the lake's far shore, between the waterfalls: a back row of houses, a front row, and the chapel.
+    const j = i - 22
+    xz = vec2(shore)
+    scale = j < 5.5 ? 0.11 + 0.015 * fract(j * 0.43) : 0.15
     kind = 4
-    pose = vec4(j < 5.5 ? j : j + 1, COLD > 0.6 ? 1 : 0, T, 0)
+    pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
   }
-  const floorY = i > 18.5 ? WATER + 0.01 : -9
-  const at = vec3(flies ? air : vec3(xz.x, (i > 26.5 ? WATER + 0.01 : max(ground(xz, 0), floorY)) + lift, xz.y))
+  // A beast stands on the mean of the ground under its chest and its rump, and tips with the slope between them.
+  const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))
+  const fore = ground(vec2(xz + reach), 0)
+  const aft = ground(vec2(xz - reach), 0)
+  const tip = beast > 0.5 ? clamp(((fore - aft) / (scale * 0.9)) * 0.7, -0.35, 0.35) : pose.w
+  const stand = max((fore + aft) * 0.5, i > 20.5 && i < 21.5 ? WATER + 0.005 : -9)
+  const at = vec3(flies ? air : vec3(xz.x, stand + lift, xz.y))
 
-  return { at, dir, scale: min(scale, 0.49), kind, pose, hide }
+  return { at, dir, scale: min(scale, 0.49), kind, pose: vec4(pose.xyz, tip), hide }
 }

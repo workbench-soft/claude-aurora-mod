@@ -1,7 +1,7 @@
 // The small figures of the flight are drawn from these parts: an ellipse, a limb, a box, a roof and a four-sided patch,
 // each a signed distance, laid over each other with `over`. Each part is painted in one of ten materials. A card writes
 // its material and tone as one shade (`code`) into the trees' picture, as slot 8, and `pinelight` reads it back (`paintOf`).
-import { abs, clamp, cos, dot, floor, length, max, min, mix, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, clamp, cos, dot, floor, fract, length, max, min, mix, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 
 /** The materials, in the order `code` packs them: the ones that touch most often sit side by side. */
 export const DARK = 0
@@ -15,9 +15,10 @@ export const WOOD = 7
 export const LAMP = 8
 export const BLUE = 9
 // A shader holds 24 passes with its tables, and the flight has no room for one more, so the colors are picked by hand.
+// They are as dark as fur, timber and cloth are beside the trees' needles: brighter ones stand out like stickers.
 const color = (m: number) =>
-  vec3(m < 0.5 ? vec3(0.035, 0.03, 0.028) : m < 1.5 ? vec3(0.3, 0.29, 0.27) : m < 2.5 ? vec3(0.42, 0.42, 0.43) : m < 3.5 ? vec3(0.9, 0.9, 0.88) : m < 4.5 ? vec3(0.62, 0.55, 0.42)
-    : m < 5.5 ? vec3(0.62, 0.26, 0.06) : m < 6.5 ? vec3(0.55, 0.07, 0.05) : m < 7.5 ? vec3(0.25, 0.15, 0.08) : m < 8.5 ? vec3(0.05, 0.05, 0.06) : vec3(0.08, 0.18, 0.5))
+  vec3(m < 0.5 ? vec3(0.018, 0.016, 0.015) : m < 1.5 ? vec3(0.13, 0.122, 0.11) : m < 2.5 ? vec3(0.3, 0.3, 0.31) : m < 3.5 ? vec3(0.5, 0.5, 0.48) : m < 4.5 ? vec3(0.34, 0.28, 0.19)
+    : m < 5.5 ? vec3(0.36, 0.14, 0.035) : m < 6.5 ? vec3(0.25, 0.06, 0.04) : m < 7.5 ? vec3(0.105, 0.064, 0.036) : m < 8.5 ? vec3(0.03, 0.03, 0.035) : vec3(0.04, 0.09, 0.27))
 
 /** One material and how light it is, 0 to 1, as one shade from 0.15 to 1. */
 export const code = (material: number, tone: number) => 0.15 + 0.085 * (material + 0.95 * clamp(tone, 0, 1))
@@ -76,4 +77,39 @@ export const turned = (p: vec2, c: vec2, angle: number) => {
   const q = vec2(p - c)
 
   return vec2(c + vec2(q.x * cos(angle) + q.y * sin(angle), q.y * cos(angle) - q.x * sin(angle)))
+}
+
+/** `over` for a shape: `d` its distance, `e` a pixel's blur. */
+export const ink = (drawn: vec2, d: number, e: number, material: number, tone: number) => vec2(over(drawn, fill(d, e), material, tone))
+/** A soft shadow on the ground under a figure, `reach` to each side of its middle. */
+export const shadow = (p: vec2, reach: number) => 0.42 * smoothstep(1, 0.25, length(vec2(p.x / reach, p.y / 0.04)))
+
+/** Where a foot is in its step, `phase` in turns: x runs from 1 ahead to -1 behind while it stands, then swings back to the front, y is how high it is off the ground, 0 to 1. */
+export const tread = (phase: number) => {
+  const f = fract(phase)
+  const air = clamp((f - 0.62) / 0.38, 0, 1)
+
+  return vec2(f < 0.62 ? 1 - (2 * f) / 0.62 : -1 + 2 * air * air * (3 - 2 * air), sin(air * 3.1416))
+}
+/** A foreleg `w` thick from the shoulder `top` to the `foot`, the elbow a little back. */
+export const foreleg = (p: vec2, top: vec2, foot: vec2, w: number) => {
+  const elbow = vec2(mix(top, foot, 0.46) + vec2(-0.08 * top.y, 0))
+
+  return min(limb(p, top, elbow, w * 1.25, w * 0.8), limb(p, elbow, foot, w * 0.8, w * 0.62))
+}
+/** A hind leg from the hip `top` to the `foot`: a broad thigh, the knee forward and the hock back. */
+export const hindleg = (p: vec2, top: vec2, foot: vec2, w: number) => {
+  const knee = vec2(mix(top, foot, 0.4) + vec2(0.2 * top.y, 0))
+  const hock = vec2(mix(top, foot, 0.74) + vec2(-0.14 * top.y, 0))
+
+  return min(limb(p, top, knee, w * 1.9, w), min(limb(p, knee, hock, w, w * 0.68), limb(p, hock, foot, w * 0.68, w * 0.6)))
+}
+/** A fore and a hind leg of a beast, drawn over `drawn`: the hind foot lands at stride `g`, the fore foot `lag` of a stride later.
+ * `feet` is where the fore and the hind foot stand, `step` how far they reach and lift, `w` their widths, `paint` the material and tone. */
+export const legs = (drawn: vec2, p: vec2, e: number, g: number, lag: number, shoulder: vec2, hip: vec2, feet: vec2, step: vec2, w: vec2, paint: vec2) => {
+  const a = vec2(tread(g + lag))
+  const b = vec2(tread(g))
+  const fore = vec2(ink(drawn, foreleg(p, shoulder, vec2(feet.x + a.x * step.x, a.y * step.y), w.x), e, paint.x, paint.y))
+
+  return vec2(ink(fore, hindleg(p, hip, vec2(feet.y + b.x * step.x, b.y * step.y), w.y), e, paint.x, paint.y))
 }
