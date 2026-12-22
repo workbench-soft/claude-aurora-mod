@@ -84,3 +84,11 @@ plain, with the far ranges standing round the whole horizon.
 - **Asked** the 2D view shows everything the old 2D scene showed, from the same code, with a 360° turn added, not a rewrite.
 - **Now** `hooks/backdrop.tsx` draws `./fixed.ts` again in the 2D view, with `isReturning` and `zoom`, as before phase 2. The flight keeps `./sky.ts`, its valley and its village.
 - **Next** the 360° turn goes into `shader-fixed/` itself, keeping its engines.
+
+## 2026-12-22, why the 2D scene can't re-bake as it turns
+
+- **Asked** the person picked a re-bake: the 2D scene's own layers baked again for the new direction as the view turns.
+- **Once** a `once` buffer runs only at the start and at a new size, and may not read values or a moving buffer, so it can't bake again for a new heading.
+- **Every frame** a buffer that keeps its last result unless the heading moved is charged its full bake by the engine's check, since the check can't know the branch. With the nine bakes made so, the check refused the scene: sunlit alone costs 57 ms a frame on a fast GPU, over the 10 ms cap.
+- **Slices** a body-less buffer can take a shapes pass that bakes a slice each frame, charged by its `cover`. Five layers done so take the scene to exactly 24 passes, and each re-bake would sweep across the land over about half a second.
+- **Measured** in a worktree thrown away after: 108.9 MB and the refusal above.
