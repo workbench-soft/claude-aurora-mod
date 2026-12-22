@@ -74,7 +74,7 @@ export const crowd = shapes(
     // Everyone on the ground stands on a soft shadow.
     const shade = kind > 1.5 ? shadow(spot.a.xy, 0.5) : 0
     const lit = fig.y > 0.5 || fig.y > shade ? fig.x : code(DARK, 0)
-    const clear = behind.y < 0.5 || behind.x > depth - 0.1 - 0.04 * depth ? 1 : 0
+    const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x)
 
     return vec4(vec4(depth, lit, 2.9, 1) * (min(max(fig.y, shade), 1) * clear))
   },

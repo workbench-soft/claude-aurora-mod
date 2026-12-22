@@ -43,7 +43,7 @@ export const paintBoat = (spot: Spot, p: vec2, behind: vec4) => {
   const at = vec2(p.y < 0 ? vec2(p.x + 0.004 * sin(p.y * 500 + T * 3), p.y * -1.5) : vec2(p))
   const boat = vec2(boatShape(at, ((depth * 1.2) / (0.9 * size.y)) * (1 + below)))
   // The mirror image lies on water nearer than the boat, and fades away from the hull.
-  const clear = behind.y < 0.5 || behind.x > depth - 0.2 - 0.12 * depth * below ? 1 : 0
+  const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.2 - 0.12 * depth * below - behind.x)
 
   return vec4(vec4(depth, boat.x * mix(1, 0.5, below), 2.6, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
 }

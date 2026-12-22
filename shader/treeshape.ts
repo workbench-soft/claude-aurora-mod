@@ -5,6 +5,10 @@ import { hash1, noise1, noise2, step01 } from './noise'
 import { COLD } from './seasons'
 import { sideLight } from './treekind'
 
+/** How much of a pattern to keep at depth `z`: one whose period is under 3 of the trees' texels (2 points each) fades to its mean,
+ * so it can't shimmer as the camera flies. */
+const keep = (period: number, z: number) => smoothstep(3 * z, 6 * z, period * 1.5 * size.y)
+
 /** `a4` is x across the card, y up it, z the tree's height, w its depth. `b4` is x a draw, w the tree's number plus 5000 times its kind. */
 export const drawTree = (a4: vec4, b4: vec4) => {
   const up = a4.y
@@ -28,7 +32,9 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   // The outline's soft edge: 2.5 pixels near, wider far off, so a far tree is no crisp cut-out.
   const edge = ((2.5 * z) / (1.5 * size.y)) * (1 + 0.8 * smoothstep(7, 22, z))
   // Spruce and larch: a cone of tiers. The larch is wider, with fine ragged twigs.
-  const tier = fract(up * mix(5 + 9 * c, 8 + 8 * c, larch) + b + 0.35 * noise1(up * 3 + cell))
+  // The tiers, the ragged rim and the needles fade out together as the tree gets small.
+  const coarse = keep(tall / 15, z)
+  const tier = mix(0.5, fract(up * mix(5 + 9 * c, 8 + 8 * c, larch) + b + 0.35 * noise1(up * 3 + cell)), coarse)
   const side = dx > 0 ? 17 : 0
   const branch = mix(0.75, 0.68, larch) + mix(0.5, 0.6, larch) * noise1(up * mix(9 + 8 * a, 24 + 12 * a, larch) + cell * 31 + side)
   const taper = pow(clamp(1 - up, 0, 1), mix(0.75 + 0.5 * b, 0.95 + 0.3 * b, larch))
@@ -53,12 +59,12 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   // The pads of a crown stay inside one round dome that fits the card, so no pad is cut off square.
   const dome = vec2(dx / (0.38 * tall), (up - trunk0 - (1 - trunk0) * 0.56) / ((1 - trunk0) * 0.33))
   best = max(best, pads * dot(dome, dome))
-  const rag = noise2(vec2((dx / tall) * 15 + cell, up * 15 + cell * 0.3))
+  const rag = mix(0.5, noise2(vec2((dx / tall) * 15 + cell, up * 15 + cell * 0.3)), coarse)
   best += (rag - 0.5) * mix(1.3, 1.5, broad)
   const soft = (8 * edge) / tall
   const half = mix(cone, tall * (0.24 + 0.1 * broad - 0.07 * birch), pads)
   // A larch is airy. A bare tree keeps its trunk under a thin haze of fine twigs, thicker toward the middle.
-  const fine = noise2(vec2(dx * 60 + cell * 7, up * tall * 60 + cell))
+  const fine = mix(0.5, noise2(vec2(dx * 60 + cell * 7, up * tall * 60 + cell)), coarse)
   const airy = 0.7 + 0.3 * smoothstep(0.25, 0.6, fine)
   const twigs = (0.5 + 0.4 * smoothstep(0.35, 0.65, rag)) * (0.5 + 0.5 * (1 - abs(dx) / (half + 0.0001)))
   // The lowest boughs hang ragged and lift toward the rim, so the cone has no flat cut at its foot.
@@ -78,7 +84,7 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   const snow = max(COLD * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
 
   // A birch trunk is white with dark marks: it goes half way down the snow lane.
-  const bark = birch * stem * (1 - crown) * (fine > 0.4 ? 1 : 0)
+  const bark = birch * stem * (1 - crown) * smoothstep(0.35, 0.45, fine)
 
   // A tuft of grass overlaps the foot, a mound of snow in the cold, so the tree grows out of the land: a low lens with a soft lower edge.
   const out = a4.x / (0.2 * tall)

@@ -52,7 +52,16 @@ export const crests: Buffer = buffer({ size: [2048, 2], float: 32, filter: 'line
   const way = vec2(RIGHT.xz * across + AHEAD.xz * 1.5)
   const k = p.cell.y * 4
 
-  return vec4(crestAt(way, k), crestAt(way, k + 1), crestAt(way, k + 2), k < 1 ? crestAt(way, 3) : 1.5 * (YAW + atan(across, 1.5)) + 0.8)
+  // One loop, so the shader holds the crest's code once, not seven times.
+  let v = vec4(0, 0, 0, 1.5 * (YAW + atan(across, 1.5)) + 0.8)
+  for (let i = 0; i < 4; i += 1) {
+    if (i < 3 || k < 1) {
+      const c = crestAt(way, k + i)
+      v = i < 1 ? vec4(c, v.yzw) : i < 2 ? vec4(v.x, c, v.zw) : i < 3 ? vec4(v.xy, c, v.w) : vec4(v.xyz, c)
+    }
+  }
+
+  return v
 })
 const crestOf = (v: vec4, i: number) => (i < 1 ? v.x : i < 2 ? v.y : i < 3 ? v.z : v.w)
 

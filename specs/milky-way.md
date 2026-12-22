@@ -16,11 +16,11 @@ stay in front of it.
 
 ## How it works: modules, files, data
 
-- **Engine** `shader/milkyway.ts` and `shader-fixed/milkyway.ts`, the same file in both folders.
+- **Engine** `shader/milkyway.ts` and `shader-fixed/milkyway.ts`. The fixed view's copy also holds the real stars' map (`specs/real-stars.md`), so the two files differ.
 - **Band frame** 3 fixed unit vectors: toward the core, along the band, and the band's pole.
   A ray `rd` gets a place along the band, `atan` of its parts on the first 2 vectors, and a
   place across it, its part on the pole.
-- **Baked texture** `galaxy`, a `once` buffer of 416 by 256 texels in 8 bits. It holds the part of
+- **Baked texture** `galaxy`, a `once` buffer of 416 by 256 texels in 8 bits. In the fixed view it is 416 by 364, with the star map in the rows under the band. It holds the part of
   the band a view can see: 1.05 radians along and 0.66 across. Its rgb holds the glow with the
   dust taken out, its alpha holds how thick the stars are. The fade at its edge and the haze low
   over the horizon are baked in.

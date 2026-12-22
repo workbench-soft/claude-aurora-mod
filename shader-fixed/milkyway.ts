@@ -1,9 +1,10 @@
 // The Milky Way: a band of stars, glow and dark dust lanes across the night sky. It is fixed to the world,
-// so it holds while the camera turns. The glow and the dust are drawn once into a texture. The point stars
+// so it holds while the camera turns. The glow and the dust are drawn once into a texture, with the star map of `night` under them. The point stars
 // are drawn each frame and hold a steady light, since a shader that flashes gets stopped.
 import { abs, atan, buffer, clamp, cos, dot, exp, floor, fract, min, mix, sin, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { NIGHT } from './daylight'
+import { starCell, starLight, starTexel } from './night'
 import { fbm2, hash2, noise2, step01 } from './noise'
 import { CLOUDS, ECLIPSE, MOON_FULL, STORM } from './weather'
 
@@ -42,8 +43,34 @@ const galaxyAt = (uv: vec2) => {
   return vec4(vec4((lit + pink) * 0.45, lum * exp(-dust * 2.5)) * edge * mix(0.25, 1, smoothstep(0.03, 0.3, up)))
 }
 
-/** The band, drawn once. It is small, since a read of a large texture costs the picture its sharpness. */
-export const galaxy: Buffer = buffer({ once: true, size: [416, 256], filter: 'linear' }, p => galaxyAt(p.uv))
+/** Rows of the sky's texture: the band's 256, 4 empty, then the star map's 104. */
+const BAND_ROWS = 256
+const STAR_ROW = 260
+const SKY_ROWS = 364
+
+/** The band and the star map, drawn once into one texture, since the flight view has no pass to spare.
+ *  It is small, since a read of a large texture costs the picture its sharpness. */
+export const galaxy: Buffer = buffer({ once: true, size: [416, SKY_ROWS], filter: 'linear' }, p => {
+  const row = floor(p.cell.y)
+  if (row < BAND_ROWS) {
+    return galaxyAt(vec2(p.uv.x, (row + 0.5) / BAND_ROWS))
+  }
+  if (row < STAR_ROW) {
+    return vec4(0)
+  }
+
+  return starTexel(vec2(floor(p.cell.x), row - STAR_ROW))
+})
+
+/** The real stars along a ray, from the star map in the sky's texture (`night`). */
+export const stars = (rd: vec3) => {
+  const at = vec4(starCell(rd))
+  if (at.y < 0) {
+    return vec3(0)
+  }
+
+  return starLight(at, vec4(galaxy.at(vec2(at.z, at.w + STAR_ROW))))
+}
 
 /** One grid of steady point stars: a cell holds a star more often where the band is thick. */
 const bandStars = (g: vec2, n: number, thick: number) => {
@@ -63,7 +90,7 @@ export const milkyWay = (rd: vec3) => {
     return vec3(0)
   }
   const g = vec2(atan(dot(rd, MW_ALONG), dot(rd, MW_CORE)), dot(rd, MW_POLE))
-  const m = vec4(galaxy.sample(vec2((g - MW_FROM) / MW_SPAN)))
+  const m = vec4(galaxy.sample(vec2(vec2((g - MW_FROM) / MW_SPAN) * vec2(1, BAND_ROWS / SKY_ROWS))))
   // Far from the band its grid stretches, so the stars stop there.
   const points = vec3((bandStars(g, 200, m.a) + bandStars(g, 340, m.a) * 0.6) * clamp(2.5 - 4 * abs(g.y), 0, 1))
   const dim = NIGHT * NIGHT * (1 - 0.7 * MOON_FULL * (1 - 0.8 * ECLIPSE)) * (1 - 0.6 * smoothstep(0.5, 0.85, CLOUDS)) * (1 - 0.8 * STORM)

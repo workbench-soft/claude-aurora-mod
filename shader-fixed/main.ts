@@ -12,8 +12,8 @@ import { fogTint } from './fog'
 import { heights, reachNear, reachMid, skyline } from './heightmap'
 import { FADE_IN, lean } from './drift'
 import { shadeLand } from './landlight'
-import { galaxy, milkyWay } from './milkyway'
-import { meteors, stars } from './night'
+import { galaxy, milkyWay, stars } from './milkyway'
+import { meteors } from './night'
 import { farPoint, landUV } from './pan'
 import { step01 } from './noise'
 import { fbmTile } from './noisetex'
@@ -76,7 +76,7 @@ const sky = picture(p => {
   const Y = p.point.y / size.y
   const back = farPoint(p.point)
   const far = vec4(heavens.sample(p.uv))
-  let col = vec3(far.rgb + (stars(back.x / size.y, back.y / size.y) * vec3(0.85, 0.9, 1) + meteors(X, Y, W)) * NIGHT * far.a)
+  let col = vec3(far.rgb + (stars(view(back)) + meteors(X, Y, W)) * NIGHT * far.a)
   // The land's layer slides as the camera turns. Four reads soften it, wider up the frame, where the far range stands.
   const at = landUV(p.uv)
   const soft = mix(0.25, 1, smoothstep(0.25, 0.6, Y))
