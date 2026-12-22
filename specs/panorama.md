@@ -115,3 +115,7 @@ plain, with the far ranges standing round the whole horizon.
 ### 2026-12-22 16:08: red trees in the 2D ring
 
 The tree light still found a tree's distance as `z / rd.z`, the screen's forward axis. In the ring the baked ray points all round, so trees to the sides and behind got a huge or negative distance, and the haze mix overshot into red. The distance is now `z / length(rd.xz)`, and the tree's ground point is `rd.xz * t`.
+
+### 2026-12-22 16:20: the pale wedge in the sky
+
+The Milky Way texture holds one patch of the band, and the star map's rows sit below it in the same texture. A ray off the patch read past its edge into those rows, which drew as a pale wedge with straight sides. The fixed view only showed it once it turned all round. `milkyWay` now clamps the read to the patch, in `shader-fixed/` and `shader/`.

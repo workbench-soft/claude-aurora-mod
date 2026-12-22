@@ -90,7 +90,8 @@ export const milkyWay = (rd: vec3) => {
     return vec3(0)
   }
   const g = vec2(atan(dot(rd, MW_ALONG), dot(rd, MW_CORE)), dot(rd, MW_POLE))
-  const m = vec4(galaxy.sample(vec2(vec2((g - MW_FROM) / MW_SPAN) * vec2(1, BAND_ROWS / SKY_ROWS))))
+  // Off the band's patch the read stays on its faded edge: past it lie the star map's rows, which would show as a pale glow.
+  const m = vec4(galaxy.sample(vec2(clamp(vec2((g - MW_FROM) / MW_SPAN), vec2(0), vec2(1)) * vec2(1, BAND_ROWS / SKY_ROWS))))
   // Far from the band its grid stretches, so the stars stop there.
   const points = vec3((bandStars(g, 200, m.a) + bandStars(g, 340, m.a) * 0.6) * clamp(2.5 - 4 * abs(g.y), 0, 1))
   const dim = NIGHT * NIGHT * (1 - 0.7 * MOON_FULL * (1 - 0.8 * ECLIPSE)) * (1 - 0.6 * smoothstep(0.5, 0.85, CLOUDS)) * (1 - 0.8 * STORM)
