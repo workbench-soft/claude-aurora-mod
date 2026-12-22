@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- In the flight a sideways drag turns the drone all the way round, with the far ranges round the whole horizon.
+- A sideways drag turns the camera all the way round, with the far ranges round the whole horizon. The 2D view now draws the flight's scene with the drone parked at home, so it turns round too; the older sharp fixed scene and its real stars are kept but not drawn.
 - The fixed view's night sky shows the 192 brightest real stars with their true brightness and colour, lined up with the Milky Way, so the constellations show. The random stars stay as a dim field.
 - The backdrop opens at the end of dusk, so the aurora shows for about 2 minutes before the sun rises, and no night is without aurora.
 - A Fly and 2D view button in the band above the prompt switches the backdrop view, from the first moment of a chat. The desktop right-click menu has the same switch.

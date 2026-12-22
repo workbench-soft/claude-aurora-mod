@@ -5,7 +5,7 @@
 - **What** a sideways drag on the bare backdrop turns the camera all the way round, in both views, with a fling that coasts and slows.
 - **Why** the drag pan of `specs/wheel-zoom.md` stops at the scene's edge: 0.15 radians in the flight, about a quarter of the width in the fixed view.
 - **Phase 1, flight** the heading turns freely. The land outside the mapped world fades to a low plain, and the far ranges close into one ring with no seam behind.
-- **Phase 2, fixed view** the baked land becomes a wrap-around picture. Planned here, built after phase 1 is checked in the app.
+- **Phase 2, 2D view** the 2D view draws the flight's scene with the drone parked at home, so it turns all the way round too. The older sharp fixed scene stays in `shader-fixed/` and `hooks/fixed.ts`, built and checked, not drawn.
 - **Limits** the flight shader packs close to the engine's 64 KB and 160 MB caps, so each step stays small and is checked with `claude plugin validate`.
 
 ## 2026-12-22, phase 1: the flight turns all the way round
@@ -30,3 +30,10 @@ plain, with the far ranges standing round the whole horizon.
 - **Behind** the plain behind is plain: no forest, lake or village there.
 - **Fixed view** keeps its old pan until phase 2.
 - **Demo pages** keep the old turn.
+
+## 2026-12-22, phase 2: the 2D view parks the flight
+
+- **Choice** the fixed scene's land is one picture about 100° wide, from a height map that looks north only. All 360° at its sharpness takes about 3.6 times the columns, past the 160 MB cap. The person picked the parked flight over a softer polar rebuild.
+- **How** `hooks/backdrop.tsx` draws `./sky.ts` in both views and gives it `isParked`, 1 in the 2D view. `flown` in `shader/flight.ts` then holds the route at home, as Reduce Motion does. The lean, the zoom and the spin work as in the flight.
+- **Cost** the 2D view loses the real stars of `specs/real-stars.md` and some sharpness: the flight's shader has no room for the star map under its 64 KB. The person chose this knowing it.
+- **Kept** `shader-fixed/` and `hooks/fixed.ts` still build and pass the check, for a later return.

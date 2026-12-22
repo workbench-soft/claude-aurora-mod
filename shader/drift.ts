@@ -20,7 +20,9 @@ const push = (m: number, at: number) => {
 }
 
 /** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. `zoom` is the wheel's, -1 far to 1 close. */
-const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
+const { isParked, isReturning, zoom } = values({ isParked: [0, 1], isReturning: [0, 1], zoom: [-1, 1] })
+/** 1 in the 2D view: the drone stands at home and only turns, leans and zooms. */
+export const PARKED = isParked
 
 /** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. */
 /** Texel 2: the seconds since the first frame, up to a minute. Texel 3: where the mouse last was. Texel 4: the zoom, eased. Texel 5: the zoom the drags have added. Texel 6: the spin, x the radians turned, y its speed. */

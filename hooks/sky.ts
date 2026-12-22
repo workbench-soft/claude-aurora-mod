@@ -219,7 +219,8 @@ const push = (m: number, at: number) => {
   const way = m > 0 ? 1 : -1
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
-const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
+const { isParked, isReturning, zoom } = values({ isParked: [0, 1], isReturning: [0, 1], zoom: [-1, 1] })
+const PARKED = isParked
 const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   let seen = vec3(0, 0, 0)
@@ -367,7 +368,7 @@ const seen = (world: vec3, cam: vec4) => {
   return depth < 1 ? vec2(99, 99) : vec2(((to.x * cos(cam.w) - to.z * sin(cam.w)) / depth + cam.w) * 1.5, (to.y / depth) * 1.5 + 0.305)
 }
 const flown = () => {
-  const at = fract(time / LAP) * (1 - still) * STOPS
+  const at = fract(time / LAP) * (1 - max(still, PARKED)) * STOPS
   const leg = floor(at)
   const s = at - leg
   const a = way(leg + STOPS - 1)

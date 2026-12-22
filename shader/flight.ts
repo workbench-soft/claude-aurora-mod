@@ -8,7 +8,7 @@
 import { buffer, cos, dot, floor, fract, max, sin, size, sqrt, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
-import { HORIZON, LEAN, SPIN, ZOOM } from './drift'
+import { HORIZON, LEAN, PARKED, SPIN, ZOOM } from './drift'
 import { flagUpAt } from './places'
 import { struck, travelled } from './travel'
 
@@ -58,9 +58,9 @@ const seen = (world: vec3, cam: vec4) => {
   return depth < 1 ? vec2(99, 99) : vec2(((to.x * cos(cam.w) - to.z * sin(cam.w)) / depth + cam.w) * 1.5, (to.y / depth) * 1.5 + 0.305)
 }
 
-// A smooth curve through the waypoints. With reduced motion the camera stays home.
+// A smooth curve through the waypoints. With reduced motion, and in the 2D view (`PARKED`), the camera stays home.
 const flown = () => {
-  const at = fract(time / LAP) * (1 - still) * STOPS
+  const at = fract(time / LAP) * (1 - max(still, PARKED)) * STOPS
   const leg = floor(at)
   const s = at - leg
   const a = way(leg + STOPS - 1)
