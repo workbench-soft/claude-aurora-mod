@@ -11,8 +11,9 @@ import { snowfall } from './snow'
 import { rainfall } from './storm'
 import { summitClouds } from './summitclouds'
 import { view } from './terrain'
+import { wisps } from './wisps'
 
-/** What hangs in front of the land, laid over `under`: summit and lens clouds, mist, rain, snow, fireflies. */
+/** What hangs in front of the land, laid over `under`: summit and lens clouds, mist, rain, snow, fireflies, ball lightning and wandering lights. */
 const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number, H: number) => {
   let col = vec3(under)
   // The summits stay inside this band of the screen, `H` being the height on it. Their clouds fade in as the summits rise into it in the opening tilt.
@@ -25,7 +26,7 @@ const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number, H: num
   }
   col = vec3(rainfall(vec3(groundMist(col, fogTint(haze), X, Y)), haze, X, Y))
 
-  return vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
+  return vec3(snowfall(col, haze, X, Y) + fireflies(X, Y) + wisps(X, Y, W))
 }
 
 /** The veils over black in rgb, and in a how much of what lies behind them shows. */

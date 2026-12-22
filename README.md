@@ -5,7 +5,9 @@ living mountain scene behind the chat and adds a session dashboard.
 
 - **Backdrop** an aurora and the Milky Way over snowy mountains, drawn on the GPU. A day lasts
   5 minutes and a season lasts 5 days. Each day has its own weather: clouds,
-  fog, storms with lightning, rainbows, snow and blizzards.
+  fog, storms with lightning, rainbows, snow and blizzards. Now and then a ball
+  of lightning floats low through a storm, and on some nights a pale wandering
+  light drifts over the forest (`specs/night-lights.md`).
 - **Two views** a drone flight over a lake with boats, waterfalls and three
   kinds of trees, and a sharper fixed view.
 - **Life in the flight** boats sail round the lake. An eagle sometimes sweeps

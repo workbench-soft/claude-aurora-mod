@@ -215,6 +215,7 @@ const MOON_SIDE = 1 - 2 * step01(fract(DAY_NO / 8) - 0.5)
 const ECLIPSE = step01(daily(17.9) - 0.5) * smoothstep(0.8, 0.95, MOON_FULL) * smoothstep(0.1, 0.03, min(PHASE, 1 - PHASE))
 const WIND = daily(11.9) * 6.2832
 const FIREFLIES = smoothstep(0.45, 0.8, daily(15.3))
+const WANDERERS = smoothstep(0.7, 0.85, daily(29.9))
 const CIRRUS = smoothstep(0.3, 0.9, daily(21.7)) * (1 - OPEN)
 const CAPS = smoothstep(0.5, 0.8, daily(19.3)) * (1 - OPEN)
 const LENS = smoothstep(0.6, 0.85, daily(25.7)) * (1 - OPEN)
@@ -965,6 +966,35 @@ const fireflies = (X: number, Y: number) => {
   return vec3(vec3(0.85, 1, 0.35) * glow * OUT * smoothstep(0.36, 0.2, Y))
 }
 
+// ---- shader-fixed/wisps.ts
+const orb = (X: number, Y: number, at: vec2, r: number) => {
+  const d = vec2(vec2(X, Y) - at)
+  const q = dot(d, d) / (r * r)
+  return exp(-q) * 1.6 + 0.25 * exp(-q * 0.04)
+}
+const BALL_SLOT = floor(T / 24)
+const BALL_AGE = fract(T / 24) / 0.4
+const BALL = step01(0.25 - hash1(BALL_SLOT * 5.3)) * smoothstep(0.5, 0.8, STORM) * (1 - COLD) * step01(1 - BALL_AGE)
+  * smoothstep(0, 0.08, BALL_AGE) * (0.7 + 0.3 * noise1(T * 23)) * (1 + 3 * smoothstep(0.9, 1, BALL_AGE))
+const WISP_SLOT = floor(T / 45)
+const WISP_AGE = fract(T / 45)
+const WISP = step01(0.6 - hash1(WISP_SLOT * 7.7)) * WANDERERS * NIGHT * (1 - STORM) * smoothstep(0, 0.15, WISP_AGE) * smoothstep(1, 0.8, WISP_AGE)
+  * smoothstep(-0.7, 0.4, sin(T * 0.45 + hash1(WISP_SLOT * 2.3) * 6.2832))
+const wisps = (X: number, Y: number, W: number) => {
+  let col = vec3(0)
+  if (BALL > 0) {
+    const x = W * (0.2 + 0.6 * hash1(BALL_SLOT * 2.7)) + (hash1(BALL_SLOT * 4.1) - 0.5) * 0.24 * BALL_AGE + 0.01 * (noise1(T * 1.7) - 0.5)
+    const y = 0.12 + 0.12 * hash1(BALL_SLOT * 3.9) + 0.012 * sin(T * 2.3) + 0.015 * (noise1(T * 1.3 + 9) - 0.5)
+    col = vec3(col + vec3(1, 0.78, 0.5) * BALL * orb(X, Y, vec2(x, y), 0.005))
+  }
+  if (WISP > 0) {
+    const x = W * (0.25 + 0.5 * hash1(WISP_SLOT * 1.9)) + (hash1(WISP_SLOT * 6.1) - 0.5) * 0.5 * WISP_AGE + 0.04 * sin(T * 0.13)
+    const y = 0.08 + 0.14 * hash1(WISP_SLOT * 8.3) + 0.01 * sin(T * 0.31)
+    col = vec3(col + vec3(0.5, 0.9, 1) * WISP * orb(X, Y, vec2(x, y), 0.0045))
+  }
+  return col
+}
+
 // ---- shader-fixed/veils.ts
 const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number, H: number) => {
   let col = vec3(under)
@@ -976,7 +1006,7 @@ const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number, H: num
     col = vec3(mix(under, capped, mix(1, smoothstep(0.35, 0.5, H), TILTING)))
   }
   col = vec3(rainfall(vec3(groundMist(col, fogTint(haze), X, Y)), haze, X, Y))
-  return vec3(snowfall(col, haze, X, Y) + fireflies(X, Y))
+  return vec3(snowfall(col, haze, X, Y) + fireflies(X, Y) + wisps(X, Y, W))
 }
 const veils: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
   const W = size.x / size.y

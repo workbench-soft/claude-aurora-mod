@@ -2,7 +2,7 @@
 // Engines: flight (the camera's path), terrain (the land), strata and land (where each pixel meets it),
 // atlas (the ground from above), landlight, ranges (the far ridgelines), pines, treekind, treeshape, pinelight, forest, fog,
 // lake, falls, water (both, drawn small), crowd (the boats, beasts, people and village, placed by cast),
-// fireflies, highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
+// fireflies, wisps (ball lightning and wandering lights), highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
 // weather (each day's draw), seasons and film (the grade laid over the finished picture).
 import { atan, dot, length, max, mix, normalize, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { halo, moon, skyColor, sunDisc } from './atmosphere'
@@ -28,6 +28,7 @@ import { rockTile } from './rocktile'
 import { AURORA_SEASON } from './seasons'
 import { snowfall } from './snow'
 import { waters } from './water'
+import { wisps } from './wisps'
 import { lightning, rainfall } from './storm'
 import { heights } from './heights'
 import { runs, skyline, strata } from './strata'
@@ -75,7 +76,7 @@ const sky = picture(p => {
   }
   col = vec3(snowfall(vec3(rainfall(col, haze, X, Y)), haze, X, Y))
   if (H <= 0.36) {
-    col = vec3(col + fireflies(p.uv, p.point))
+    col = vec3(col + fireflies(p.uv, p.point) + wisps(p.uv, X, Y, W))
   }
 
   return vec4(grade(col, p.uv, rd, haze) * FADE_IN, FADE_IN)
