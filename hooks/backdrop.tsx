@@ -29,12 +29,11 @@ export function registerBackdrop(on: Parameters<Register>[0]) {
     return { text: (await read($, isFlying)) ? 'Backdrop: drone flight.' : 'Backdrop: sharp fixed view.' }
   })
 
-  // A wheel up, toward the top, comes closer. The fixed view's land has no room past the window, so it stops at home.
+  // A wheel up, toward the top, comes closer, and a wheel down goes farther, in both views.
   on('ui.scroll', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.origin.kind === 'person' && e.pointer !== undefined) {
-      const low = (await read($, isFlying)) ? -1 : 0
+    if (e.origin.kind === 'person') {
       const by = Math.max(-3, Math.min(3, e.by))
-      await update($, zoom, z => Math.max(low, Math.min(1, Math.round((z - by * TICK) * 100) / 100)), { lasts: 'transcript' })
+      await update($, zoom, z => Math.max(-1, Math.min(1, Math.round((z - by * TICK) * 100) / 100)), { lasts: 'transcript' })
     }
 
     return next(e)
@@ -48,11 +47,10 @@ export function registerBackdrop(on: Parameters<Register>[0]) {
     const { Shader, Svg } = $.ui.resolve(e)
     // The live scene plays over the starry Svg, which shows alone where shaders don't play.
     const still = <Svg source={SCENE} alt={ALT} isInteractive />
-    const flying = await read($, isFlying)
-    const values = { isReturning: (await read($, isReturning)) ? 1 : 0, zoom: Math.max(flying ? -1 : 0, await read($, zoom)) }
+    const values = { isReturning: (await read($, isReturning)) ? 1 : 0, zoom: await read($, zoom) }
 
     // Each module path stays a literal, so the engine finds both shaders.
-    return flying ? (
+    return (await read($, isFlying)) ? (
       <Shader module="./sky.ts" values={values}>{still}</Shader>
     ) : (
       <Shader module="./fixed.ts" values={values}>{still}</Shader>

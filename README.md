@@ -78,9 +78,9 @@ farther. The plan is in `specs/wheel-zoom.md`.
   show (`/band`).
 - **Flight** the drone moves up to 1 forward along its heading, or 3 back and
   0.9 up, eased over about half a second (`DOLLY` in `shader/flight.ts`).
-- **Fixed view** the land comes up to 1.35 times closer and the sky half as
-  much (`shader-fixed/pan.ts`). Home is the farthest, since the land layer has
-  no room past the window.
+- **Fixed view** the land comes up to 1.35 times closer or shrinks to 0.8,
+  and the sky moves half as much (`shader-fixed/pan.ts`). Far, the land shrinks
+  toward the window's bottom, where its baked edge is.
 - **Lasts** with the conversation, like `/flight`.
 
 In the fixed view whole layers slide (`shader-fixed/pan.ts`). The land layer

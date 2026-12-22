@@ -183,7 +183,7 @@ const lean: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p =>
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
-const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, 0, 1)
+const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, -1, 1)
 const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.15), -1, 1))
 const SPENT = clamp(vec4(lean.at(vec2(3, 0))).x, 0, 60)
 const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
@@ -193,13 +193,17 @@ const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
 // ---- shader-fixed/pan.ts
 const PAN = 0.02 * sin(T * 0.05)
 const PAN_FAR = PAN * 0.5
-const LEAN_X = LEAN.x * max(0.97 * (((MARGIN - 1) * 0.5 * size.x) / size.y - 0.02), 0.003)
+const LAND_ZOOM = 1 + ZOOM * (ZOOM > 0 ? 0.35 : 0.2)
+const SKY_ZOOM = 1 + ZOOM * (ZOOM > 0 ? 0.175 : 0.1)
+const ANCHOR = ZOOM > 0 ? 0.5 : 0
+const LEAN_X = LEAN.x * max(0.97 * (((MARGIN - max(1, 1 / LAND_ZOOM)) * 0.5 * size.x) / size.y - 0.02), 0.003)
 const LEAN_Y = LEAN.y * 0.97 * 0.5 * (MARGIN_Y - 1)
-const LAND_ZOOM = 1 + 0.35 * ZOOM
-const SKY_ZOOM = 1 + 0.175 * ZOOM
-const enlarged = (point: vec2, by: number) => vec2(size * 0.5 + vec2(point - size * 0.5) / by)
+const enlarged = (point: vec2, by: number) => {
+  const at = vec2(size.x * 0.5, size.y * ANCHOR)
+  return vec2(at + vec2(point - at) / by)
+}
 const landUV = (uv: vec2) =>
-  vec2(0.5 + ((uv.x - 0.5) / LAND_ZOOM + ((PAN + LEAN_X) * size.y) / size.x) / MARGIN, 0.5 + ((uv.y - 0.5) / LAND_ZOOM + LEAN_Y + DIP) / MARGIN_Y)
+  vec2(0.5 + ((uv.x - 0.5) / LAND_ZOOM + ((PAN + LEAN_X) * size.y) / size.x) / MARGIN, 0.5 + ((uv.y - ANCHOR) / LAND_ZOOM + ANCHOR - 0.5 + LEAN_Y + DIP) / MARGIN_Y)
 const nearPoint = (point: vec2) => vec2(enlarged(point, LAND_ZOOM) + vec2(LEAN_X, LEAN_Y + DIP) * size.y)
 const farPoint = (point: vec2) => vec2(enlarged(point, SKY_ZOOM) + vec2(PAN_FAR + LEAN_X * 0.5, LEAN_Y * 0.5 + DIP) * size.y)
 

@@ -30,7 +30,7 @@ const push = (m: number, at: number) => {
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
 
-/** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. `zoom` is the wheel's, 0 home to 1 close. */
+/** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. `zoom` is the wheel's, -1 far to 1 close. */
 const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
 
 /** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. Texel 2: where the mouse last was. Texel 3: the seconds since the first frame, up to a minute. Texel 4: the zoom, eased. */
@@ -58,8 +58,8 @@ export const lean: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' 
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
-/** The zoom this frame, eased: 0 home, 1 close. */
-export const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, 0, 1)
+/** The zoom this frame, eased: -1 far, 0 home, 1 close. */
+export const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, -1, 1)
 /** The lean this frame, from -1 to 1 each way: 0.85 pan and 0.15 look. The clamp tells the cost check its range. */
 export const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.15), -1, 1))
 

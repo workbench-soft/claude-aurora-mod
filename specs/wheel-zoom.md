@@ -5,7 +5,7 @@
 - **What** the mouse wheel over the band above the prompt brings the camera closer or takes it farther.
 - **Why the band** the app gives the backdrop no wheel. The wheel over the chat scrolls the chat, and a mod hears the wheel only over a `Pane` or the `AbovePrompt` band (`ui.scroll`).
 - **Flight view** the drone moves forward along its heading, or back and up, eased over about half a second.
-- **Fixed view** the land comes closer, the sky half as much. The default is the farthest, since the land layer has no room past the window.
+- **Fixed view** the land comes up to 1.35 times closer or goes to 0.8 times its size, the sky half as much.
 - **Lasts** with the conversation, like `/flight`.
 
 ## 2026-12-22
@@ -19,7 +19,7 @@ shows it again when hidden.
 
 ### How it works: modules, files, data
 
-- **Hook** `hooks/backdrop.tsx` answers `ui.scroll` on `AbovePrompt`. Each tick moves the atom `zoom` by 0.1 against `e.by`, so a wheel up comes closer. It holds `zoom` to -1 to 1 in the flight and 0 to 1 in the fixed view, then redraws the backdrop. The band's own scroll goes on through `next(e)`.
+- **Hook** `hooks/backdrop.tsx` answers `ui.scroll` on `AbovePrompt`. Each tick moves the atom `zoom` by 0.1 against `e.by`, so a wheel up comes closer. It holds `zoom` to -1 to 1, then redraws the backdrop. The band's own scroll goes on through `next(e)`.
 - **Values** both `Shader`s get `zoom` beside `isReturning` in `values`.
 - **State** `shader/drift.ts` and `shader-fixed/drift.ts` grow `lean` to 5 texels. Texel 4 eases toward `zoom` with a time of 0.4 s and gives `ZOOM`.
 - **Flight** `pose` in `shader/flight.ts` adds `ZOOM` along the heading: up to 1 forward and 0.15 up when closer, up to 3 back and 0.9 up when farther. The rise keeps the camera clear of the slopes it backs into.
@@ -30,3 +30,8 @@ shows it again when hidden.
 - **Band only** the wheel elsewhere stays the app's: over the chat it scrolls the chat.
 - **Reduce Motion** the zoom still follows the wheel, since the person asks for it.
 - **Demo pages** they keep no zoom yet.
+
+## 2026-12-22, second pass
+
+- **Far in the fixed view** the person asked for a move back in the fixed view too. Far, `shader-fixed/pan.ts` shrinks the land to 0.8 toward the window's bottom, where the baked layer has its edge. Sky shows over the top, since the layer reads clear past it. The lean's room across shrinks to what the smaller land leaves.
+- **No pointer check** the first hook took a tick only with `e.pointer`. The desktop sends no pointer, so the wheel did nothing there. Any tick from the person counts now.
