@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- In the terminal's fullscreen layout, messages, tool rows and command output sit on a dark fill as wide as their text, so the scene no longer shows through the spaces between words.
 - The terminal scene is calmer and fuller: gentler colours, a sun glow with no ring, dark seas on the moon, a shooting star now and then by night, soft clouds by day, a far ridge in haze and pines along the near ridge.
 - The terminal scene's first night shows a crescent moon, and every night has a moon. Before, a reload started on a new moon, so the moon was dark.
 - The terminal scene's sun and moon are round. The moon runs from crescent to full disc over 8 days, as on the desktop. The sky no longer flashes between frames.

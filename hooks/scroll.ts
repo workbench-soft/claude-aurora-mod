@@ -4,6 +4,8 @@
 // The desktop app sends no `onScreen` yet (checked 2026-12-22), so there this stays 0 until it does.
 import type { Register } from 'claude-code'
 
+import { card, isOverScene } from './terminal-cards'
+
 const order: string[] = []
 const known = new Set<string>()
 const shown = new Set<string>()
@@ -42,13 +44,13 @@ export function registerChatScroll(on: Parameters<Register>[0]) {
       $.ui.invalidate('ui.render')
     }
 
-    return next(e)
+    return isOverScene(e) ? card($.ui.resolve(e).Box, await next(e)) : next(e)
   })
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
     if (seen(e.requestId, e.props.onScreen)) {
       $.ui.invalidate('ui.render')
     }
 
-    return next(e)
+    return isOverScene(e) ? card($.ui.resolve(e).Box, await next(e)) : next(e)
   })
 }

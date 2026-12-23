@@ -6,6 +6,7 @@ import { BACKDROP, STYLE, problems, theme } from './look'
 import { EMPTY } from './stats'
 import { registerViewSwitch } from './switch'
 import { registerTerminal } from './terminal'
+import { registerTerminalCards } from './terminal-cards'
 import { registerTracking } from './track'
 import { registerViews } from './views'
 
@@ -44,4 +45,5 @@ export const register: Register = on => {
   registerViews(on)
   registerViewSwitch(on)
   registerTerminal(on)
+  registerTerminalCards(on)
 }
