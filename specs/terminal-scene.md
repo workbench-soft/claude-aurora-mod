@@ -7,6 +7,7 @@
 - **How** an `Underlay` layer holds one `Raster`, a grid of coloured cells. Each cell is a quadrant block, such as `▚`, so it shows 2 by 2 pixels in two colours. A timer repaints it 8 times a second with `$.ui.blit`.
 - **Readable** the scene shows only in cells the chat leaves blank, and its colours stay dim.
 - **Desktop** keeps its GPU backdrop. This scene draws on the terminal alone.
+- **Sharper** `/sky` opens a pane with the same scene as a true pixel picture, in a terminal that shows pictures, such as Ghostty.
 
 ## What it does for the person
 
@@ -56,3 +57,10 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 - **Changes** the new `hooks/terminal-colour.ts` rounds the colours, with a dither, until 1000 pairs or fewer remain. Stars go back to font glyphs (`·`, `•`, `*`) in cells of open sky, as in the first version: as 1 pixel of 4 they looked dim and square. A space cell's foreground now matches its background, so it adds no pair. A test checks a wide frame's count.
 - **Steps** this entry, then the rounding and its test.
 - **Docs** CHANGELOG.
+
+### 2026-12-23 Show the scene in true pixels in a pane
+
+- **Why** the ask was the best resolution possible. Behind the chat a cell holds 2 by 2 pixels at most. Ghostty, kitty and iTerm2 can show real pictures, but only in a pane or the band, so `/sky` opens a pane with the scene as a picture.
+- **Changes** the scene's colours move to `hooks/night.ts`, shared by both. The new `hooks/sky-picture.ts` paints RGBA pixels, about 6 across and 12 down a cell, and `hooks/sky-pane.tsx` registers `/sky`, draws an `Image` and swaps its source 6 times a second with `$.ui.blit`. A terminal with no picture support shows the `alt` line.
+- **Steps** this entry, then the shared colours, then the pane with its test, then the docs.
+- **Docs** README commands and features, CHANGELOG.
