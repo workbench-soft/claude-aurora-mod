@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import { MOST_PAIRS, countPairs } from '../hooks/terminal-colour'
 import { lightAt } from '../hooks/day'
-import { ridge } from '../hooks/night'
+import { ridge } from '../hooks/land'
 import { frame } from '../hooks/terminal-scene'
 
 const cells = (base64: string) => new Uint32Array(Uint8Array.fromBase64(base64).buffer)
