@@ -4,7 +4,7 @@
 
 - **What** Claude Code in a terminal shows a moving aurora over stars and dark mountains behind the chat.
 - **Where** the terminal's fullscreen layout only. The terminal's main screen has no layer behind the chat.
-- **How** an `Underlay` layer holds one `Raster`, a grid of coloured cells. Each cell is a `▀` half block, so it shows two colours stacked. A timer repaints it 8 times a second with `$.ui.blit`.
+- **How** an `Underlay` layer holds one `Raster`, a grid of coloured cells. Each cell is a quadrant block, such as `▚`, so it shows 2 by 2 pixels in two colours. A timer repaints it 8 times a second with `$.ui.blit`.
 - **Readable** the scene shows only in cells the chat leaves blank, and its colours stay dim.
 - **Desktop** keeps its GPU backdrop. This scene draws on the terminal alone.
 
@@ -21,7 +21,7 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 
 ## How it works: modules, files, data
 
-- **`hooks/terminal-scene.ts`** a pure function, `frame(columns, rows, seconds)`, gives the cells of one frame as the base64 that `Raster` takes. It works out a colour for each half of a cell, the top half as the `▀` glyph's colour and the bottom half as the background. It draws the sky gradient, hashed stars that twinkle, aurora curtains from summed sine waves and a ridge from summed sine waves with snow near the tops.
+- **`hooks/terminal-scene.ts`** a pure function, `frame(columns, rows, seconds)`, gives the cells of one frame as the base64 that `Raster` takes. It works out the colour of 4 pixels in each cell, then picks the quadrant block and the two colours that match them best. It draws the sky gradient, hashed stars that twinkle, aurora curtains from summed sine waves and a ridge from summed sine waves with snow near the tops.
 - **`hooks/terminal.tsx`** answers `ui.render` for `Underlay` with a `Raster` the size of the window. It keeps one `$.clock.every(125)` timer that blits the next frame. A refused blit, such as the layer being gone, stops the timer, and the next draw starts it again.
 - **`hooks/register.tsx`** registers the terminal hook beside the others.
 - **`tests/terminal-scene.test.ts`** decodes a frame and checks its size, the dark sky, the ridge and the motion.
@@ -31,6 +31,7 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 - The main screen layout of the terminal raises no `Underlay`, so the scene needs fullscreen.
 - Text cells and a cell beside a glyph keep the interface's look, so the scene shows as background colour there.
 - A light terminal theme still gets the night sky.
+- A cell holds two colours, so 4 pixels of 3 or 4 colours lose some detail.
 
 ## Changes
 
@@ -43,7 +44,7 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 
 ### 2026-12-23 Make the terminal scene less pixelated
 
-- **Why** the scene looked blocky: one colour per cell, sharp curtain edges and rays one column wide.
-- **Changes** `hooks/terminal-scene.ts` draws each cell as a `▀` half block with two colours, softens the curtains' lower edge and widens the rays. The test checks the half blocks.
+- **Why** the scene looked blocky: one colour per cell, sharp curtain edges and rays one column wide. The ask was the best resolution the terminal allows. A `Raster` takes only width-1 characters of the BMP, so the finer sextant blocks are out, and an `Underlay` holds no `Image`. Quadrant blocks are the finest grid left.
+- **Changes** `hooks/terminal-scene.ts` draws each cell as the quadrant block and two colours that best fit its 2 by 2 pixels, softens the curtains' lower edge and widens the rays. The test checks the quadrant blocks.
 - **Steps** this entry, then the scene and its test.
 - **Docs** CHANGELOG.

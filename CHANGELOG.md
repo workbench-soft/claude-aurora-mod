@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The terminal scene is sharper and softer: each cell draws 2 by 2 pixels with quadrant blocks, the curtains fade at their lower edge, and the rays are wider.
 - Claude Code in a terminal shows its own scene behind the chat: aurora curtains swaying over stars and a snowy ridge. It shows in the terminal's fullscreen layout, which `/tui` turns on.
 - A drag up or down on the bare mountains now tilts the view, toward the sky or back to the land, in both views. To zoom, tap and then press again at once and drag: up comes closer, down goes farther.
 - A big river winds down the valley behind home in the flight view, with four small sailing boats with red and blue hulls on it. The valley's village now stands on both its banks: red, yellow and blue painted houses, with the stave church on the west bank. Every third lap of the flight flies low down that valley, over the river and the village.

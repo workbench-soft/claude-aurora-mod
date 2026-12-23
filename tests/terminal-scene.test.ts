@@ -11,11 +11,13 @@ test('a frame fills the window with a dark sky, a ridge and moving aurora', asyn
   const b = cells(frame(columns, rows, 11))
 
   expect(a.length).toBe(columns * rows * 3)
+  // Each cell is a quadrant block or a space, so it holds 2 by 2 pixels.
+  expect([0x20, 0x2598, 0x259d, 0x2580, 0x2596, 0x258c, 0x259e, 0x259b]).toContain(a[0])
   // The top left is sky: a dark background, no default colour.
   expect((a[2] ?? 0) & 0xffffff).toBeLessThan(0x303030)
   // The bottom row is the ridge in every column.
   const bottom = (rows - 1) * columns * 3
-  expect(rows - ridge(0, rows)).toBeLessThan(rows)
+  expect(ridge(0, rows * 2)).toBeGreaterThan(2)
   expect(a[bottom + 2]).toBe(b[bottom + 2])
   // The aurora moves between frames.
   expect(a.some((word, i) => word !== b[i])).toBe(true)
