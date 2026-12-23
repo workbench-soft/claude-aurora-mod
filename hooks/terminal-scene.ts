@@ -3,6 +3,8 @@
 import { fitPalette } from './terminal-colour'
 
 import { STAR, colourAt, hash, mix, twinkleAt } from './night'
+import { lightAt } from './day'
+import type { Light } from './day'
 import type { Rgb } from './night'
 
 const SKY_TOP: Rgb = [4, 6, 14]
@@ -15,11 +17,11 @@ const QUADRANTS = [0x20, 0x2598, 0x259d, 0x2580, 0x2596, 0x258c, 0x259e, 0x259b]
 const pack = ([r, g, b]: Rgb) => (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)
 
 /** The colour of pixel (px, py); a pixel is half a cell wide and half a cell tall. */
-const pixel = (px: number, py: number, high: number, s: number) => colourAt(px / 2, py, high, s, GLOW)
+const pixel = (px: number, py: number, high: number, s: number, light: Light) => colourAt(px / 2, py, high, s, GLOW, light)
 
 /** A star's glyph and colour in a cell of open sky, or null: a font glyph stays crisper than a pixel. */
-function star(x: number, y: number, rows: number, bg: Rgb, s: number): [number, Rgb] | null {
-  const twinkle = twinkleAt(x, y, rows, s)
+function star(x: number, y: number, rows: number, bg: Rgb, s: number, light: Light): [number, Rgb] | null {
+  const twinkle = twinkleAt(x, y, rows, s, light)
   return twinkle === null ? null : [STARS[Math.floor(hash(y, x) * STARS.length)] ?? 0xb7, mix(bg, STAR, twinkle)]
 }
 
@@ -43,17 +45,18 @@ function fit(quad: Rgb[]): [number, Rgb, Rgb] {
   return best
 }
 
-/** The cells of one frame, `columns * rows` triplets of glyph, foreground and background, base64. */
+/** The cells of one frame, `seconds` after the first draw: `columns * rows` triplets of glyph, foreground and background, base64. */
 export function frame(columns: number, rows: number, seconds: number): string {
   const words = new Uint32Array(columns * rows * 3)
   const high = rows * 2
+  const light = lightAt(seconds, columns, high)
 
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < columns; x++) {
-      const quad = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => pixel(x * 2 + dx!, y * 2 + dy!, high, seconds))
+      const quad = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => pixel(x * 2 + dx!, y * 2 + dy!, high, seconds, light))
       const at = (y * columns + x) * 3
       const sky = mean(quad)
-      const lit = star(x, y, rows, sky, seconds)
+      const lit = star(x, y, rows, sky, seconds, light)
 
       if (lit !== null) {
         ;[words[at], words[at + 1], words[at + 2]] = [lit[0], pack(lit[1]), pack(sky)]

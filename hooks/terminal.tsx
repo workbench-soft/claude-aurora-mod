@@ -13,7 +13,14 @@ type Dollar = Pick<CoreEngineInterface, 'clock' | 'ui'>
 let size = { columns: 0, rows: 0 }
 let timer: Timer | null = null
 
-const seconds = async ($: Dollar) => (await $.clock.now()) / 1000
+/** When the scene first drew, so the day starts at dusk, as the desktop's does. */
+let born: number | null = null
+
+async function seconds($: Dollar) {
+  const now = (await $.clock.now()) / 1000
+  born ??= now
+  return now - born
+}
 
 function start($: Dollar) {
   if (timer !== null) return

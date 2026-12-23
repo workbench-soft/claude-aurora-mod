@@ -28,3 +28,9 @@ test('a frame fills the window with a dark sky, a ridge and moving aurora', asyn
 test('a wide frame keeps within the colour pairs the terminal paints at once', async () => {
   expect(countPairs(cells(frame(240, 70, 37)))).toBeLessThanOrEqual(MOST_PAIRS)
 })
+
+test('the scene runs the desktop day: dark at midnight, a lighter sky at noon', async () => {
+  const sky = (seconds: number) => (cells(frame(80, 30, seconds))[2] ?? 0) & 0xff
+  // The first draw is the end of dusk. Midnight comes 60 seconds later and noon 210.
+  expect(sky(210)).toBeGreaterThan(sky(60) + 40)
+})

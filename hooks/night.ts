@@ -1,13 +1,12 @@
 // The terminal scene's night: sky, aurora, ridge and stars, drawn in the cells behind the chat.
 // x counts cells across; y counts pixels down a scene `high` pixels tall.
+import type { Light } from './day'
+
 export type Rgb = [number, number, number]
 
-const SKY_TOP: Rgb = [4, 6, 14]
-const SKY_LOW: Rgb = [12, 20, 44]
 const GREEN: Rgb = [34, 214, 140]
 const VIOLET: Rgb = [128, 84, 255]
-const LAND: Rgb = [8, 11, 20]
-const SNOW: Rgb = [62, 70, 96]
+const MOON: Rgb = [200, 206, 222]
 export const STAR: Rgb = [230, 236, 255]
 
 export const clamp = (v: number) => Math.max(0, Math.min(1, v))
@@ -35,23 +34,35 @@ export function aurora(x: number, y: number, high: number, s: number) {
   return { glow: clamp(hang * band * rays), height: clamp(rise / 0.35) }
 }
 
-/** The colour at a point, with the aurora tinting the sky by up to `strength`. */
-export function colourAt(x: number, y: number, high: number, s: number, strength: number): Rgb {
+/** How much a disc of `radius` pixels and its halo cover a point, for a disc at (x, y) in cells and pixels. */
+function disc(x: number, y: number, at: { x: number; y: number }, radius: number, halo: number) {
+  const d = Math.hypot((x - at.x) * 2, y - at.y)
+  return Math.max(clamp(radius + 0.5 - d), halo * Math.exp(-d / (radius * 3)))
+}
+
+/** The colour at a point, with the aurora tinting the night sky by up to `strength`. */
+export function colourAt(x: number, y: number, high: number, s: number, strength: number, light: Light): Rgb {
   const top = high - ridge(x, high)
 
   if (y >= top) {
     const cap = clamp((high - top - high * 0.19) / (high * 0.04))
-    return mix(LAND, SNOW, cap * clamp(1 - (y - top) / (high * 0.017)))
+    return mix(light.land, light.snow, cap * clamp(1 - (y - top) / (high * 0.017)))
   }
 
   const { glow, height } = aurora(x, y, high, s)
-  return mix(mix(SKY_TOP, SKY_LOW, y / high), mix(GREEN, VIOLET, height), glow * strength)
+  const sky = mix(mix(light.skyTop, light.skyLow, y / high), mix(GREEN, VIOLET, height), glow * strength * light.night)
+  const sun = disc(x, y, light.sun, 3, 0.35) * (1 - light.night)
+  const moon = disc(x, y, light.moon, 2.4, 0.12) * light.night
+
+  return mix(mix(sky, light.sunColour, sun), MOON, moon)
 }
 
 /** How bright the star in cell (x, y) of a scene `rows` cells tall shines now, or null where it has none. */
-export function twinkleAt(x: number, y: number, rows: number, s: number) {
+export function twinkleAt(x: number, y: number, rows: number, s: number, light: Light) {
   const seed = hash(x, y)
-  if (seed < 0.985 || y * 2 + 2 >= rows * 2 - ridge(x, rows * 2) || aurora(x, y * 2, rows * 2, s).glow > 0.3) return null
+  if (seed < 0.985 || light.night < 0.1 || y * 2 + 2 >= rows * 2 - ridge(x, rows * 2) || aurora(x, y * 2, rows * 2, s).glow > 0.3) return null
+  // A star under the moon's disc gives way to it.
+  if (Math.hypot((x - light.moon.x) * 2, y * 2 - light.moon.y) < 5) return null
 
-  return 0.55 + 0.45 * Math.sin(s * (1 + seed * 3) + seed * 40)
+  return (0.55 + 0.45 * Math.sin(s * (1 + seed * 3) + seed * 40)) * light.night
 }
