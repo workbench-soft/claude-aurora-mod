@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The terminal scene's sun and moon are round. The moon runs from crescent to full disc over 8 days, as on the desktop. The sky no longer flashes between frames.
+- In Parked and Flight the land sits higher, so the lake, the village and the near trees show above the prompt, and the sky's glow fades out instead of ending in a straight line.
 - The terminal scene runs the desktop's 5 minute day: aurora and stars by night with a moon, the sun rising on the right and setting on the left, and a dim blue sky by day.
 - A sideways drag turns the view wherever it starts, over the messages too.
 - The terminal scene keeps within the 1024 colour pairs a terminal paints at once, with a light dither, so its gradients show no bands. Its stars are crisp font glyphs again.

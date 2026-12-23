@@ -256,7 +256,8 @@ const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 
 const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
 const OPENING = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
 const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, 0, 0.6)
-const DIP = OPENING + TILT
+const LIFT = 0.1
+const DIP = OPENING + TILT - LIFT
 const TILTING = smoothstep(0, 0.25, OPENING)
 const HORIZON = 0.29 - DIP
 const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
@@ -2215,27 +2216,27 @@ const sky = picture(p => {
   const glow = NIGHT * AURORA_POWER * AURORA_SEASON
   const lights = vec4(aurora.sample(vec2(p.uv.x, max(p.uv.y, 0.36 - DIP))))
   let col = vec3(base + stars(rd) * NIGHT)
-  if (H > 0.35) {
+  if (H > 0.29 + LIFT) {
     let full = vec3(col + lights.rgb * 1.15 * glow + meteors(X, Y, W) * NIGHT + milkyWay(rd))
     full = vec3(veiled(vec3(moon(rd, full, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
-    col = vec3(mix(col, vec3(rainbow(full, rd)), mix(1, smoothstep(0.36, 0.8, H), TILTING)))
+    col = vec3(mix(col, vec3(rainbow(full, rd)), mix(1, smoothstep(0.36 + LIFT, 0.8 + LIFT, H), TILTING) * smoothstep(0.29 + LIFT, 0.37 + LIFT, H)))
   }
   col = vec3(lightning(col, X + PAN, Y, W))
   const tint = fogTint(haze)
-  if (H <= 0.64) {
+  if (H <= 0.64 + LIFT) {
     col = vec3(farRanges(col, haze, tint, Y, p.uv.x))
   }
   const above = vec3(OVERHEAD)
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, ray) * mix(1, smoothstep(0.3, 0.45, H), TILTING))))
+  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, ray) * mix(1, smoothstep(0.3 + LIFT, 0.45 + LIFT, H), TILTING))))
   col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
-  if (H <= 0.2) {
+  if (H <= 0.2 + LIFT) {
     col = vec3(groundMist(col, tint, p.uv, Y))
   }
   col = vec3(snowfall(vec3(rainfall(col, haze, X, Y)), haze, X, Y))
-  if (H <= 0.36) {
+  if (H <= 0.36 + LIFT) {
     col = vec3(col + fireflies(p.uv, p.point) + wisps(p.uv, X, Y, W))
   }
   return vec4(grade(col, p.uv, rd, haze) * FADE_IN, FADE_IN)
