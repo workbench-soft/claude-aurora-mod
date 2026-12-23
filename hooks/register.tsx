@@ -5,6 +5,7 @@ import { openBackdrop, registerBackdrop } from './backdrop'
 import { BACKDROP, STYLE, problems, theme } from './look'
 import { EMPTY } from './stats'
 import { registerViewSwitch } from './switch'
+import { registerTerminal } from './terminal'
 import { registerTracking } from './track'
 import { registerViews } from './views'
 
@@ -42,4 +43,5 @@ export const register: Register = on => {
   registerTracking(on)
   registerViews(on)
   registerViewSwitch(on)
+  registerTerminal(on)
 }

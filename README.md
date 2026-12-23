@@ -27,6 +27,7 @@ living mountain scene behind the chat and adds a session dashboard.
   mouse, with the weight of a real camera.
 - **Film look** haze by distance, a thin mist in the valleys, a soft glow
   around the sun, eased whites and dark corners, so it reads as a film frame.
+- **Terminal scene** in the terminal's fullscreen layout, green and violet aurora curtains sway over stars and a snowy ridge, drawn in the blank cells behind the chat (`specs/terminal-scene.md`).
 - **Theme** dusk colours and soft message cards.
 - **Band and pane** the last turn's numbers above the prompt, and a live
   session dashboard.
@@ -168,9 +169,9 @@ claude plugin marketplace add ~/Development/claude-aurora-mod
 claude plugin install aurora@aurora-local --scope user
 ```
 
-- **Claude Code** each new `claude` session loads the mod. The backdrop needs
-  a surface that draws it, so a plain terminal gets the theme, the band and
-  the commands.
+- **Claude Code** each new `claude` session loads the mod. The GPU backdrop
+  draws on the desktop app alone. In a terminal, switch to the fullscreen
+  layout with `/tui`, and the terminal scene shows behind the chat instead.
 - **Claude desktop** each new session in the Code tab loads the mod, since
   the app reads the same user plugins. A session that is already open picks
   it up after `/reload-plugins` or a restart of the app.
