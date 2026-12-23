@@ -29,7 +29,7 @@ living mountain scene behind the chat and adds a session dashboard.
   mouse, with the weight of a real camera.
 - **Film look** haze by distance, a thin mist in the valleys, a soft glow
   around the sun, eased whites and dark corners, so it reads as a film frame.
-- **Terminal scene** in the terminal's fullscreen layout, green and violet aurora curtains sway over stars and a snowy ridge, drawn in the blank cells behind the chat (`specs/terminal-scene.md`).
+- **Terminal scene** in the terminal's fullscreen layout, green and violet aurora curtains sway over stars and a snowy ridge, drawn in the blank cells behind the chat (`specs/terminal-scene.md`). `/sky` shows the same scene in a pane as a true pixel picture.
 - **Theme** dusk colours and soft message cards.
 - **Band and pane** the last turn's numbers above the prompt, and a live
   session dashboard.
@@ -60,6 +60,7 @@ it back on.
 | `/flight` | Turn the drone flight on or off. Off shows the 2D view. The band's View dropdown also picks Parked |
 | `/aurora` | Open the session dashboard pane                       |
 | `/band`   | Show or hide the last turn band                       |
+| `/sky`    | Open the terminal scene in a pane as a true pixel picture, in Ghostty, kitty or iTerm2 |
 
 ## Mouse drift
 
