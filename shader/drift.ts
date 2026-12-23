@@ -89,7 +89,10 @@ const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
 const OPENING = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
 /** The tilt the drags have given, in screen heights: up to 0.6 toward the sky, and never past the resting place the other way, since the picture cuts the far ranges and the sky at fixed lines that hold only while the land sits at or under its place. */
 const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, 0, 0.6)
-export const DIP = OPENING + TILT
+/** How far the land sits over the 2D view's horizon, in screen heights: the band and the prompt cover the window's foot, so the
+ *  lake, the shore and the near trees stand above them. The picture's fixed lines (`main`) move up by as much. */
+export const LIFT = 0.1
+export const DIP = OPENING + TILT - LIFT
 /** 1 while the camera tilts down, 0 once the land is near its place. */
 export const TILTING = smoothstep(0, 0.25, OPENING)
 /** The horizon's height on the screen. It sits low, leaving the sky for the aurora. */

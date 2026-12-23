@@ -71,3 +71,9 @@ shows it again when hidden.
 - **Seen** in Parked, a straight dark edge ran across the view, with the sky cut flat above it.
 - **Cause** the flight's picture draws the far ranges, the ground mist and the fireflies only under fixed screen lines, and the sky's lights only over one. They hold while the land sits at or under its place. An upward drag could lift the land 0.15 of a screen past it, so the ranges met their line and were cut flat.
 - **Now** the tilt in `shader/drift.ts` runs from 0 to 0.6: a drag down still looks up at the sky, and a drag up brings the land back to its place and no further. Lines that move with the tilt would cost more than the 10 ms frame cap allows.
+
+## 2026-12-23, the land stands above the prompt
+
+- **Seen** in Parked the lake, the shore, the village and the near trees sat in the bottom 30% of the window, under the band and the prompt. A straight line also cut the sky's glow across the view.
+- **Cause** the flight's horizon sat at 0.29 of the window's height. The sky's aurora, moon and Milky Way stopped at a hard line at 0.35, which only the far ranges hid.
+- **Now** `LIFT` in `shader/drift.ts` raises the land 0.1 of a screen, and every fixed line in `shader/main.ts` moves up by as much. The sky's glow fades out over 0.29 to 0.37 above the lift instead of stopping at a line. A lift of 0.15 went over the 10 ms frame cap.

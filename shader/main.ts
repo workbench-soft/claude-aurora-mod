@@ -9,7 +9,7 @@ import { halo, moon, skyColor, sunDisc } from './atmosphere'
 import { atlas } from './atlas'
 import { aurora } from './aurora'
 import { NIGHT } from './daylight'
-import { DIP, FADE_IN, lean, TILTING } from './drift'
+import { DIP, FADE_IN, lean, LIFT, TILTING } from './drift'
 import { grade } from './film'
 import { fireflies } from './fireflies'
 import { AHEAD, heading, lens, OVERHEAD, PAN, pose } from './flight'
@@ -52,16 +52,17 @@ const sky = picture(p => {
   let col = vec3(base + stars(rd) * NIGHT)
   // At rest the far ranges hide the sky below this line, so no engine draws its lights and clouds there.
   // While the camera tilts down, the sky under the line keeps its stars and the rest fades out toward it.
-  if (H > 0.35) {
+  // The line fades over a band, so where the ranges dip below it the glow thins out instead of stopping at an edge.
+  if (H > 0.29 + LIFT) {
     let full = vec3(col + lights.rgb * 1.15 * glow + meteors(X, Y, W) * NIGHT + milkyWay(rd))
     full = vec3(veiled(vec3(moon(rd, full, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
-    col = vec3(mix(col, vec3(rainbow(full, rd)), mix(1, smoothstep(0.36, 0.8, H), TILTING)))
+    col = vec3(mix(col, vec3(rainbow(full, rd)), mix(1, smoothstep(0.36 + LIFT, 0.8 + LIFT, H), TILTING) * smoothstep(0.29 + LIFT, 0.37 + LIFT, H)))
   }
   // The lightning strikes far off: the ranges and the land in front hide it.
   col = vec3(lightning(col, X + PAN, Y, W))
   const tint = fogTint(haze)
   // The land only moves down the screen in the tilt, so each line it stays under holds on the screen too.
-  if (H <= 0.64) {
+  if (H <= 0.64 + LIFT) {
     col = vec3(farRanges(col, haze, tint, Y, p.uv.x))
   }
 
@@ -69,13 +70,13 @@ const sky = picture(p => {
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, ray) * mix(1, smoothstep(0.3, 0.45, H), TILTING))))
+  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, ray) * mix(1, smoothstep(0.3 + LIFT, 0.45 + LIFT, H), TILTING))))
   col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
-  if (H <= 0.2) {
+  if (H <= 0.2 + LIFT) {
     col = vec3(groundMist(col, tint, p.uv, Y))
   }
   col = vec3(snowfall(vec3(rainfall(col, haze, X, Y)), haze, X, Y))
-  if (H <= 0.36) {
+  if (H <= 0.36 + LIFT) {
     col = vec3(col + fireflies(p.uv, p.point) + wisps(p.uv, X, Y, W))
   }
 
