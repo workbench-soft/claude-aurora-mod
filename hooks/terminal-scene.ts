@@ -1,5 +1,7 @@
 // One frame of the terminal's scene: stars, aurora curtains and a snowy ridge, as Raster cells.
 // Each cell holds 2 by 2 pixels: a quadrant block whose shape and two colours fit them best.
+import { fitPalette } from './terminal-colour'
+
 type Rgb = [number, number, number]
 
 const SKY_TOP: Rgb = [4, 6, 14]
@@ -90,10 +92,13 @@ export function frame(columns: number, rows: number, seconds: number): string {
       const [mask, fg, bg] = fit(quad)
       const at = (y * columns + x) * 3
       words[at] = QUADRANTS[mask]!
-      words[at + 1] = pack(fg)
+      // A space shows its background alone, so its foreground matches and adds no pair.
+      words[at + 1] = pack(mask === 0 ? bg : fg)
       words[at + 2] = pack(bg)
     }
   }
+
+  fitPalette(words, columns)
 
   return new Uint8Array(words.buffer).toBase64()
 }

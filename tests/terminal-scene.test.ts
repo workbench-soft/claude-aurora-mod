@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
+import { MOST_PAIRS, countPairs } from '../hooks/terminal-colour'
 import { frame, ridge } from '../hooks/terminal-scene'
 
 const cells = (base64: string) => new Uint32Array(Uint8Array.fromBase64(base64).buffer)
@@ -21,4 +22,8 @@ test('a frame fills the window with a dark sky, a ridge and moving aurora', asyn
   expect(a[bottom + 2]).toBe(b[bottom + 2])
   // The aurora moves between frames.
   expect(a.some((word, i) => word !== b[i])).toBe(true)
+})
+
+test('a wide frame keeps within the colour pairs the terminal paints at once', async () => {
+  expect(countPairs(cells(frame(240, 70, 37)))).toBeLessThanOrEqual(MOST_PAIRS)
 })
