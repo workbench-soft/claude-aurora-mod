@@ -7,8 +7,8 @@ import { cloudsOver, meteorOver } from './sky-life'
 
 export type Rgb = [number, number, number]
 
-const GREEN: Rgb = [64, 186, 142]
-const VIOLET: Rgb = [118, 100, 206]
+const GREEN: Rgb = [34, 214, 140]
+const VIOLET: Rgb = [128, 84, 255]
 export const STAR: Rgb = [230, 236, 255]
 
 export const clamp = (v: number) => Math.max(0, Math.min(1, v))
