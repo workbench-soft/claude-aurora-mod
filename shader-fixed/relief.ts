@@ -3,25 +3,23 @@
 // Both hold 8 bits a lane, a third of the memory of floats, which lets the app draw them sharper.
 //   relief: x and y the distance in two bytes (`depthOf` reads it), z how much of the pixel the land covers, w canopy
 //   surface: x and y the normal's x and z from 0 to 1, z grain, w forest cover
-import { atan, buffer, clamp, exp, floor, fract, length, min, normalize, PI, vec2, vec3, vec4 } from 'claude-code/shader'
+import { buffer, clamp, exp, floor, fract, min, normalize, size, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { forestCover, canopy } from './forest'
-import { DEPTHS, NEAREST, skyline } from './heightmap'
+import { ACROSS, DEPTHS, NEAREST, skyline } from './heightmap'
 import { fbm2 } from './noise'
-import { bakedView, EYE, ground, TEXEL } from './terrain'
+import { bakedView, EYE, ground } from './terrain'
 
 /** The distance a relief texel holds: 64 units over two bytes. */
 export const depthOf = (r: vec4) => (r.x * 255 + r.y) * (64 / 255)
 
 export const relief: Buffer = buffer({ once: true, filter: 'nearest' }, p => {
   const rd = bakedView(p.point)
-  // The ray's reach over the ground for each unit along it, and its column of the map by its angle.
-  const flat = length(vec2(rd.xz))
-  const rise = rd.y / flat
-  const u = 0.5 + atan(rd.x, rd.z) / (2 * PI)
+  const rise = rd.y / rd.z
+  const u = 0.5 + (0.5 * rd.x) / (rd.z * ACROSS)
   // The ridgeline over this column: a ray above it sees sky, one within a pixel of it a soft edge.
   const top = vec4(skyline.sample(vec2(u, 1))).x
-  const cover = clamp(((top - rise) / TEXEL.y) * 1.4 + 0.5, 0, 1)
+  const cover = clamp((top - rise) * 1.5 * size.y * 1.4 + 0.5, 0, 1)
   if (cover <= 0) {
     return vec4(0)
   }
@@ -38,8 +36,8 @@ export const relief: Buffer = buffer({ once: true, filter: 'nearest' }, p => {
     }
   }
   // Then the true ground settles the last step between the two depths.
-  let lo = (NEAREST * exp(near * DEPTHS)) / flat
-  let hi = (NEAREST * exp(far * DEPTHS)) / flat
+  let lo = (NEAREST * exp(near * DEPTHS)) / rd.z
+  let hi = (NEAREST * exp(far * DEPTHS)) / rd.z
   for (let i = 0; i < 6; i += 1) {
     const m = 0.5 * (lo + hi)
     const pm = vec3(EYE + rd * m)

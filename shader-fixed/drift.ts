@@ -2,13 +2,14 @@
 // that at once, the rest over a few seconds. With the pointer near an edge of the window it keeps panning
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
-// The state sits here, in seven texels, stepped each frame. Texel 3 counts the seconds since the first frame, for the opening tilt. Texel 4 eases the zoom: the band's wheel (`zoom` in `values`) plus drags on the bare backdrop, kept in texel 5.
-// Texel 6 is the turn: a sideways drag turns the camera all the way round, and a fling coasts on.
-import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, size, smoothstep, still, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
+// The state sits here, in six texels, stepped each frame. Texel 3 counts the seconds since the first frame, for the opening tilt. Texel 4 eases the zoom: the band's wheel (`zoom` in `values`) plus drags on the bare backdrop, kept in texel 5.
+import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
 const EDGE = 0.7
+/** How far the pan moves for a drag over the whole window's width, so the land roughly keeps under the finger. */
+const GRAB = 2.4
 const SPEED = 0.12
 
 /** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
@@ -22,15 +23,12 @@ const push = (m: number, at: number) => {
 const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
 
 /** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. Texel 2: where the mouse last was. Texel 3: the seconds since the first frame, up to a minute. Texel 4: the zoom, eased. Texel 5: the zoom the drags have added. */
-export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' }, p => {
+export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   // One pass over the pointers: the first live one is the mouse, and presses held on the bare backdrop drag, in z whether one is held.
   let seen = vec3(0, 0, 0)
   let drag = vec3(0, 0, 0)
-  // x 1 when a press lifted on the bare backdrop under 0.4 s ago, y 1 on a new press's first frame there.
-  let tap = vec2(0, 0)
   for (const q of pointers) {
-    tap = vec2(q.down > 0.5 && q.over < 0.5 && q.gone > 0.001 && q.gone < 0.4 ? 1 : tap.x, q.down > 0.5 && q.over < 0.5 && q.gone < 0.001 && q.age < 0.001 ? 1 : tap.y)
     if (q.gone < 0.001) {
       seen = seen.z < 0.5 ? vec3(vec2(vec2(q.where.xy) * 2 - 1), 1) : seen
       drag = q.down > 0.5 && q.over < 0.5 ? vec3(drag + vec3(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0, 0), 1)) : drag
@@ -40,10 +38,12 @@ export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' 
   const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(2, 0))).xy) * (1 - still))
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
-  // A held press turns the edge push off: the drag turns the camera instead (texel 6).
+  // A held press turns the edge push off. Across, the pan follows the drag the way the land does, and a fling coasts on, slowing over about a second.
   const want = vec2(vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z))
+  const flung = clamp((-drag.x * GRAB) / max(step, 0.001), -3, 3)
   const coast = vec2(pan.zw + vec2(want - pan.zw) * vec2(1 - exp(-step / 1.1), 1 - exp(-step / 0.5)))
-  const speed = vec2(coast)
+  // While held, the speed follows the drag over a few frames, so the fling on release is the hand's last speed, not one frame's jitter.
+  const speed = vec2(drag.z > 0.5 ? pan.z + (flung - pan.z) * (1 - exp(-step / 0.06)) : coast.x, coast.y)
   // With no push the pan floats back, over a minute or so, toward a slow figure of its own.
   const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.6 * (1 - still)
   const idle = 1 - smoothstep(0, 0.05, abs(want.x) + abs(want.y))
@@ -53,28 +53,15 @@ export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' 
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
 
   const spent = min(vec4(lean.at(vec2(3, 0))).x + step, 60)
-  // A press that starts right after a tap zooms: up close, down far, the window's height from home to the end, on top of the band's wheel.
-  // Any other press tilts: the picture follows the finger up and down, a screen height for the window's height. Texel 5 keeps the zoom in x, the mode in y, the tilt in z.
-  const kept = vec4(lean.at(vec2(5, 0)))
-  const zooming = drag.z < 0.5 ? 0 : tap.y > 0.5 ? tap.x : kept.y
-  const held = clamp(kept.x + drag.y * 2 * zooming, -1, 1)
-  const tilt = clamp(kept.z - drag.y * (1 - zooming), 0, 0.6)
+  // A drag over the whole window's height moves the zoom from home to the end, on top of the band's wheel.
+  const held = clamp(vec4(lean.at(vec2(5, 0))).x + drag.y * 2, -1, 1)
   const was = vec4(lean.at(vec2(4, 0))).x
   const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
 
-  // A drag over the whole width turns the view by the width's angle, so the land keeps under the finger. While held the speed
-  // follows the drag over a few frames, so a fling is the hand's last speed; after it the turn slows over about a second.
-  const turn = vec4(lean.at(vec2(6, 0)))
-  const flick = clamp((-drag.x * size.x) / size.y / 1.5 / max(step, 0.001), -12, 12)
-  const spinning = drag.z > 0.5 ? turn.y + (flick - turn.y) * (1 - exp(-step / 0.06)) : turn.y * exp(-step / 1.1)
-  const spin = vec4(turn.x + spinning * step * (1 - still), spinning, 0, 0)
-
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, abs(free.x) > 1 ? 0 : speed.x, speed.y) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : p.cell.x < 3.5 ? vec4(spent, 0, 0, 0) : p.cell.x < 4.5 ? eased : p.cell.x < 5.5 ? vec4(held, zooming, tilt, 0) : spin
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, abs(free.x) > 1 ? 0 : speed.x, speed.y) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? vec4(m, 0, 0) : p.cell.x < 3.5 ? vec4(spent, 0, 0, 0) : p.cell.x < 4.5 ? eased : vec4(held, 0, 0, 0)
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
-/** How far the camera has turned from north, in radians, unbounded. */
-export const TURN = vec4(lean.at(vec2(6, 0))).x
 /** The zoom this frame, eased: -1 far, 0 home, 1 close. */
 export const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, -1, 1)
 /** The lean this frame, from -1 to 1 each way: 0.85 pan and 0.15 look. The clamp tells the cost check its range. */
@@ -82,12 +69,9 @@ export const LEAN = vec2(clamp(vec2(PLACE.xy * 0.85 + (LOOK.xy * 0.6 + LOOK.zw *
 
 // The view opens on the sky alone and tilts down to the land: the still scene under the shader shows only sky at first.
 const SPENT = clamp(vec4(lean.at(vec2(3, 0))).x, 0, 60)
-/** How far the picture sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion, plus the drags' tilt. */
-const OPENING = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
-/** The tilt the drags have given, in screen heights: up to 0.6 toward the sky. */
-const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, 0, 0.6)
-export const DIP = OPENING + TILT
+/** How far the picture sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion. */
+export const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
 /** 1 while the camera tilts down, 0 once the land is near its place. */
-export const TILTING = smoothstep(0, 0.25, OPENING)
+export const TILTING = smoothstep(0, 0.25, DIP)
 /** The picture fades in over the still scene's sky, so the swap shows no jump. */
 export const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))

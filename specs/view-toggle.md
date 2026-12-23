@@ -13,3 +13,13 @@
 - **Menu** a right-click with no link, selection or code under the pointer adds "Switch to flight" or "Switch to 2D view".
 - **Code** `toggleFlight` in `hooks/backdrop.tsx` flips `isFlying` for `/flight`, the button and the menu row.
 - **Hidden band** Hide still hides the whole band, the button too. `/band` brings it back, and the menu row stays.
+
+## 2026-12-23 Three views in a dropdown, the sharp 2D engine back
+
+- **Asked** the person liked the sharp 2D engine from before the 360° bake, and wants three views: 2D, Parked and Flight, picked from a dropdown. All three show the same set of things: the animals, both villages, the boats, the river.
+- **Views** `view` in `hooks/backdrop.tsx` holds `2d`, `parked` or `flight` and lasts with the conversation. `2d` draws `./fixed.ts`. `parked` and `flight` draw `./sky.ts`, with `isParked` 1 and 0. The old `isFlying` value is read once, so a chat that flew opens on Flight.
+- **Dropdown** the band above the prompt draws a `Select` labelled "View" with the three, from the first moment of a chat. The desktop right-click menu holds one row for each of the other two views. `/flight` goes to Flight, or back to 2D from Flight.
+- **2D engine** `shader-fixed/` goes back to its state at `270a032`, the last before the bake all round: sharpness 0.94, a turn of about 100°, crisp trees. Its later fixes for the ring stay out, since the ring is gone.
+- **Night glow** that engine read the Milky Way texture past the band's patch, into the star map's rows, which showed as a huge pale-blue glow over half the night sky. The clamp of `f6d074d` comes back with it.
+- **Not yet** the 2D engine has none of the flight's world: no lake, valley, river, villages, animals or boats. The next step gives it the flight's land and draws the flight's figures from the same files in `shader/`, joined by `scripts/build-shader.mts`.
+- **Not yet** the 2D view keeps its older drag: sideways pans and the wheel zooms, with no up or down tilt.

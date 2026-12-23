@@ -10,9 +10,10 @@ living mountain scene behind the chat and adds a session dashboard.
   fog, storms with lightning, rainbows, snow and blizzards. Now and then a ball
   of lightning floats low through a storm, and on some nights a pale wandering
   light drifts over the forest (`specs/night-lights.md`).
-- **Two views** a drone flight over a lake with boats, waterfalls and three
-  kinds of trees, and a sharp 2D view of its own (`shader-fixed/`) that
-  pans, leans and zooms.
+- **Three views** picked from the View dropdown above the prompt: a sharp 2D
+  view of its own (`shader-fixed/`) that pans, leans and zooms, the flight's
+  scene with the drone parked at home, and the drone flight over a lake with
+  boats, waterfalls and three kinds of trees (`specs/view-toggle.md`).
 - **Life in the flight** boats sail round the lake. An eagle sometimes sweeps
   past close to the drone. Three rams graze the saddle between the summits and
   a snow leopard prowls beside them. A wolf pack trots round a meadow, a fox
@@ -44,9 +45,9 @@ living mountain scene behind the chat and adds a session dashboard.
 2. Open a new session in Claude Code or in the Code tab of the Claude desktop
    app. In a session that is already open, type `/reload-plugins`.
 
-The backdrop then shows the 2D view behind the chat. The Fly button
-in the band above the prompt turns the drone flight on, and 2D view turns it
-off. `/flight` and the desktop right-click menu do the same
+The backdrop then shows the 2D view behind the chat. The View dropdown in the
+band above the prompt picks 2D, Parked or Flight, and the desktop right-click
+menu has a row for each other view. `/flight` goes to Flight, or back to 2D
 (`specs/view-toggle.md`). To turn
 it off, run `claude plugin disable aurora@aurora-local`, and `enable` to turn
 it back on.
@@ -55,7 +56,7 @@ it back on.
 
 | Command   | What it does                                          |
 | --------- | ----------------------------------------------------- |
-| `/flight` | Turn the drone flight on or off. Off shows the 2D view. The band's Fly and 2D view button does the same |
+| `/flight` | Turn the drone flight on or off. Off shows the 2D view. The band's View dropdown also picks Parked |
 | `/aurora` | Open the session dashboard pane                       |
 | `/band`   | Show or hide the last turn band                       |
 
@@ -79,11 +80,11 @@ The camera answers the mouse, with the weight of a real camera.
 ## Wheel zoom
 
 Press on the bare mountains, where no part of the app covers them, and drag
-up or down to tilt the view: down looks up at the sky, up brings the land
-back. To zoom, tap and press again at once, then drag: up flies forward,
-down flies back, in both views. Drag sideways to pan,
+up or down to tilt the view in Parked and Flight: down looks up at the sky, up brings the land
+back. To zoom there, tap and press again at once, then drag: up flies forward,
+down flies back. The 2D view keeps its older drag, with no tilt. Drag sideways to pan,
 and let go mid-drag to fling it: the pan coasts on and slows over about a
-second. The sideways drag turns the camera all the way round, in both views,
+second. The sideways drag turns the camera all the way round in Parked and Flight,
 past mountains all round home and a Yosemite-like valley behind it, with the far ranges round the whole horizon
 (`specs/panorama.md`). A drag over the whole
 window's height goes from home to the end. Scrolling the chat back also takes the camera back with it, to the farthest at the
@@ -109,12 +110,10 @@ plan is in `specs/wheel-zoom.md`.
   toward the window's bottom, where its baked edge is.
 - **Lasts** with the conversation, like `/flight`.
 
-In the 2D view a sideways drag turns the camera all the way round, and a
-fling coasts on for about a second (`shader-fixed/drift.ts`). The land and
-its trees are baked once all round, by angle, in three strips of 120°
-(`bakedView` in `shader-fixed/terrain.ts`), and the picture reads them at
-the angle each pixel looks along (`shader-fixed/pan.ts`). The sky, the
-stars and the aurora turn with it. The mouse still leans the view a little. In the flight view the camera turns up to 0.15
+In the 2D view a sideways drag pans about a quarter of the width and the
+mouse leans the view a little (`shader-fixed/drift.ts`). Its land and trees
+are baked once, 50 % wider than the window, at full sharpness
+(`bakedView` in `shader-fixed/terrain.ts`). In the flight view the camera turns up to 0.15
 radians and rises or sinks up to 0.07 (`shader/flight.ts`).
 
 ## How the backdrop starts

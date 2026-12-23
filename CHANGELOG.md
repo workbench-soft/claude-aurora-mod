@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A View dropdown above the prompt picks one of three backdrops: 2D, Parked (the flight's scene with the drone resting at home) or Flight. The right-click menu has a row for each other view.
+- The 2D view is sharp again, with its crisp trees: it pans about a quarter turn in place of all the way round. Its night sky no longer shows a huge pale-blue glow.
 - The terminal scene is sharper and softer: each cell draws 2 by 2 pixels with quadrant blocks, the curtains fade at their lower edge, and the rays are wider.
 - Claude Code in a terminal shows its own scene behind the chat: aurora curtains swaying over stars and a snowy ridge. It shows in the terminal's fullscreen layout, which `/tui` turns on.
 - A drag up or down on the bare mountains now tilts the view, toward the sky or back to the land, in both views. To zoom, tap and then press again at once and drag: up comes closer, down goes farther.

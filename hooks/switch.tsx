@@ -1,10 +1,7 @@
-// A row in the desktop right-click menu that switches the backdrop view, where no link, selection or code is under the pointer.
-import { atom, read } from 'claude-code'
+// Rows in the desktop right-click menu that switch the backdrop to each other view, where no link, selection or code is under the pointer.
 import type { Register } from 'claude-code'
 
-import { toggleFlight } from './backdrop'
-
-const isFlying = atom({ plugin: 'aurora', key: 'isFlying' } as const, false)
+import { pickView, readView, VIEWS } from './backdrop'
 
 export function registerViewSwitch(on: Parameters<Register>[0]) {
   on('ui.render', { component: 'ContextMenu' }, async ($, e, next) => {
@@ -12,9 +9,15 @@ export function registerViewSwitch(on: Parameters<Register>[0]) {
       return next(e)
     }
 
-    const { Button } = $.ui.resolve(e)
-    const label = (await read($, isFlying)) ? 'Switch to 2D view' : 'Switch to flight'
+    const { Box, Button } = $.ui.resolve(e)
+    const shown = await readView($)
 
-    return <Button key="aurora-view" label={label} onPress={() => toggleFlight($)} />
+    return (
+      <Box flexDirection="column">
+        {VIEWS.filter(v => v.value !== shown).map(v => (
+          <Button key={`aurora-view-${v.value}`} label={`Switch to ${v.label} view`} onPress={() => pickView($, v.value)} />
+        ))}
+      </Box>
+    )
   })
 }
