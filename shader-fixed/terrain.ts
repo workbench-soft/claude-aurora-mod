@@ -4,6 +4,9 @@ import { normalize, size, vec2, vec3 } from 'claude-code/shader'
 
 /** Where the camera stands, and how far the land is drawn. */
 export const EYE = vec3(0, 1.7, 0)
+/** The way it faces, north, and its right, as the flight's figures (`shader/cast.ts`) read them. */
+export const AHEAD = vec3(0, 0, 1)
+export const RIGHT = vec3(1, 0, 0)
 export const FAR = 140
 
 /** Where the two highest summits stand on the screen: x from the middle, y from the bottom, in screen heights. */

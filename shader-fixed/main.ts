@@ -18,6 +18,8 @@ import { farPoint, landUV } from './pan'
 import { step01 } from '../shader/noise'
 import { fbmTile } from './noisetex'
 import { shadePines } from './pinelight'
+import { crowd, figures } from './crowd'
+import { shadeFigures } from './figurelight'
 import { pines } from './pines'
 import { farRanges } from './ranges'
 import { rainbow } from './rainbow'
@@ -83,6 +85,8 @@ const sky = picture(p => {
   const r = vec2(soft / size.x / MARGIN, soft / size.y)
   const land = vec4((landscape.sample(vec2(at + r)) + landscape.sample(vec2(at - r)) + landscape.sample(vec2(at + vec2(r.x, -r.y))) + landscape.sample(vec2(at + vec2(-r.x, r.y)))) * (at.y < 1 ? 0.25 : 0))
   col = vec3(col * (1 - land.a) + land.rgb)
+  // The boats, the eagles, the beasts, the people and the villages stand on the land, as in the flight.
+  col = vec3(shadeFigures(col, at, bakedView(vec2(at * size)), far.rgb, fogTint(far.rgb), skyColor(vec3(0, 1, 0))))
   const veil = vec4(veils.sample(p.uv))
   col = vec3(col * veil.a + veil.rgb)
   // The bright sky glows over what stands in front of it.
@@ -93,4 +97,4 @@ const sky = picture(p => {
   return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, aurora, galaxy, lean, heavens, veils, landscape, glow, sky] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, figures, crowd, aurora, galaxy, lean, heavens, veils, landscape, glow, sky] })

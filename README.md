@@ -11,7 +11,8 @@ living mountain scene behind the chat and adds a session dashboard.
   of lightning floats low through a storm, and on some nights a pale wandering
   light drifts over the forest (`specs/night-lights.md`).
 - **Three views** picked from the View dropdown above the prompt: a sharp 2D
-  view of its own (`shader-fixed/`) that pans, leans and zooms, the flight's
+  view (`shader-fixed/`) that pans, leans and zooms, on the flight's own land
+  with the flight's own figures (`shader/terrain.ts`, `shader/cast.ts`), the flight's
   scene with the drone parked at home, and the drone flight over a lake with
   boats, waterfalls and three kinds of trees (`specs/view-toggle.md`).
 - **Life in the flight** boats sail round the lake. An eagle sometimes sweeps
@@ -186,7 +187,8 @@ clone: each commit and merge on `main` then copies `main` there through
 `/reload-plugins`, loads the copy.
 
 1. Edit an engine in `shader/` (drone flight) or `shader-fixed/` (fixed
-   view). One engine per file, 100 lines at most.
+   view). The 2D build reads the land, the noise and the figures from `shader/`
+   too (`scripts/build-shader.mts`), so a change there shows in both views. One engine per file, 100 lines at most.
 2. Build the two shader files: `node scripts/build-shader.mts` (Node 24).
 3. Check: `claude plugin validate .` and `claude plugin test .`.
 4. Type `/reload-plugins` in an open session.

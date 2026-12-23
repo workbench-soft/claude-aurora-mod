@@ -2010,8 +2010,63 @@ const cast = (i: number) => {
   return { at, dir, scale: min(scale, 0.49), kind, pose: vec4(pose.xyz, tip), hide }
 }
 
-// ---- shader/crowd.ts
+// ---- shader/sketch.ts
 const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
+const sketch = (spot: Spot, behind: vec4) => {
+  const depth = spot.a.z
+  const kind = floor(spot.a.w + 0.0001)
+  const scale = max(spot.a.w - kind, 0.01)
+  const b = vec4(spot.b)
+  const beast = kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 1 : 0
+  const p = vec2(turned(vec2(spot.a.xy), vec2(0), atan(b.w, 1) * beast))
+  if (kind < 0.5) {
+    return paintBoat(spot, vec2(p * scale), behind)
+  }
+  const e = (depth * 1.33) / (size.y * scale)
+  let fig = vec2(0)
+  if (kind < 1.5) {
+    fig = vec2(eagle(p, e, b.x, b.y))
+  } else if (beast > 0.5) {
+    const o = vec4(kind < 2.5 ? 1 : 0, kind > 2.5 && kind < 3.5 ? 1 : 0, kind > 7.5 && kind < 9.5 ? 1 : 0, kind > 9.5 ? 1 : 0)
+    const fox = kind > 8.5 && kind < 9.5 ? 1 : 0
+    const q = vec2(foxed(p, fox))
+    const paint = o.y > 0.5 ? STONE : o.z > 0.5 ? legOf(q, fox) : WOOD
+    fig = vec2(beastLegs(vec2(0), q, e, b.x, o, fox, 0, paint))
+    if (o.x > 0.5) {
+      fig = vec2(ramBody(fig, q, e))
+    } else if (o.y > 0.5) {
+      fig = vec2(leopardBody(fig, q, e, b.x))
+    } else if (o.z > 0.5) {
+      fig = vec2(canidBody(fig, q, e, b.x, fox))
+    } else {
+      fig = vec2(bearBody(fig, q, e, b.x))
+    }
+    fig = vec2(beastLegs(fig, q, e, b.x, o, fox, 1, paint))
+    if (o.x > 0.5) {
+      fig = vec2(ramHead(fig, q, e, b.y))
+    } else if (o.y > 0.5) {
+      fig = vec2(leopardHead(fig, q, e, b.x))
+    } else if (o.z > 0.5) {
+      fig = vec2(canidHead(fig, q, e, b.x, fox))
+    } else {
+      fig = vec2(bearHead(fig, q, e, b.x))
+    }
+  } else if (kind < 4.5) {
+    fig = vec2(building(p, e, b.x, b.y, b.z))
+  } else if (kind < 5.5) {
+    fig = vec2(climber(p, e, b.x, b.y, b.z, b.w))
+  } else if (kind < 6.5) {
+    fig = vec2(flag(p, e, b.x))
+  } else {
+    fig = vec2(fisher(p, e, b.x, b.y))
+  }
+  const shade = kind > 1.5 ? shadow(spot.a.xy, 0.5) : 0
+  const lit = fig.y > 0.5 || fig.y > shade ? fig.x : code(DARK, 0)
+  const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x)
+  return vec4(vec4(depth, lit, 2.9, 1) * (min(max(fig.y, shade), 1) * clear))
+}
+
+// ---- shader/crowd.ts
 const crowd = shapes(
   { count: 4, instances: CAST, cover: 0.08, draw: 'strip', into: pines, blend: 'over' },
   (vertex, instance) => {
@@ -2031,60 +2086,7 @@ const crowd = shapes(
       hide: who.hide || depth < 0.25,
     }
   },
-  spot => {
-    const behind = vec4(land.sample(spot.uv, 0))
-    const depth = spot.a.z
-    const kind = floor(spot.a.w + 0.0001)
-    const scale = max(spot.a.w - kind, 0.01)
-    const b = vec4(spot.b)
-    const beast = kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 1 : 0
-    const p = vec2(turned(vec2(spot.a.xy), vec2(0), atan(b.w, 1) * beast))
-    if (kind < 0.5) {
-      return paintBoat(spot, vec2(p * scale), behind)
-    }
-    const e = (depth * 1.33) / (size.y * scale)
-    let fig = vec2(0)
-    if (kind < 1.5) {
-      fig = vec2(eagle(p, e, b.x, b.y))
-    } else if (beast > 0.5) {
-      const o = vec4(kind < 2.5 ? 1 : 0, kind > 2.5 && kind < 3.5 ? 1 : 0, kind > 7.5 && kind < 9.5 ? 1 : 0, kind > 9.5 ? 1 : 0)
-      const fox = kind > 8.5 && kind < 9.5 ? 1 : 0
-      const q = vec2(foxed(p, fox))
-      const paint = o.y > 0.5 ? STONE : o.z > 0.5 ? legOf(q, fox) : WOOD
-      fig = vec2(beastLegs(vec2(0), q, e, b.x, o, fox, 0, paint))
-      if (o.x > 0.5) {
-        fig = vec2(ramBody(fig, q, e))
-      } else if (o.y > 0.5) {
-        fig = vec2(leopardBody(fig, q, e, b.x))
-      } else if (o.z > 0.5) {
-        fig = vec2(canidBody(fig, q, e, b.x, fox))
-      } else {
-        fig = vec2(bearBody(fig, q, e, b.x))
-      }
-      fig = vec2(beastLegs(fig, q, e, b.x, o, fox, 1, paint))
-      if (o.x > 0.5) {
-        fig = vec2(ramHead(fig, q, e, b.y))
-      } else if (o.y > 0.5) {
-        fig = vec2(leopardHead(fig, q, e, b.x))
-      } else if (o.z > 0.5) {
-        fig = vec2(canidHead(fig, q, e, b.x, fox))
-      } else {
-        fig = vec2(bearHead(fig, q, e, b.x))
-      }
-    } else if (kind < 4.5) {
-      fig = vec2(building(p, e, b.x, b.y, b.z))
-    } else if (kind < 5.5) {
-      fig = vec2(climber(p, e, b.x, b.y, b.z, b.w))
-    } else if (kind < 6.5) {
-      fig = vec2(flag(p, e, b.x))
-    } else {
-      fig = vec2(fisher(p, e, b.x, b.y))
-    }
-    const shade = kind > 1.5 ? shadow(spot.a.xy, 0.5) : 0
-    const lit = fig.y > 0.5 || fig.y > shade ? fig.x : code(DARK, 0)
-    const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x)
-    return vec4(vec4(depth, lit, 2.9, 1) * (min(max(fig.y, shade), 1) * clear))
-  },
+  spot => sketch(spot, vec4(land.sample(spot.uv, 0))),
 )
 
 // ---- shader/pinelight.ts
