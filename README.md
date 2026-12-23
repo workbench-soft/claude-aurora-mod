@@ -29,7 +29,7 @@ living mountain scene behind the chat and adds a session dashboard.
   mouse, with the weight of a real camera.
 - **Film look** haze by distance, a thin mist in the valleys, a soft glow
   around the sun, eased whites and dark corners, so it reads as a film frame.
-- **Terminal scene** in the terminal's fullscreen layout, green and violet aurora curtains sway over stars and a snowy ridge, through the same 5 minute day as the desktop, drawn in the blank cells behind the chat (`specs/terminal-scene.md`).
+- **Terminal scene** in the terminal's fullscreen layout, soft aurora curtains, stars, shooting stars and a moon with seas over pines and two ridges, with clouds by day, through the same 5 minute day as the desktop, drawn in the blank cells behind the chat (`specs/terminal-scene.md`).
 - **Theme** dusk colours and soft message cards.
 - **Band and pane** the last turn's numbers above the prompt, and a live
   session dashboard.

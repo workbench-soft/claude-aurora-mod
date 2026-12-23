@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The terminal scene is calmer and fuller: gentler colours, a sun glow with no ring, dark seas on the moon, a shooting star now and then by night, soft clouds by day, a far ridge in haze and pines along the near ridge.
 - The terminal scene's first night shows a crescent moon, and every night has a moon. Before, a reload started on a new moon, so the moon was dark.
 - The terminal scene's sun and moon are round. The moon runs from crescent to full disc over 8 days, as on the desktop. The sky no longer flashes between frames.
 - In Parked and Flight the land sits higher, so the lake, the village and the near trees show above the prompt, and the sky's glow fades out instead of ending in a straight line.
