@@ -1,7 +1,7 @@
 // The list of figures `cast` places, by number: 0 to 2 the boats, 3 and 4 the eagles, 5 to 7 the rams, 8 the snow leopard,
 // 9 the hut, 10 to 12 the climbers, 13 the flag, 14 and 15 the fishers, 16 to 19 the wolves, 20 the fox, 21 the bear,
 // 22 to 28 the village by the lake, 29 to 37 the village on the banks of the river behind home, 38 to 41 its boats. Here are each kind's card and which figures stand at the water's edge.
-import { sin, vec2, vec4 } from 'claude-code/shader'
+import { exp, sin, vec2, vec4 } from 'claude-code/shader'
 import { T } from './daylight'
 import { heightsAt } from './heights'
 import { riverZ, WATER } from './terrain'
@@ -40,6 +40,13 @@ export const shoreAt = (x: number, side: number) => {
 export const cardOf = (k: number) =>
   vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-1.25, 1.25, -0.75, 1.1) : k > 3.5 && k < 4.5 ? vec4(-0.72, 0.9, -0.14, 1.6)
     : k > 4.5 && k < 6.5 ? vec4(-0.52, 0.62, -0.06, 1.3) : k > 6.5 && k < 7.5 ? vec4(-0.45, 1.7, -0.15, 1.85) : vec4(-1.3, 1, -0.6, 1.3))
+
+/** The meadow `back` behind the lake's far shore at `x`: the water's edge as `terrain` floods the valley, which widens into the lake left of the middle. */
+export const farBank = (x: number, back: number) => {
+  const q = (x + 2.5) / 2.2
+
+  return riverZ(x) + 1.35 * (1 + 1.3 * exp(-q * q)) + back
+}
 
 /** The bear's walk along the south bank of the east river. */
 export const bearX = () => 5.1 + 0.6 * sin(T * 0.045)

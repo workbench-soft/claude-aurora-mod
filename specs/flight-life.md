@@ -58,3 +58,11 @@
 - **Sizes** people 0.042 to 0.046, wolf 0.05, fox 0.034, bear 0.07, ram 0.045, leopard 0.055, house 0.11, chapel 0.15, hut 0.1, flag 0.075, boat 0.2.
 - **Checked** in the preview: the home view, the village, the saddle, the wolves' meadow, and three frames three seconds apart for the leopard and the wolves. `node scripts/build-shader.mts --check`, `claude plugin validate .` (the LICENSE finding was there before) and `claude plugin test .` pass.
 - **Left** a look in the Claude app with `/flight` on. The preview lights the figures with its own simple light, so the real brightness by day and at night is not checked.
+
+## 2026-12-23, the beasts on the far shore, large enough to see from home
+
+- **Seen** in all three views only the eagle showed. The rest were there, but 3 to 10 pixels tall from home: the rams and the snow leopard 13 units out on the saddle, the wolves 11, the village 11. At home the screen's foot meets the ground about 8 units ahead, and the lake fills it to about 11, so the far shore is the nearest dry land in view.
+- **Asked** the person picked the far shore, at 2.5 times the size.
+- **Now** `farBank` in `shader/roster.ts` gives the meadow behind the lake's far shore at any x, from the same widening of the valley that `terrain` floods. In `shader/cast.ts` the rams graze west of the lake, the snow leopard prowls the rocks past them, the wolves trot east of the village and the fox hunts past them, each on `farBank`. The beasts and the fishers are 2.5 and 1.5 times their old size, and the bear 2.5. The lake village's houses and chapel are 1.5 times.
+- **Seasons** the lake's boats hide when the lake freezes, and the bear sleeps through the winter, as before.
+- **Flight** the drone sees the same beasts, larger than before when it flies close.

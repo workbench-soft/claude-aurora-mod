@@ -6,7 +6,7 @@ import { sail, sailing } from './boats'
 import { T } from './daylight'
 import { AHEAD, EYE, RIGHT } from './flight'
 import { CLIMBED, CLIMBING, climbAt, FLAG, HUT, SUMMIT } from './places'
-import { shoreAt, shoreOf } from './roster'
+import { farBank, shoreAt, shoreOf } from './roster'
 import { COLD } from './seasons'
 import { BRIGHT, SKYBLUE } from './figure'
 import { heightsAt } from './heights'
@@ -57,23 +57,26 @@ export const cast = (i: number) => {
     kind = 1
     pose = vec4(T * 7.5, smoothstep(0.75, 0.8, f) * (1 - smoothstep(0.9, 0.95, f)), 0, 0)
   } else if (i < 7.5) {
-    // Three rams on the saddle between the summits: each walks eight seconds of every fourteen, then stops and grazes.
+    // Three rams on the meadow west of the lake's far shore: each walks eight seconds of every fourteen, then stops and grazes.
+    // The beasts stand on the far shore, the nearest dry land the camera at home sees, and are drawn large enough to show from there.
     const k = i - 5
     const c = (T + k * 5) / 14
     const f = fract(c) * 14
     const a = (floor(c) * 8 + min(f, 8)) * 0.075 + k * 2.1
-    xz = vec2(-1.9 + (k - 1) * 0.24 + 0.33 * sin(a), 13.4 - 0.03 * k)
+    xz = vec2(-5.2 + (k - 1) * 0.55 + 0.6 * sin(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.3 + 0.12 * k))
     dir = vec2(cos(a), 0)
-    scale = 0.045
+    scale = 0.11
     kind = 2
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 44, smoothstep(8, 9, f) * (1 - smoothstep(13, 14, f)), 0, 0)
   } else if (i < 8.5) {
-    // The snow leopard prowls the saddle's east end, back and forth, toward the rams and away.
+    // The snow leopard prowls the rocks west of the rams, back and forth, toward them and away.
     const a = T * 0.078
-    xz = vec2(-0.75 + 0.45 * sin(a), 13.42)
+    xz = vec2(-6.9 + 0.7 * sin(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.75))
     dir = vec2(cos(a), 0)
-    scale = 0.055
+    scale = 0.14
     kind = 3
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 36, 0, 0, 0)
@@ -101,29 +104,31 @@ export const cast = (i: number) => {
     // Two fishers on the shore under the village, each casting at its own time.
     xz = vec2(shore)
     dir = vec2(i < 14.5 ? 1 : -1, -0.35)
-    scale = 0.046
+    scale = 0.07
     kind = 7
     pose = vec4(fract((T + 6 * (i - 14)) / 16), i < 14.5 ? 9 : 5, 0, 0)
   } else if (i < 19.5) {
-    // The wolf pack trots a long loop round the meadow west of the lake, one behind the other.
+    // The wolf pack trots a long loop round the meadow east of the village, one behind the other.
     const k = i - 16
     const a = T * 0.037 - k * 0.1
     const wide = 1 + 0.12 * (k - 2 * floor(k / 2))
-    xz = vec2(-6 + 1.5 * wide * cos(a), 8.9 + 0.42 * wide * sin(a))
-    dir = vec2(-1.5 * sin(a), 0.42 * cos(a))
-    scale = 0.05
+    xz = vec2(1.4 + 1.5 * wide * cos(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.55 + 0.3 * wide * sin(a)))
+    dir = vec2(-1.5 * sin(a), 0.3 * cos(a))
+    scale = 0.125
     kind = 8
     beast = 1
     pose = vec4(a * 60 + k * 0.37, 0, 0, 0)
   } else if (i < 20.5) {
-    // The fox hunts mice in the meadow on the lake's near shore: it trots a loop and leaps every 9 seconds.
+    // The fox hunts mice in the meadow on the far shore past the wolves: it trots a loop and leaps every 9 seconds.
     const f = fract(T / 9)
     const leap = f > 0.82 && f < 0.97 ? sin(((f - 0.82) / 0.15) * 3.1416) : 0
     const a = T * 0.06
-    xz = vec2(-2 + 0.7 * cos(a), 7.05 + 0.25 * sin(a))
-    lift = 0.022 * leap
-    dir = vec2(-0.7 * sin(a), 0.25 * cos(a))
-    scale = 0.034
+    xz = vec2(4 + 0.7 * cos(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.35 + 0.15 * sin(a)))
+    lift = 0.05 * leap
+    dir = vec2(-0.7 * sin(a), 0.15 * cos(a))
+    scale = 0.085
     kind = 9
     beast = 1
     pose = vec4(a * 41 + leap * 0.25, 0, 0, 0)
@@ -131,7 +136,7 @@ export const cast = (i: number) => {
     // The bear ambles along the bank of the east river. It sleeps through the winter.
     xz = vec2(shore)
     dir = vec2(cos(T * 0.045), 0)
-    scale = 0.07
+    scale = 0.175
     kind = 10
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 28, 0, 0, 0)
@@ -140,7 +145,7 @@ export const cast = (i: number) => {
     // The village on the lake's far shore, between the waterfalls: a back row of houses, a front row, and the chapel.
     const j = i - 22
     xz = vec2(shore)
-    scale = j < 5.5 ? 0.11 + 0.015 * fract(j * 0.43) : 0.15
+    scale = j < 5.5 ? 0.165 + 0.02 * fract(j * 0.43) : 0.22
     kind = 4
     pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
   } else if (i < 37.5) {
