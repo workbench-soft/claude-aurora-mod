@@ -1,5 +1,5 @@
 // The terminal scene's clock, as shader/daylight.ts runs the desktop's: a day every 5 minutes.
-// Its colours stay dim by day, so the chat's light text stays readable over them.
+// Its colours stay dim and soft, so the chat's light text stays readable and no change of light jumps out.
 type Rgb = [number, number, number]
 
 export const DAY = 300
@@ -10,14 +10,14 @@ const MOON_START = 1.5
 
 const NIGHT_TOP: Rgb = [4, 6, 14]
 const NIGHT_LOW: Rgb = [12, 20, 44]
-const DAY_TOP: Rgb = [26, 58, 108]
-const DAY_LOW: Rgb = [58, 100, 150]
-const DUSK_TOP: Rgb = [44, 34, 80]
-const DUSK_LOW: Rgb = [150, 72, 52]
+const DAY_TOP: Rgb = [30, 46, 74]
+const DAY_LOW: Rgb = [58, 76, 104]
+const DUSK_TOP: Rgb = [34, 30, 56]
+const DUSK_LOW: Rgb = [92, 64, 70]
 const NIGHT_LAND: Rgb = [8, 11, 20]
 const DAY_LAND: Rgb = [16, 30, 30]
 const NIGHT_SNOW: Rgb = [62, 70, 96]
-const DAY_SNOW: Rgb = [120, 128, 146]
+const DAY_SNOW: Rgb = [96, 104, 120]
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const smooth = (from: number, to: number, v: number) => {
@@ -53,8 +53,8 @@ export function lightAt(seconds: number, columns: number, high: number): Light {
   const turn = 2 * Math.PI * (phase - 0.25)
   const elevation = Math.sin(turn) * 0.62
   const night = smooth(0.02, -0.16, elevation)
-  const daylight = smooth(0.02, 0.3, elevation)
-  const dusk = Math.exp(-(((elevation + 0.02) / 0.14) ** 2))
+  const daylight = smooth(-0.02, 0.4, elevation)
+  const dusk = Math.exp(-(((elevation + 0.02) / 0.2) ** 2))
 
   // The sun rises over the right, crosses at noon and sets on the left. The moon takes the opposite path.
   return {
@@ -66,9 +66,9 @@ export function lightAt(seconds: number, columns: number, high: number): Light {
     moon: { x: columns * (0.5 - 0.42 * Math.cos(turn)), y: high * (0.62 + 0.5 * Math.sin(turn)) },
     moonFull: 1 - Math.abs(2 * cycle - 1),
     moonSide: cycle < 0.5 ? 1 : -1,
-    sunColour: mix([255, 120, 50], [255, 236, 200], daylight),
-    skyTop: mix(mix(NIGHT_TOP, DAY_TOP, daylight), DUSK_TOP, dusk * 0.6),
-    skyLow: mix(mix(NIGHT_LOW, DAY_LOW, daylight), DUSK_LOW, dusk * 0.8),
+    sunColour: mix([236, 150, 104], [246, 230, 200], daylight),
+    skyTop: mix(mix(NIGHT_TOP, DAY_TOP, daylight), DUSK_TOP, dusk * 0.5),
+    skyLow: mix(mix(NIGHT_LOW, DAY_LOW, daylight), DUSK_LOW, dusk * 0.6),
     land: mix(NIGHT_LAND, DAY_LAND, daylight),
     snow: mix(NIGHT_SNOW, DAY_SNOW, daylight),
   }

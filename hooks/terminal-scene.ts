@@ -10,7 +10,7 @@ import type { Rgb } from './night'
 const SKY_TOP: Rgb = [4, 6, 14]
 const STARS = [0xb7, 0x2022, 0x2a]
 /** How far the aurora may tint the sky, so text stays readable over it. */
-const GLOW = 0.42
+const GLOW = 0.32
 /** The quadrant block for each mask of foreground pixels: 1 top left, 2 top right, 4 bottom left, 8 bottom right. */
 const QUADRANTS = [0x20, 0x2598, 0x259d, 0x2580, 0x2596, 0x258c, 0x259e, 0x259b, 0x2597, 0x259a, 0x2590, 0x259c, 0x2584, 0x2599, 0x259f, 0x2588]
 /** Below this error a cell stays one flat colour: a split there only flips shape from frame to frame. */

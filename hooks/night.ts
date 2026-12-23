@@ -5,8 +5,8 @@ import { MOON_RADIUS, moonOver } from './moon'
 
 export type Rgb = [number, number, number]
 
-const GREEN: Rgb = [34, 214, 140]
-const VIOLET: Rgb = [128, 84, 255]
+const GREEN: Rgb = [64, 186, 142]
+const VIOLET: Rgb = [118, 100, 206]
 export const STAR: Rgb = [230, 236, 255]
 
 export const clamp = (v: number) => Math.max(0, Math.min(1, v))
@@ -38,7 +38,8 @@ export function aurora(x: number, y: number, high: number, s: number) {
 function disc(x: number, y: number, at: { x: number; y: number }, radius: number, halo: number) {
   // A pixel is half a cell each way, so it is twice as tall as it is wide.
   const d = Math.hypot((x - at.x) * 2, (y - at.y) * 2)
-  return Math.max(clamp(radius + 0.5 - d), halo * Math.exp(-d / (radius * 3)))
+  // The glow fades as a bell, so it has no ring at its edge.
+  return Math.max(clamp(radius + 0.5 - d), halo * Math.exp(-((d / (radius * 5)) ** 2)))
 }
 
 /** The colour at a point, with the aurora tinting the night sky by up to `strength`. */
@@ -52,7 +53,7 @@ export function colourAt(x: number, y: number, high: number, s: number, strength
 
   const { glow, height } = aurora(x, y, high, s)
   const sky = mix(mix(light.skyTop, light.skyLow, y / high), mix(GREEN, VIOLET, height), glow * strength * light.night)
-  const sun = disc(x, y, light.sun, 4.5, 0.3) * (1 - light.night)
+  const sun = disc(x, y, light.sun, 4.5, 0.22) * (1 - light.night)
 
   return moonOver(mix(sky, light.sunColour, sun), x, y, light)
 }
