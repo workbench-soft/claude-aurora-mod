@@ -45,7 +45,9 @@ export function cloudsOver(sky: Rgb, x: number, y: number, high: number, s: numb
     0.3 * Math.sin(x * 0.23 - s * 0.03 + v * 14) +
     0.4 * Math.sin(x * 0.05 + v * 20 + s * 0.02)
   const band = Math.exp(-(((v - 0.3) / 0.14) ** 2))
-  const cover = clamp((n - 0.35) / 0.5) * band
+  // A slow ramp, so a cloud's edge fades over several cells.
+  const ramp = clamp((n - 0.2) / 0.8)
+  const cover = ramp * ramp * (3 - 2 * ramp) * band
 
-  return mix(sky, mix(CLOUD, DUSK_CLOUD, light.dusk), cover * 0.35 * show)
+  return mix(sky, mix(CLOUD, DUSK_CLOUD, light.dusk), cover * 0.25 * show)
 }

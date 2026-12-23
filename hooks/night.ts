@@ -31,13 +31,11 @@ export function aurora(x: number, y: number, high: number, s: number) {
   return { glow: clamp(hang * band * rays), height: clamp(rise / 0.35) }
 }
 
-/** How much a disc of `radius` pixels and its halo cover a point, for a disc at (x, y) in cells and pixels. */
-function disc(x: number, y: number, at: { x: number; y: number }, radius: number, halo: number) {
-  // A pixel is half a cell each way, so it is twice as tall as it is wide.
-  const d = Math.hypot((x - at.x) * 2, (y - at.y) * 2)
-  // The glow fades as a bell, so it has no ring at its edge.
-  return Math.max(clamp(radius + 0.5 - d), halo * Math.exp(-((d / (radius * 5)) ** 2)))
-}
+/** How far a point is from (x, y), in pixel widths: a pixel is half a cell each way, so twice as tall as wide. */
+const away = (x: number, y: number, at: { x: number; y: number }) => Math.hypot((x - at.x) * 2, (y - at.y) * 2)
+
+/** Lightens a colour toward `light` by `k`, as light adds: blue sky turns paler, not purple. */
+const lighten = (c: Rgb, light: Rgb, k: number): Rgb => [0, 1, 2].map(i => c[i]! + (255 - c[i]!) * (light[i]! / 255) * k) as Rgb
 
 /** The colour at a point, with the aurora tinting the night sky by up to `strength`. */
 export function colourAt(x: number, y: number, high: number, s: number, strength: number, light: Light): Rgb {
@@ -46,8 +44,12 @@ export function colourAt(x: number, y: number, high: number, s: number, strength
 
   const { glow, height } = aurora(x, y, high, s)
   const sky = mix(mix(light.skyTop, light.skyLow, y / high), mix(GREEN, VIOLET, height), glow * strength * light.night)
-  const sun = disc(x, y, light.sun, 4.5, 0.22) * (1 - light.night)
-  const lit = cloudsOver(mix(sky, light.sunColour, sun), x, y, high, s, light)
+  const day = 1 - light.night
+  const d = away(x, y, light.sun)
+  // A wide, faint glow as a bell, so it fades in many small steps and has no ring.
+  const glowing = lighten(sky, light.sunColour, 0.16 * day * Math.exp(-((d / 30) ** 2)))
+  const sun = mix(glowing, light.sunColour, clamp(4.5 + 0.5 - d) * day)
+  const lit = cloudsOver(sun, x, y, high, s, light)
 
   return meteorOver(moonOver(lit, x, y, light), x, y, high, s, light)
 }

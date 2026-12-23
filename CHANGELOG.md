@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The terminal scene's gradients are smooth: it draws with a fixed set of colours, so the terminal no longer snaps them to stale ones in wide bands. The sun's glow is wide and soft with no purple ring, and clouds fade at their edges.
 - In the terminal, each paragraph of a message has its own fill, so the blank lines between paragraphs show the scene.
 - The terminal aurora has its bright green and violet back, over the calmer sky.
 - In the terminal's fullscreen layout, messages, tool rows and command output sit on a dark fill as wide as their text, so the scene no longer shows through the spaces between words.

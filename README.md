@@ -180,6 +180,8 @@ claude plugin install aurora@aurora-local --scope user
 
 ## Change it
 
+The terminal scene draws with fixed colours. After changing its colours in `hooks/day.ts`, `hooks/night.ts` or the other scene files, run `node scripts/terminal-palette.mts` (Node 24) to rebuild `hooks/terminal-palette.ts`.
+
 The install is a copy in `~/.claude/plugins/cache/aurora-local/`, so sessions
 load `main` as it was last copied. Run `sh scripts/install-hooks.sh` once per
 clone: each commit and merge on `main` then copies `main` there through

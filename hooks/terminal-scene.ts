@@ -1,7 +1,6 @@
 // One frame of the terminal's scene: stars, aurora curtains and a snowy ridge, as Raster cells.
 // Each cell holds 2 by 2 pixels: a quadrant block whose shape and two colours fit them best.
-import { fitPalette } from './terminal-colour'
-
+import { snapCoarse, snapFine } from './terminal-colour'
 import { STAR, colourAt, hash, mix, twinkleAt } from './night'
 import { lightAt } from './day'
 import type { Light } from './day'
@@ -13,10 +12,8 @@ const STARS = [0xb7, 0x2022, 0x2a]
 const GLOW = 0.42
 /** The quadrant block for each mask of foreground pixels: 1 top left, 2 top right, 4 bottom left, 8 bottom right. */
 const QUADRANTS = [0x20, 0x2598, 0x259d, 0x2580, 0x2596, 0x258c, 0x259e, 0x259b, 0x2597, 0x259a, 0x2590, 0x259c, 0x2584, 0x2599, 0x259f, 0x2588]
-/** Below this error a cell stays one flat colour: a split there only flips shape from frame to frame. */
-const FLAT = 450
-
-const pack = ([r, g, b]: Rgb) => (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)
+/** Below this error a cell stays one flat colour: a split there only flips shape between frames, and its coarse colours show. */
+const FLAT = 1500
 
 /** The colour of pixel (px, py); a pixel is half a cell wide and half a cell tall. */
 const pixel = (px: number, py: number, high: number, s: number, light: Light) => colourAt(px / 2, py, high, s, GLOW, light)
@@ -65,20 +62,19 @@ export function frame(columns: number, rows: number, seconds: number): string {
       const lit = star(x, y, rows, sky, seconds, light)
 
       if (lit !== null) {
-        ;[words[at], words[at + 1], words[at + 2]] = [lit[0], pack(lit[1]), pack(sky)]
+        ;[words[at], words[at + 1], words[at + 2]] = [lit[0], snapCoarse(lit[1]), snapCoarse(sky)]
         continue
       }
 
       const [mask, fg, bg] = fit(quad)
 
+      // A flat cell's foreground matches its background, so the pair is the colour with itself.
+      const back = mask === 0 ? snapFine(bg, x, y) : snapCoarse(bg)
       words[at] = QUADRANTS[mask]!
-      // A space shows its background alone, so its foreground matches and adds no pair.
-      words[at + 1] = pack(mask === 0 ? bg : fg)
-      words[at + 2] = pack(bg)
+      words[at + 1] = mask === 0 ? back : snapCoarse(fg)
+      words[at + 2] = back
     }
   }
-
-  fitPalette(words, columns)
 
   return new Uint8Array(words.buffer).toBase64()
 }

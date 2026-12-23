@@ -26,8 +26,11 @@ test('a frame fills the window with a dark sky, a ridge and moving aurora', asyn
   expect(a.some((word, i) => word !== b[i])).toBe(true)
 })
 
-test('a wide frame keeps within the colour pairs the terminal paints at once', async () => {
-  expect(countPairs(cells(frame(240, 70, 37)))).toBeLessThanOrEqual(MOST_PAIRS)
+test('a whole day of frames keeps within the colour pairs the terminal holds', async () => {
+  // The terminal snaps a new pair to an old one once it holds 1024, so the pairs of every frame count together.
+  const all = new Uint32Array((300 / 10 + 1) * 120 * 34 * 3)
+  for (let t = 0, at = 0; t <= 300; t += 10, at += 120 * 34 * 3) all.set(cells(frame(120, 34, t)), at)
+  expect(countPairs(all)).toBeLessThanOrEqual(MOST_PAIRS)
 })
 
 test('the scene runs the desktop day: dark at midnight, a lighter sky at noon', async () => {
