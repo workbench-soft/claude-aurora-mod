@@ -3,7 +3,7 @@
 // its place as the camera turns.
 import { abs, clamp, dot, fract, mix, normalize, sin, smoothstep, sqrt, vec3 } from 'claude-code/shader'
 import { ELEV, SUN } from './daylight'
-import { step01 } from './noise'
+import { step01 } from '../shader/noise'
 import { COLD } from './seasons'
 import { STORM } from './weather'
 

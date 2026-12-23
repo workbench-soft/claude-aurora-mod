@@ -2,7 +2,7 @@
 // The pines themselves stand in `pines`.
 import { mix, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { AUTUMN_GOLD, GREEN, SNOWLINE } from './seasons'
-import { fbm2, noise2 } from './noise'
+import { fbm2, noise2 } from '../shader/noise'
 
 /** Pines cover the lower, gentler slopes in clumps, thinning out toward the treeline. */
 export const forestCover = (xz: vec2, height: number, up: number) => {

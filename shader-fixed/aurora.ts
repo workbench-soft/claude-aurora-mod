@@ -4,7 +4,7 @@ import { abs, buffer, clamp, cos, exp, fract, mix, normalize, pow, sin, size, sm
 import type { Buffer } from 'claude-code/shader'
 import { T } from './daylight'
 import { DIP, TILTING } from './drift'
-import { hash2 } from './noise'
+import { hash2 } from '../shader/noise'
 import { AURORA_HUE } from './weather'
 
 // The folded noise behind the curtains, after the well known triangle-noise aurora.

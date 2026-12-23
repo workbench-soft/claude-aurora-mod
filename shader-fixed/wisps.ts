@@ -2,7 +2,7 @@
 // crackles and pops. On some quiet nights a pale wandering light drifts over the forest, dims and comes back.
 import { dot, exp, floor, fract, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { NIGHT, T } from './daylight'
-import { hash1, noise1, step01 } from './noise'
+import { hash1, noise1, step01 } from '../shader/noise'
 import { COLD } from './seasons'
 import { STORM, WANDERERS } from './weather'
 

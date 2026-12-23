@@ -2,7 +2,7 @@
 // flakes driven sideways and a white veil over the view.
 import { clamp, floor, fract, length, max, mix, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { DAYLIGHT, NIGHT, T, TWILIGHT } from './daylight'
-import { hash2, step01 } from './noise'
+import { hash2, step01 } from '../shader/noise'
 import { cloud2 } from './noisetex'
 import { COLD } from './seasons'
 import { SNOWFALL, STORM } from './weather'

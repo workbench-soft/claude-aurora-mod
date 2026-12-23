@@ -21,5 +21,8 @@
 - **Dropdown** the band above the prompt draws a `Select` labelled "View" with the three, from the first moment of a chat. The desktop right-click menu holds one row for each of the other two views. `/flight` goes to Flight, or back to 2D from Flight.
 - **2D engine** `shader-fixed/` goes back to its state at `270a032`, the last before the bake all round: sharpness 0.94, a turn of about 100°, crisp trees. Its later fixes for the ring stay out, since the ring is gone.
 - **Night glow** that engine read the Milky Way texture past the band's patch, into the star map's rows, which showed as a huge pale-blue glow over half the night sky. The clamp of `f6d074d` comes back with it.
-- **Not yet** the 2D engine has none of the flight's world: no lake, valley, river, villages, animals or boats. The next step gives it the flight's land and draws the flight's figures from the same files in `shader/`, joined by `scripts/build-shader.mts`.
+- **One land** the flight's `dry` was the 2D `ground` word for word, with the lake, the river and the valley behind home carved in. The 2D build now reads `shader/terrain.ts` and `shader/noise.ts` themselves: an entry with a folder in the order of `scripts/build-shader.mts` is shared. `shader-fixed/terrain.ts` keeps only the standing camera.
+- **Water** the 2D land light draws ground at the water's level as dark water that mirrors the sky, more at a glancing look. No tree and no forest floor stand in it. The water is baked with the land, so it holds still.
+- **Cost** sharpness 0.93, was 0.94; memory 140.2 MB.
+- **Next** the figures: the boats, the eagle, the beasts, the people and both villages, drawn in the 2D view from the flight's own files in `shader/`.
 - **Not yet** the 2D view keeps its older drag: sideways pans and the wheel zooms, with no up or down tilt.

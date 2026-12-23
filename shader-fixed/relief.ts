@@ -7,8 +7,9 @@ import { buffer, clamp, exp, floor, fract, min, normalize, size, vec2, vec3, vec
 import type { Buffer } from 'claude-code/shader'
 import { forestCover, canopy } from './forest'
 import { ACROSS, DEPTHS, NEAREST, skyline } from './heightmap'
-import { fbm2 } from './noise'
-import { bakedView, EYE, ground } from './terrain'
+import { fbm2 } from '../shader/noise'
+import { ground, WATER } from '../shader/terrain'
+import { bakedView, EYE } from './terrain'
 
 /** The distance a relief texel holds: 64 units over two bytes. */
 export const depthOf = (r: vec4) => (r.x * 255 + r.y) * (64 / 255)
@@ -67,5 +68,5 @@ export const surface: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   const dz = ground(vec3(pos - vec3(0, 0, e)).xz, 1) - ground(vec3(pos + vec3(0, 0, e)).xz, 1)
   const n = vec3(normalize(vec3(dx, 2 * e, dz)))
 
-  return vec4(0.5 + 0.5 * n.x, 0.5 + 0.5 * n.z, fbm2(vec3(pos * 5).xz), forestCover(pos.xz, pos.y, n.y))
+  return vec4(0.5 + 0.5 * n.x, 0.5 + 0.5 * n.z, fbm2(vec3(pos * 5).xz), forestCover(pos.xz, pos.y, n.y) * smoothstep(WATER + 0.02, WATER + 0.06, pos.y))
 })

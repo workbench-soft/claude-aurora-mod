@@ -87,23 +87,23 @@ const ridged = (start: vec2, detail: number) => {
 // ---- shader/terrain.ts
 const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
 const midline = (s: number) => 0.9 * sin(s * 0.23 + 1.3) + 0.35 * sin(s * 0.61)
-const near = (s: number, at: number, wide: number) => exp(-((s - at) * (s - at)) / (wide * wide))
+const bump = (s: number, at: number, wide: number) => exp(-((s - at) * (s - at)) / (wide * wide))
 const gorge = (p: vec2, rough: number) => {
   const s = -p.y
   const side = p.x - midline(s)
   const east = smoothstep(-0.6, 0.6, side)
-  const prow = near(s, 9, 1.8) * (1 - east)
-  const canyon = 0.75 * (near(s, 16.5, 1.4) * east + near(s, 20.5, 1.5) * (1 - east))
+  const prow = bump(s, 9, 1.8) * (1 - east)
+  const canyon = 0.75 * (bump(s, 16.5, 1.4) * east + bump(s, 20.5, 1.5) * (1 - east))
   const t = abs(side) - 1.5 - 0.05 * s - 0.45 * sin(s * 0.37 + 0.8) + 0.2 * sin(s * 1.9 + east * 2.1) + 1.1 * prow
   const meadow = 0.5 + 0.05 * sin(p.x * 2.3 + s) * sin(s * 1.7)
-  const hang = near(s, 6.5, 1.1) * east + near(s, 13.5, 1) * (1 - east)
+  const hang = bump(s, 6.5, 1.1) * east + bump(s, 13.5, 1) * (1 - east)
   const rim = 3.2 + 0.9 * rough + 1.3 * prow - 1.3 * hang + 0.04 * s
   const rise = smoothstep(0.1, 2, t)
   const groove = 1 - 0.12 * (0.5 + 0.5 * sin(s * 3.1 + east * 3)) * (1 - rise * rise)
   const wall = meadow + 0.5 * smoothstep(-1.4, 0.4, t) + (rim - 1) * (rise - 0.025 * sin(rise * 14)) * groove * (1 - canyon)
     + (1.8 + 1.4 * rough) * smoothstep(1.7, 7, t) * (1 - 0.6 * hang)
   const r = length(vec2((fract(s * 0.55 + 0.3) - 0.5) / 0.45, (t + 0.3) / 0.9))
-  const spires = 0.6 * rim * pow(max(1 - r, 0), 1.3) * east * near(s, 11.5, 2)
+  const spires = 0.6 * rim * pow(max(1 - r, 0), 1.3) * east * bump(s, 11.5, 2)
   const d = vec2((vec2(side, p.y) - vec2(0, -23.5)) / vec2(3.3, 2.8))
   const dome = 5.4 * smoothstep(1, 0, dot(d, d)) * smoothstep(0.95, -0.2, d.y)
   return mix(0.5, max(max(wall, spires), dome), smoothstep(3, 8, s)) - 4 * smoothstep(27, 32, s)

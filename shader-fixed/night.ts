@@ -2,7 +2,7 @@
 // more of them on a shower night. The real stars come from `stars` (`scripts/pack-stars.mts`), as seen from 52.5 degrees north.
 import { abs, atan, clamp, cos, dot, exp, floor, fract, length, max, min, mix, mod, normalize, sin, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { T } from './daylight'
-import { hash1, hash2, step01 } from './noise'
+import { hash1, hash2, step01 } from '../shader/noise'
 import { STAR_FROM, STAR_ROWS, STARS } from './stars'
 import { SHOWER } from './weather'
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The 2D view stands on the flight's own land: the river and the lake now lie in front of the range, as in the flight.
 - A View dropdown above the prompt picks one of three backdrops: 2D, Parked (the flight's scene with the drone resting at home) or Flight. The right-click menu has a row for each other view.
 - The 2D view is sharp again, with its crisp trees: it pans about a quarter turn in place of all the way round. Its night sky no longer shows a huge pale-blue glow.
 - The terminal scene is sharper and softer: each cell draws 2 by 2 pixels with quadrant blocks, the curtains fade at their lower edge, and the rays are wider.

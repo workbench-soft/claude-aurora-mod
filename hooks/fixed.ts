@@ -2,7 +2,7 @@
 import { abs, atan, buffer, clamp, cos, dot, dt, exp, first, floor, fract, length, log, max, min, mix, mod, normalize, picture, pointers, pow, shader, sin, size, smoothstep, sqrt, step, still, table, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
-// ---- shader-fixed/noise.ts
+// ---- shader/noise.ts
 const step01 = (v: number) => smoothstep(0, 0.001, v)
 const hash1 = (x: number) => fract(sin(x * 127.1) * 43758.5453)
 const hash2 = (v: vec2) => fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453)
@@ -46,7 +46,7 @@ const noised = (x: vec2) => {
   const k4 = a - b - c + d
   return vec3(2 * (a + k1 * u.x + k2 * u.y + k4 * u.x * u.y) - 1, 2 * du.x * (k1 + k4 * u.y), 2 * du.y * (k2 + k4 * u.x))
 }
-const turn = (q: vec2) => vec2(1.6 * q.x - 1.2 * q.y, 1.2 * q.x + 1.6 * q.y)
+const twist = (q: vec2) => vec2(1.6 * q.x - 1.2 * q.y, 1.2 * q.x + 1.6 * q.y)
 const eroded = (start: vec2, octaves: number) => {
   let q = vec2(start)
   let a = 0
@@ -58,7 +58,7 @@ const eroded = (start: vec2, octaves: number) => {
       d = vec2(d + nd.yz)
       a += b * nd.x / (1 + dot(d, d))
       b *= 0.5
-      q = turn(q)
+      q = twist(q)
     }
   }
   return a
@@ -78,7 +78,7 @@ const ridged = (start: vec2, detail: number) => {
       a += b * n * w
       w = clamp(n * 1.6, 0, 1)
       b *= 0.48
-      q = turn(q)
+      q = twist(q)
     }
   }
   return a
@@ -106,6 +106,53 @@ const fbmTile: Buffer = buffer({ once: true, size: [256, 256], filter: 'linear',
 })
 const cloud2 = (v: vec2) => vec4(fbmTile.sample(vec2(v / TILE))).x
 
+// ---- shader/terrain.ts
+const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
+const midline = (s: number) => 0.9 * sin(s * 0.23 + 1.3) + 0.35 * sin(s * 0.61)
+const bump = (s: number, at: number, wide: number) => exp(-((s - at) * (s - at)) / (wide * wide))
+const gorge = (p: vec2, rough: number) => {
+  const s = -p.y
+  const side = p.x - midline(s)
+  const east = smoothstep(-0.6, 0.6, side)
+  const prow = bump(s, 9, 1.8) * (1 - east)
+  const canyon = 0.75 * (bump(s, 16.5, 1.4) * east + bump(s, 20.5, 1.5) * (1 - east))
+  const t = abs(side) - 1.5 - 0.05 * s - 0.45 * sin(s * 0.37 + 0.8) + 0.2 * sin(s * 1.9 + east * 2.1) + 1.1 * prow
+  const meadow = 0.5 + 0.05 * sin(p.x * 2.3 + s) * sin(s * 1.7)
+  const hang = bump(s, 6.5, 1.1) * east + bump(s, 13.5, 1) * (1 - east)
+  const rim = 3.2 + 0.9 * rough + 1.3 * prow - 1.3 * hang + 0.04 * s
+  const rise = smoothstep(0.1, 2, t)
+  const groove = 1 - 0.12 * (0.5 + 0.5 * sin(s * 3.1 + east * 3)) * (1 - rise * rise)
+  const wall = meadow + 0.5 * smoothstep(-1.4, 0.4, t) + (rim - 1) * (rise - 0.025 * sin(rise * 14)) * groove * (1 - canyon)
+    + (1.8 + 1.4 * rough) * smoothstep(1.7, 7, t) * (1 - 0.6 * hang)
+  const r = length(vec2((fract(s * 0.55 + 0.3) - 0.5) / 0.45, (t + 0.3) / 0.9))
+  const spires = 0.6 * rim * pow(max(1 - r, 0), 1.3) * east * bump(s, 11.5, 2)
+  const d = vec2((vec2(side, p.y) - vec2(0, -23.5)) / vec2(3.3, 2.8))
+  const dome = 5.4 * smoothstep(1, 0, dot(d, d)) * smoothstep(0.95, -0.2, d.y)
+  return mix(0.5, max(max(wall, spires), dome), smoothstep(3, 8, s)) - 4 * smoothstep(27, 32, s)
+}
+const dry = (p: vec2, detail: number) => {
+  const c = vec2((p - vec2(11, 24)) / vec2(7, 5))
+  const mask = max(smoothstep(-0.75, 0.2, eroded(vec2(p * 0.075 + vec2(1.3, 2.9)), 4)), 0.9 * exp(-dot(c, c)))
+  const left = (p.x / max(p.y, 1) + 0.42) / 0.14
+  const peak = ridged(vec2(p * 0.13 + vec2(5.2, 1.7)), detail) * mask * (1 - 0.12 * clamp(1 - left * left, 0, 1))
+  const hills = eroded(vec2(p * 0.16 + vec2(3.1, 7.7)), 4)
+  const height = 0.35 + 0.36 * hills + 3 * peak + 2.6 * peak * peak * peak * peak
+  const out = max(abs(p.y), abs(p.x) - 2)
+  const ring = height * shape(out) - 4 * smoothstep(25, 32, out)
+  return mix(ring, gorge(p, hills), smoothstep(-2, -8, p.y) * (1 - smoothstep(12, 20, abs(p.x))))
+}
+const WATER = 0.27
+const riverZ = (x: number) => 10.2 + 0.9 * sin(0.3 * x - 2.02) + 0.35 * sin(0.75 * x)
+const valley = (p: vec2) => {
+  const x = (p.x + 2.5) / 2.2
+  const s = -p.y
+  const behind = smoothstep(0.75, 0.3, abs(p.x - midline(s))) * smoothstep(5.5, 7.5, s) * (1 - smoothstep(18.5, 21, s))
+  return max(smoothstep(1.6, 0.5, abs(p.y - riverZ(p.x)) / (1 + 1.3 * exp(-x * x))), behind)
+}
+const bed = (p: vec2, detail: number) => mix(dry(p, detail), WATER - 0.06, valley(p))
+const flood = (p: vec2) => WATER - 1 + smoothstep(0, 0.2, valley(p))
+const ground = (p: vec2, detail: number) => max(bed(p, detail), flood(p))
+
 // ---- shader-fixed/terrain.ts
 const EYE = vec3(0, 1.7, 0)
 const FAR = 140
@@ -116,16 +163,6 @@ const view = (point: vec2) =>
 const MARGIN = 1.5
 const MARGIN_Y = 1.1
 const bakedView = (point: vec2) => view(vec2(size * 0.5 + vec2(point - size * 0.5) * vec2(MARGIN, MARGIN_Y)))
-const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
-const ground = (p: vec2, detail: number) => {
-  const c = vec2((p - vec2(11, 24)) / vec2(7, 5))
-  const mask = max(smoothstep(-0.75, 0.2, eroded(vec2(p * 0.075 + vec2(1.3, 2.9)), 4)), 0.9 * exp(-dot(c, c)))
-  const left = (p.x / max(p.y, 1) + 0.42) / 0.14
-  const peak = ridged(vec2(p * 0.13 + vec2(5.2, 1.7)), detail) * mask * (1 - 0.12 * clamp(1 - left * left, 0, 1))
-  const hills = eroded(vec2(p * 0.16 + vec2(3.1, 7.7)), 4)
-  const height = 0.35 + 0.36 * hills + 3 * peak + 2.6 * peak * peak * peak * peak
-  return height * shape(p.y) - 4 * smoothstep(25, 32, p.y)
-}
 
 // ---- shader-fixed/daylight.ts
 const T = time * (1 - still) + 40 * still
@@ -893,7 +930,7 @@ const surface: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   const dx = ground(vec3(pos - vec3(e, 0, 0)).xz, 1) - ground(vec3(pos + vec3(e, 0, 0)).xz, 1)
   const dz = ground(vec3(pos - vec3(0, 0, e)).xz, 1) - ground(vec3(pos + vec3(0, 0, e)).xz, 1)
   const n = vec3(normalize(vec3(dx, 2 * e, dz)))
-  return vec4(0.5 + 0.5 * n.x, 0.5 + 0.5 * n.z, fbm2(vec3(pos * 5).xz), forestCover(pos.xz, pos.y, n.y))
+  return vec4(0.5 + 0.5 * n.x, 0.5 + 0.5 * n.z, fbm2(vec3(pos * 5).xz), forestCover(pos.xz, pos.y, n.y) * smoothstep(WATER + 0.02, WATER + 0.06, pos.y))
 })
 
 // ---- shader-fixed/shadows.ts
@@ -970,6 +1007,9 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   col = vec3(col + vec3(1, 0.45, 0.5) * snow * 0.6 * exp(-pow((ELEV + 0.01) / 0.05, 2)) * smoothstep(2, 3.4, height))
   col = vec3(col * mix(0.8, 1, smoothstep(2, 18, t)))
   col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.25, DAYLIGHT)))), vec3(0.4545)))
+  const wet = smoothstep(WATER + 0.012, WATER + 0.003, height)
+  const glance = 0.25 + 0.65 * pow(1 - clamp(-rd.y * 6, 0, 1), 3)
+  col = vec3(mix(col, mix(vec3(0.015, 0.03, 0.04), skyColor(vec3(rd.x, -rd.y, rd.z)), glance), wet))
   col = vec3(mix(col, sky, 1 - exp(-mix(0.04, 0.03, DAYLIGHT) * t)))
   col = vec3(mix(col, sky, mix(0.42, 0.3, DAYLIGHT) * smoothstep(2.8, 0.9, height) * smoothstep(6, 16, t)))
   col = vec3(mix(col, fogTint(sky), fogAt(height, t, pos.xz)))
@@ -1002,7 +1042,7 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
       const base = heightAt(at)
       const treeline = 1.75 + 0.8 * (noise2(vec2(at * 0.45)) - 0.5)
       const steep = abs(heightAt(vec2(at + vec2(0.2, 0))) - heightAt(vec2(at - vec2(0.2, 0)))) + abs(heightAt(vec2(at + vec2(0, 0.2))) - base)
-      const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(0.22, 0.42, noise2(vec2(at * 0.5 + vec2(3, 3))) + 0.3 * a) * step01(hash1(cell * 7.13 + k * 3.7) - 0.3) * smoothstep(0.34, 0.16, steep)
+      const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(WATER + 0.03, WATER + 0.09, base) * smoothstep(0.22, 0.42, noise2(vec2(at * 0.5 + vec2(3, 3))) + 0.3 * a) * step01(hash1(cell * 7.13 + k * 3.7) - 0.3) * smoothstep(0.34, 0.16, steep)
       const tall = (0.22 + 0.3 * b * b + 0.1 * c) * mix(0.45, 1, grows)
       const y = EYE.y + (rd.y / rd.z) * z
       const up = (y - base + 0.02) / tall

@@ -5,7 +5,7 @@ import { abs, atan, buffer, clamp, cos, dot, exp, floor, fract, min, mix, sin, s
 import type { Buffer } from 'claude-code/shader'
 import { NIGHT } from './daylight'
 import { starCell, starLight, starTexel } from './night'
-import { fbm2, hash2, noise2, step01 } from './noise'
+import { fbm2, hash2, noise2, step01 } from '../shader/noise'
 import { CLOUDS, ECLIPSE, MOON_FULL, STORM } from './weather'
 
 /** The band's frame: toward its bright core, low on the right; along it, up and to the left; and its pole. */

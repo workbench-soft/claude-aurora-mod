@@ -2,7 +2,7 @@
 // value is random per day and blends into the next day's before dawn.
 import { abs, fract, max, min, sin, mix, smoothstep } from 'claude-code/shader'
 import { DAY_NO, PHASE } from './daylight'
-import { hash1, step01 } from './noise'
+import { hash1, step01 } from '../shader/noise'
 
 /** A random value for today, sliding into tomorrow's between 3 and 6 in the morning. */
 const daily = (seed: number) => {

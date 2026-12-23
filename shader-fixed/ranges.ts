@@ -3,7 +3,7 @@
 import { abs, clamp, mix, pow, smoothstep, size, vec3 } from 'claude-code/shader'
 import { DAYLIGHT, NIGHT, TWILIGHT } from './daylight'
 import { fogBand } from './fog'
-import { noise1 } from './noise'
+import { noise1 } from '../shader/noise'
 
 /** A ridgeline along x: sharp crests, each octave strongest where the last one peaked. */
 const ridgeline = (at: number) => {

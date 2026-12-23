@@ -2,7 +2,7 @@
 // from sunset into the first hours of the night.
 import { cos, dot, exp, floor, fract, max, pow, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { PHASE, T } from './daylight'
-import { hash2, step01 } from './noise'
+import { hash2, step01 } from '../shader/noise'
 import { GREEN } from './seasons'
 import { FIREFLIES } from './weather'
 

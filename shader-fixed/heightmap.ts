@@ -7,7 +7,8 @@
 //   skyline: x the highest y in its column from the camera out to that depth
 import { buffer, exp, log, max, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
-import { EYE, ground } from './terrain'
+import { ground } from '../shader/terrain'
+import { EYE } from './terrain'
 
 /** Half the map's width as x over z, wider than any window; its nearest depth; the log of farthest over nearest. */
 export const ACROSS = 1.2

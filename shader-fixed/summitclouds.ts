@@ -3,7 +3,7 @@
 import { abs, dot, exp, max, mix, normalize, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { ELEV, SUN, T } from './daylight'
 import { LIGHT } from './highclouds'
-import { noise1, noise2 } from './noise'
+import { noise1, noise2 } from '../shader/noise'
 import { cloud2 } from './noisetex'
 import { SUMMIT_LEFT, SUMMIT_RIGHT } from './terrain'
 import { CAPS } from './weather'

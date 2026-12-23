@@ -2,7 +2,7 @@
 // smooth caps stacked on a summit like the roofs of a pagoda, on some days.
 import { clamp, mix, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { DAYLIGHT, NIGHT, T, TWILIGHT } from './daylight'
-import { noise1 } from './noise'
+import { noise1 } from '../shader/noise'
 import { cloud2 } from './noisetex'
 import { SUMMIT_LEFT, SUMMIT_RIGHT } from './terrain'
 import { CIRRUS, FIRE, LENS } from './weather'

@@ -2,7 +2,7 @@
 // drifts with the wind in banks. The land, the pines and the far ranges all sink into it.
 import { clamp, exp, max, mix, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { NIGHT, SUN_COLOR, T, TWILIGHT } from './daylight'
-import { noise1 } from './noise'
+import { noise1 } from '../shader/noise'
 import { cloud2 } from './noisetex'
 import { FOG } from './weather'
 

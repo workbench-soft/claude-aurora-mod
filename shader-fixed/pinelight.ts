@@ -2,7 +2,7 @@
 import { exp, max, mix, pow, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { DAYLIGHT, ELEV, NIGHT, SUN_COLOR } from './daylight'
 import { fogAt } from './fog'
-import { noise2, step01 } from './noise'
+import { noise2, step01 } from '../shader/noise'
 import { pines } from './pines'
 import { AUTUMN_GOLD, SNOWLINE } from './seasons'
 import { sunOn } from './shadows'
