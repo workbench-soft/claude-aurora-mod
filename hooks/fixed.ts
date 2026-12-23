@@ -1521,6 +1521,10 @@ const shoreAt = (x: number, side: number) => {
 const cardOf = (k: number) =>
   vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-1.25, 1.25, -0.75, 1.1) : k > 3.5 && k < 4.5 ? vec4(-0.72, 0.9, -0.14, 1.6)
     : k > 4.5 && k < 6.5 ? vec4(-0.52, 0.62, -0.06, 1.3) : k > 6.5 && k < 7.5 ? vec4(-0.45, 1.7, -0.15, 1.85) : vec4(-1.3, 1, -0.6, 1.3))
+const farBank = (x: number, back: number) => {
+  const q = (x + 2.5) / 2.2
+  return riverZ(x) + 1.35 * (1 + 1.3 * exp(-q * q)) + back
+}
 const bearX = () => 5.1 + 0.6 * sin(T * 0.045)
 const shoreOf = (i: number) => {
   const j = i - 22
@@ -1575,17 +1579,19 @@ const cast = (i: number) => {
     const c = (T + k * 5) / 14
     const f = fract(c) * 14
     const a = (floor(c) * 8 + min(f, 8)) * 0.075 + k * 2.1
-    xz = vec2(-1.9 + (k - 1) * 0.24 + 0.33 * sin(a), 13.4 - 0.03 * k)
+    xz = vec2(-5.2 + (k - 1) * 0.55 + 0.6 * sin(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.3 + 0.12 * k))
     dir = vec2(cos(a), 0)
-    scale = 0.045
+    scale = 0.11
     kind = 2
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 44, smoothstep(8, 9, f) * (1 - smoothstep(13, 14, f)), 0, 0)
   } else if (i < 8.5) {
     const a = T * 0.078
-    xz = vec2(-0.75 + 0.45 * sin(a), 13.42)
+    xz = vec2(-6.9 + 0.7 * sin(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.75))
     dir = vec2(cos(a), 0)
-    scale = 0.055
+    scale = 0.14
     kind = 3
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 36, 0, 0, 0)
@@ -1611,16 +1617,17 @@ const cast = (i: number) => {
   } else if (i < 15.5) {
     xz = vec2(shore)
     dir = vec2(i < 14.5 ? 1 : -1, -0.35)
-    scale = 0.046
+    scale = 0.07
     kind = 7
     pose = vec4(fract((T + 6 * (i - 14)) / 16), i < 14.5 ? 9 : 5, 0, 0)
   } else if (i < 19.5) {
     const k = i - 16
     const a = T * 0.037 - k * 0.1
     const wide = 1 + 0.12 * (k - 2 * floor(k / 2))
-    xz = vec2(-6 + 1.5 * wide * cos(a), 8.9 + 0.42 * wide * sin(a))
-    dir = vec2(-1.5 * sin(a), 0.42 * cos(a))
-    scale = 0.05
+    xz = vec2(1.4 + 1.5 * wide * cos(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.55 + 0.3 * wide * sin(a)))
+    dir = vec2(-1.5 * sin(a), 0.3 * cos(a))
+    scale = 0.125
     kind = 8
     beast = 1
     pose = vec4(a * 60 + k * 0.37, 0, 0, 0)
@@ -1628,17 +1635,18 @@ const cast = (i: number) => {
     const f = fract(T / 9)
     const leap = f > 0.82 && f < 0.97 ? sin(((f - 0.82) / 0.15) * 3.1416) : 0
     const a = T * 0.06
-    xz = vec2(-2 + 0.7 * cos(a), 7.05 + 0.25 * sin(a))
-    lift = 0.022 * leap
-    dir = vec2(-0.7 * sin(a), 0.25 * cos(a))
-    scale = 0.034
+    xz = vec2(4 + 0.7 * cos(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.35 + 0.15 * sin(a)))
+    lift = 0.05 * leap
+    dir = vec2(-0.7 * sin(a), 0.15 * cos(a))
+    scale = 0.085
     kind = 9
     beast = 1
     pose = vec4(a * 41 + leap * 0.25, 0, 0, 0)
   } else if (i < 21.5) {
     xz = vec2(shore)
     dir = vec2(cos(T * 0.045), 0)
-    scale = 0.07
+    scale = 0.175
     kind = 10
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 28, 0, 0, 0)
@@ -1646,7 +1654,7 @@ const cast = (i: number) => {
   } else if (i < 28.5) {
     const j = i - 22
     xz = vec2(shore)
-    scale = j < 5.5 ? 0.11 + 0.015 * fract(j * 0.43) : 0.15
+    scale = j < 5.5 ? 0.165 + 0.02 * fract(j * 0.43) : 0.22
     kind = 4
     pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
   } else if (i < 37.5) {
