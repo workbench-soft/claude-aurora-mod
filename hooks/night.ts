@@ -2,6 +2,7 @@
 // x counts cells across; y counts pixels down a scene `high` pixels tall.
 import type { Light } from './day'
 import { MOON_RADIUS, moonOver } from './moon'
+import { cloudsOver, meteorOver } from './sky-life'
 
 export type Rgb = [number, number, number]
 
@@ -54,8 +55,9 @@ export function colourAt(x: number, y: number, high: number, s: number, strength
   const { glow, height } = aurora(x, y, high, s)
   const sky = mix(mix(light.skyTop, light.skyLow, y / high), mix(GREEN, VIOLET, height), glow * strength * light.night)
   const sun = disc(x, y, light.sun, 4.5, 0.22) * (1 - light.night)
+  const lit = cloudsOver(mix(sky, light.sunColour, sun), x, y, high, s, light)
 
-  return moonOver(mix(sky, light.sunColour, sun), x, y, light)
+  return meteorOver(moonOver(lit, x, y, light), x, y, high, s, light)
 }
 
 /** How bright the star in cell (x, y) of a scene `rows` cells tall shines now, or null where it has none. */

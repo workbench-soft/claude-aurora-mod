@@ -27,6 +27,8 @@ const smooth = (from: number, to: number, v: number) => {
 const mix = (a: Rgb, b: Rgb, k: number): Rgb => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 
 export type Light = {
+  /** The scene's width in cells. */
+  columns: number
   /** 0 is midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset. */
   phase: number
   night: number
@@ -58,6 +60,7 @@ export function lightAt(seconds: number, columns: number, high: number): Light {
 
   // The sun rises over the right, crosses at noon and sets on the left. The moon takes the opposite path.
   return {
+    columns,
     phase,
     night,
     daylight,

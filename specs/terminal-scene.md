@@ -88,10 +88,11 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 
 ### 2026-12-23 Add moon seas, a soft sun glow, sky life and richer land
 
-- **Why** the ask was to improve the scene further: moon detail, a sun glow without rings, more life in the sky and richer land.
+- **Why** the ask was to improve the scene further: moon detail, a sun glow without rings, more life in the sky, richer land and gentler colours.
 - **Changes**
   - **Moon** the new `hooks/moon.ts` draws the moon as before, with 3 dark seas on its face.
-  - **Sun** its glow in `hooks/night.ts` is wider and fades more gently.
+  - **Sun** its glow in `hooks/night.ts` is wider and fades as a bell, with no ring.
+  - **Gentle colours** the colours were too strong. `hooks/day.ts` mutes the day blue and the dusk orange and makes the light change more slowly. The aurora tints the sky less.
   - **Sky life** the new `hooks/sky-life.ts` adds a shooting star about every 12 seconds by night and slow dim clouds by day, tinted at dawn and dusk.
   - **Land** the new `hooks/land.ts` holds the near ridge with its snow, a farther ridge in a hazy shade and dark pines along the near ridge below the snow.
 - **Steps** this entry, then each part in its own commit: moon, sun, sky life, land.
