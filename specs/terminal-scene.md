@@ -23,6 +23,7 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 
 - **`hooks/terminal-scene.ts`** a pure function, `frame(columns, rows, seconds)`, gives the cells of one frame as the base64 that `Raster` takes. It works out the colour of 4 pixels in each cell, then picks the quadrant block and the two colours that match them best. It draws the sky gradient, hashed stars that twinkle, aurora curtains from summed sine waves and a ridge from summed sine waves with snow near the tops.
 - **`hooks/terminal.tsx`** answers `ui.render` for `Underlay` with a `Raster` the size of the window. It keeps one `$.clock.every(125)` timer that blits the next frame. A refused blit, such as the layer being gone, stops the timer, and the next draw starts it again.
+- **`hooks/terminal-colour.ts`** rounds each frame's colours to the finest step that keeps 1000 colour pairs or fewer, with a 2 by 2 dither pattern. The terminal paints 1024 pairs at once and rounds the rest itself, which shows as bands.
 - **`hooks/register.tsx`** registers the terminal hook beside the others.
 - **`tests/terminal-scene.test.ts`** decodes a frame and checks its size, the dark sky, the ridge and the motion.
 
@@ -47,4 +48,11 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 - **Why** the scene looked blocky: one colour per cell, sharp curtain edges and rays one column wide. The ask was the best resolution the terminal allows. A `Raster` takes only width-1 characters of the BMP, so the finer sextant blocks are out, and an `Underlay` holds no `Image`. Quadrant blocks are the finest grid left.
 - **Changes** `hooks/terminal-scene.ts` draws each cell as the quadrant block and two colours that best fit its 2 by 2 pixels, softens the curtains' lower edge and widens the rays. The test checks the quadrant blocks.
 - **Steps** this entry, then the scene and its test.
+- **Docs** CHANGELOG.
+
+### 2026-12-23 Keep the terminal scene within the terminal's colour pairs
+
+- **Why** a 200 by 60 frame used 3444 foreground and background pairs. The terminal paints 1024 at once and rounds the rest to their nearest, so gradients turned into bands.
+- **Changes** the new `hooks/terminal-colour.ts` rounds the colours, with a dither, until 1000 pairs or fewer remain. A space cell's foreground now matches its background, so it adds no pair. A test checks a wide frame's count.
+- **Steps** this entry, then the rounding and its test.
 - **Docs** CHANGELOG.
