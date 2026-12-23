@@ -105,3 +105,9 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 - **Changes** the new `hooks/terminal-cards.tsx` puts each message, tool row and command output in a dark fill as wide as its text, in the terminal's fullscreen layout. Words and the spaces between them share that fill, and the scene shows around it. `hooks/scroll.ts` already hooks the messages, so it wraps them through the same helper.
 - **Limits** the fill is one dark colour, not the terminal's own background, which a mod can't read.
 - **Docs** CHANGELOG.
+
+### 2026-12-23 Fill each paragraph on its own
+
+- **Why** the fill was one rectangle per message, so blank lines and the ends of short lines hid the scene. The engine draws a message as one sealed row, so a mod can't fill single words. Filling each paragraph on its own was the pick.
+- **Changes** `hooks/terminal-cards.tsx` splits a message's text at blank lines outside code fences and asks the engine to draw each paragraph, each on its own fill. Blank lines between paragraphs show the scene. Inside a paragraph, line ends stay filled up to its longest line.
+- **Docs** CHANGELOG.
