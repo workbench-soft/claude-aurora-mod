@@ -11,6 +11,7 @@ const VIOLET: Rgb = [128, 84, 255]
 const LAND: Rgb = [8, 11, 20]
 const SNOW: Rgb = [62, 70, 96]
 const STAR: Rgb = [230, 236, 255]
+const STARS = [0xb7, 0x2022, 0x2a]
 /** How far the aurora may tint the sky, so text stays readable over it. */
 const GLOW = 0.42
 /** The quadrant block for each mask of foreground pixels: 1 top left, 2 top right, 4 bottom left. */
@@ -20,7 +21,7 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const mix = (a: Rgb, b: Rgb, k: number): Rgb => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 const pack = ([r, g, b]: Rgb) => (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)
 
-/** A steady value in [0, 1) for each pixel, so stars keep their places. */
+/** A steady value in [0, 1) for each cell, so stars keep their places. */
 function hash(x: number, y: number) {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
@@ -53,12 +54,16 @@ function pixel(px: number, py: number, high: number, s: number): Rgb {
   }
 
   const { glow, height } = aurora(x, py, high, s)
-  const sky = mix(mix(SKY_TOP, SKY_LOW, py / high), mix(GREEN, VIOLET, height), glow * GLOW)
-  const star = hash(px, py)
+  return mix(mix(SKY_TOP, SKY_LOW, py / high), mix(GREEN, VIOLET, height), glow * GLOW)
+}
 
-  if (star < 0.996 || glow > 0.3) return sky
+/** A star's glyph and colour in a cell of open sky, or null: a font glyph stays crisper than a pixel. */
+function star(x: number, y: number, rows: number, bg: Rgb, s: number): [number, Rgb] | null {
+  const seed = hash(x, y)
+  if (seed < 0.985 || y * 2 + 2 >= rows * 2 - ridge(x, rows * 2) || aurora(x, y * 2, rows * 2, s).glow > 0.3) return null
 
-  return mix(sky, STAR, 0.4 + 0.4 * Math.sin(s * (1 + star * 3) + star * 40))
+  const twinkle = 0.55 + 0.45 * Math.sin(s * (1 + seed * 3) + seed * 40)
+  return [STARS[Math.floor(hash(y, x) * STARS.length)] ?? 0xb7, mix(bg, STAR, twinkle)]
 }
 
 const mean = (pixels: Rgb[]): Rgb => mix([0, 0, 0], pixels.reduce((a, p) => [a[0] + p[0], a[1] + p[1], a[2] + p[2]], [0, 0, 0]), 1 / pixels.length)
@@ -89,8 +94,17 @@ export function frame(columns: number, rows: number, seconds: number): string {
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < columns; x++) {
       const quad = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => pixel(x * 2 + dx!, y * 2 + dy!, high, seconds))
-      const [mask, fg, bg] = fit(quad)
       const at = (y * columns + x) * 3
+      const sky = mean(quad)
+      const lit = star(x, y, rows, sky, seconds)
+
+      if (lit !== null) {
+        ;[words[at], words[at + 1], words[at + 2]] = [lit[0], pack(lit[1]), pack(sky)]
+        continue
+      }
+
+      const [mask, fg, bg] = fit(quad)
+
       words[at] = QUADRANTS[mask]!
       // A space shows its background alone, so its foreground matches and adds no pair.
       words[at + 1] = pack(mask === 0 ? bg : fg)
