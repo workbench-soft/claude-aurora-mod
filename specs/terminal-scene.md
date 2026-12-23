@@ -5,6 +5,7 @@
 - **What** Claude Code in a terminal shows a moving aurora over stars and dark mountains behind the chat.
 - **Where** the terminal's fullscreen layout only. The terminal's main screen has no layer behind the chat.
 - **How** an `Underlay` layer holds one `Raster`, a grid of coloured cells. Each cell is a quadrant block, such as `▚`, so it shows 2 by 2 pixels in two colours. A timer repaints it 8 times a second with `$.ui.blit`.
+- **Day** the same 5 minute day as the desktop: night with aurora, a sunrise on the right, a muted day sky with the sun, a sunset on the left, and a moon by night.
 - **Readable** the scene shows only in cells the chat leaves blank, and its colours stay dim.
 - **Desktop** keeps its GPU backdrop. This scene draws on the terminal alone.
 
@@ -69,3 +70,10 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 - **Why** the pane sat beside the chat, not behind it, so it added little. The scene behind the chat stays.
 - **Changes** `hooks/sky-pane.tsx`, `hooks/sky-picture.ts` and their test go, with `/sky` in `hooks/register.tsx`. `hooks/night.ts` stays, now used by the cells behind the chat alone.
 - **Docs** README commands and features, CHANGELOG.
+
+### 2026-12-23 Add the day to the terminal scene
+
+- **Why** the desktop backdrop has a 5 minute day. The terminal scene was night all the time.
+- **Changes** the new `hooks/day.ts` holds the clock of `shader/daylight.ts`: 300 seconds a day, starting at 0.8 of it, the end of dusk. It gives the sky's colours, the sun's and the moon's places, and how much night there is. `hooks/night.ts` mixes the night and day colours by it, fades the aurora and the stars by day and draws the sun and the moon as soft discs. `hooks/terminal.tsx` counts seconds from the scene's first draw, as the shader does. The day colours stay dim, so the chat's text stays readable.
+- **Steps** this entry, then the day and its test, then the docs.
+- **Docs** README feature line, CHANGELOG.
