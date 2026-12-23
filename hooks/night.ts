@@ -1,4 +1,4 @@
-// The terminal scene's night: sky, aurora, ridge and stars, shared by the cells behind the chat and the /sky picture.
+// The terminal scene's night: sky, aurora, ridge and stars, drawn in the cells behind the chat.
 // x counts cells across; y counts pixels down a scene `high` pixels tall.
 export type Rgb = [number, number, number]
 

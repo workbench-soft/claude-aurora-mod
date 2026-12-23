@@ -4,7 +4,6 @@ import type { Register } from 'claude-code'
 import { openBackdrop, registerBackdrop } from './backdrop'
 import { BACKDROP, STYLE, problems, theme } from './look'
 import { EMPTY } from './stats'
-import { SKY_COMMAND, registerSkyPane } from './sky-pane'
 import { registerViewSwitch } from './switch'
 import { registerTerminal } from './terminal'
 import { registerTracking } from './track'
@@ -31,7 +30,6 @@ export const register: Register = on => {
     await $.command.register({ name: 'aurora', description: 'Open the session dashboard pane' })
     await $.command.register({ name: 'flight', description: 'Turn the drone flight backdrop on or off' })
     await $.command.register({ name: 'band', description: 'Show or hide the last turn band' })
-    await $.command.register(SKY_COMMAND)
 
     await openBackdrop($)
 
@@ -46,5 +44,4 @@ export const register: Register = on => {
   registerViews(on)
   registerViewSwitch(on)
   registerTerminal(on)
-  registerSkyPane(on)
 }
