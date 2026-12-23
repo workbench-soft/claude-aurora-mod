@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The granite gorge behind home gives way to a gentle wooded valley in Parked and Flight, with the river, its boats and the painted village on its floor.
 - The 2D view shows the flight's life, drawn by the same code: the boats on the lake, the lake village, the fishers, the eagles, the rams and the snow leopard on the saddle, the climbers, the wolves, the fox and the bear.
 - The 2D view stands on the flight's own land: the river and the lake now lie in front of the range, as in the flight.
 - A View dropdown above the prompt picks one of three backdrops: 2D, Parked (the flight's scene with the drone resting at home) or Flight. The right-click menu has a row for each other view.

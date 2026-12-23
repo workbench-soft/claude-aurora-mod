@@ -2,8 +2,8 @@
 // so a new terrain is a new `dry` here: the march, the light, the forest and the snow follow it. The 2D view (`shader-fixed/`)
 // reads this same file, so both views stand on one land.
 // A river valley is carved across it and flooded to a level lake. Mountains stand all round home, and behind it,
-// to the south, a deep valley after Yosemite runs between granite walls to a dome at its head.
-import { abs, clamp, dot, exp, fract, length, max, mix, pow, sin, smoothstep, vec2 } from 'claude-code/shader'
+// to the south, a gentle valley runs between forested slopes, with a river and a village on its floor.
+import { abs, clamp, dot, exp, max, mix, sin, smoothstep, vec2 } from 'claude-code/shader'
 import { eroded, ridged } from './noise'
 
 /** Low near the camera, full height in the middle distance, gone past it: the far ranges are `ranges`. */
@@ -11,36 +11,17 @@ const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep
 
 /** The middle of the valley behind home, as x, `s` units behind it: the gorge's walls, the river, the village and its boats follow it. */
 export const midline = (s: number) => 0.9 * sin(s * 0.23 + 1.3) + 0.35 * sin(s * 0.61)
-/** A bump 1 at `s` = `at`, gone `wide` either side. */
-const bump = (s: number, at: number, wide: number) => exp(-((s - at) * (s - at)) / (wide * wide))
 
-/** The valley behind home, after Yosemite. A meadow floor winds south between granite walls that rise from scree fans in
- * ledges cut by grooves. A great prow juts from the west wall, a row of spires stands out from the east one, side canyons
- * notch both, and hanging valleys dip the rims. High ridged shoulders climb past the rims into the snow, and a dome cut on its
- * home face closes the head. `rough` is the hills' noise, so the rims are ragged. No face is steeper than about 4.5 to 1,
- * and every part joins its neighbours smoothly: a sheer face shimmers as the camera turns, since each column of the picture
- * finds its top at a different point on it each frame. */
+/** The valley behind home: a meadow floor winds south along `midline`, between forested slopes that rise smoothly to the
+ * mountains round home, and a slope closes its head. `rough` is the hills' noise, so the rims are ragged. No slope is
+ * steeper than about 1 to 1: a steep face shimmers as the camera turns, and the trees can stand on all of it. */
 const gorge = (p: vec2, rough: number) => {
   const s = -p.y
-  const side = p.x - midline(s)
-  const east = smoothstep(-0.6, 0.6, side)
-  const prow = bump(s, 9, 1.8) * (1 - east)
-  const canyon = 0.75 * (bump(s, 16.5, 1.4) * east + bump(s, 20.5, 1.5) * (1 - east))
-  // How far into the wall: buttresses jut and bays cut back along the foot, and the prow comes out.
-  const t = abs(side) - 1.5 - 0.05 * s - 0.45 * sin(s * 0.37 + 0.8) + 0.2 * sin(s * 1.9 + east * 2.1) + 1.1 * prow
+  const t = abs(p.x - midline(s)) - 1.8 + 0.3 * sin(s * 0.37 + 0.8)
   const meadow = 0.5 + 0.05 * sin(p.x * 2.3 + s) * sin(s * 1.7)
-  const hang = bump(s, 6.5, 1.1) * east + bump(s, 13.5, 1) * (1 - east)
-  const rim = 3.2 + 0.9 * rough + 1.3 * prow - 1.3 * hang + 0.04 * s
-  const rise = smoothstep(0.1, 2, t)
-  const groove = 1 - 0.12 * (0.5 + 0.5 * sin(s * 3.1 + east * 3)) * (1 - rise * rise)
-  const wall = meadow + 0.5 * smoothstep(-1.4, 0.4, t) + (rim - 1) * (rise - 0.025 * sin(rise * 14)) * groove * (1 - canyon)
-    + (1.8 + 1.4 * rough) * smoothstep(1.7, 7, t) * (1 - 0.6 * hang)
-  const r = length(vec2((fract(s * 0.55 + 0.3) - 0.5) / 0.45, (t + 0.3) / 0.9))
-  const spires = 0.6 * rim * pow(max(1 - r, 0), 1.3) * east * bump(s, 11.5, 2)
-  const d = vec2((vec2(side, p.y) - vec2(0, -23.5)) / vec2(3.3, 2.8))
-  const dome = 5.4 * smoothstep(1, 0, dot(d, d)) * smoothstep(0.95, -0.2, d.y)
+  const slope = (1.3 + 1.2 * rough) * smoothstep(0, 6, t) + 2.2 * smoothstep(18, 26, s)
 
-  return mix(0.5, max(max(wall, spires), dome), smoothstep(3, 8, s)) - 4 * smoothstep(27, 32, s)
+  return mix(0.5, meadow + slope, smoothstep(3, 8, s)) - 4 * smoothstep(27, 32, s)
 }
 
 /** Ranges of ridged peaks where a broad mask rises, on rolling eroded foothills. `detail` 1 adds fine octaves. */

@@ -136,3 +136,10 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
   - **Room** the code cap had no room for the rows' choice in the draw. The grove now keeps each tree's height, so the draw works it out no more, and `groveRow` in `shader/flight.ts` picks the rows once a frame, into the `heading` texel that keeps where the camera was.
   - **Cost** sharpness 0.51, was 0.52; memory 155.4 MB, was 154.5; the trees' draw 1.36 ms on a fast GPU, was 1.27.
 - **Later** the cumulus layer and the peak shadows don't fit the flight's code cap today, and wait for room.
+
+## 2026-12-23, a gentle valley in place of the Yosemite gorge
+
+- **Asked** the person found the granite gorge behind home too big and strange, and wants it gone, in Parked and Flight.
+- **Now** `gorge` in `shader/terrain.ts` lays a meadow floor at 0.5 along `midline`, about 3.6 wide, with forested slopes that rise smoothly over 6 units to the ring's mountains. A slope closes the head past z -18. The prow, spires, side canyons, hanging valleys and the dome go. Every slope stays under about 1 to 1, so the trees can stand on it.
+- **Kept** the river behind home, its four boats and the painted village with its stave church stay where they were, on the floor.
+- **2D view** it faces north, so it shows no change.

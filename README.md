@@ -86,7 +86,7 @@ back. To zoom there, tap and press again at once, then drag: up flies forward,
 down flies back. The 2D view keeps its older drag, with no tilt. Drag sideways to pan,
 and let go mid-drag to fling it: the pan coasts on and slows over about a
 second. The sideways drag turns the camera all the way round in Parked and Flight,
-past mountains all round home and a Yosemite-like valley behind it, with the far ranges round the whole horizon
+past mountains all round home and a gentle wooded valley behind it, with the far ranges round the whole horizon
 (`specs/panorama.md`). A drag over the whole
 window's height goes from home to the end. Scrolling the chat back also takes the camera back with it, to the farthest at the
 first message, and scrolling to the foot brings it home. The wheel over the
