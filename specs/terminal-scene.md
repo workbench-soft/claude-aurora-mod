@@ -6,7 +6,7 @@
 - **Where** the terminal's fullscreen layout only. The terminal's main screen has no layer behind the chat.
 - **How** an `Underlay` layer holds one `Raster`, a grid of coloured cells. Each cell is a quadrant block, such as `▚`, so it shows 2 by 2 pixels in two colours. A timer repaints it 8 times a second with `$.ui.blit`.
 - **Day** the same 5 minute day as the desktop: night with aurora, a sunrise on the right, a muted day sky with the sun, a sunset on the left, and a moon by night that runs from crescent to full disc over 8 days.
-- **Readable** the scene shows only in cells the chat leaves blank, and its colours stay dim.
+- **Readable** the scene shows only in cells the chat leaves blank, and its colours stay dim. Messages sit on a dark fill as wide as their text, so the spaces between words don't show the sky.
 - **Desktop** keeps its GPU backdrop. This scene draws on the terminal alone.
 
 ## What it does for the person
@@ -98,3 +98,10 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
   - **Land** the new `hooks/land.ts` holds the near ridge with its snow, a farther ridge in a hazy shade and dark pines along the near ridge below the snow.
 - **Steps** this entry, then each part in its own commit: moon, sun, sky life, land.
 - **Docs** README feature line, CHANGELOG.
+
+### 2026-12-23 Fill behind the chat's text in the terminal
+
+- **Why** the scene showed through the spaces between words, since the terminal counts those cells as empty. A line of text read as words floating on stripes of sky.
+- **Changes** the new `hooks/terminal-cards.tsx` puts each message, tool row and command output in a dark fill as wide as its text, in the terminal's fullscreen layout. Words and the spaces between them share that fill, and the scene shows around it. `hooks/scroll.ts` already hooks the messages, so it wraps them through the same helper.
+- **Limits** the fill is one dark colour, not the terminal's own background, which a mod can't read.
+- **Docs** CHANGELOG.
