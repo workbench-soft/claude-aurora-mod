@@ -28,10 +28,13 @@ export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' 
   // One pass over the pointers: the first live one is the mouse, and presses held on the bare backdrop drag, in z whether one is held.
   let seen = vec3(0, 0, 0)
   let drag = vec3(0, 0, 0)
+  // Any held press, over the app's own parts too: a sideways drag turns the camera wherever it starts.
+  let sweep = vec3(0, 0, 0)
   for (const q of pointers) {
     if (q.gone < 0.001) {
       seen = seen.z < 0.5 ? vec3(vec2(vec2(q.where.xy) * 2 - 1), 1) : seen
       drag = q.down > 0.5 && q.over < 0.5 ? vec3(drag + vec3(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0, 0), 1)) : drag
+      sweep = q.down > 0.5 ? vec3(sweep + vec3(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0, 0), 1)) : sweep
     }
   }
   // A mouse that rests, or sits over the app's own panels, stays where it was last seen. Reduce Motion holds it in the middle.
@@ -39,15 +42,15 @@ export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' 
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
   // A held press turns the edge push off. Across, the pan follows the drag the way the land does, and a fling coasts on, slowing over about a second.
-  const want = vec2(vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z))
-  const flung = clamp((-drag.x * GRAB) / max(step, 0.001), -3, 3)
+  const want = vec2(vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - sweep.z))
+  const flung = clamp((-sweep.x * GRAB) / max(step, 0.001), -3, 3)
   const coast = vec2(pan.zw + vec2(want - pan.zw) * vec2(1 - exp(-step / 1.1), 1 - exp(-step / 0.5)))
   // While held, the speed follows the drag over a few frames, so the fling on release is the hand's last speed, not one frame's jitter.
-  const speed = vec2(drag.z > 0.5 ? pan.z + (flung - pan.z) * (1 - exp(-step / 0.06)) : coast.x, coast.y)
+  const speed = vec2(sweep.z > 0.5 ? pan.z + (flung - pan.z) * (1 - exp(-step / 0.06)) : coast.x, coast.y)
   // With no push the pan floats back, over a minute or so, toward a slow figure of its own.
   const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.6 * (1 - still)
   const idle = 1 - smoothstep(0, 0.05, abs(want.x) + abs(want.y))
-  const free = vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle * (1 - drag.z))
+  const free = vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle * (1 - sweep.z))
   const place = vec2(clamp(free, -1, 1))
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))

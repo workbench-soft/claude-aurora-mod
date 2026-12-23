@@ -143,3 +143,9 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
 - **Now** `gorge` in `shader/terrain.ts` lays a meadow floor at 0.5 along `midline`, about 3.6 wide, with forested slopes that rise smoothly over 6 units to the ring's mountains. A slope closes the head past z -18. The prow, spires, side canyons, hanging valleys and the dome go. Every slope stays under about 1 to 1, so the trees can stand on it.
 - **Kept** the river behind home, its four boats and the painted village with its stave church stay where they were, on the floor.
 - **2D view** it faces north, so it shows no change.
+
+## 2026-12-23, a sideways drag turns the view anywhere
+
+- **Seen** a sideways drag turned the view only sometimes: it counted only where no part of the app lay under the pointer, so a press on a message card did nothing.
+- **Asked** the person picked a drag that turns the view anywhere.
+- **Now** both `drift` engines sum every held press into `sweep`, over the app's parts too, and the spin in Parked and Flight and the pan in the 2D view follow it. The up or down tilt and the zoom still take only presses on the bare backdrop, so selecting lines of text doesn't tilt the view. Selecting text sideways turns it.

@@ -215,26 +215,28 @@ const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' }, p =>
   const step = min(dt, 0.05)
   let seen = vec3(0, 0, 0)
   let drag = vec3(0, 0, 0)
+  let sweep = vec3(0, 0, 0)
   let tap = vec2(0, 0)
   for (const q of pointers) {
     tap = vec2(q.down > 0.5 && q.over < 0.5 && q.gone > 0.001 && q.gone < 0.4 ? 1 : tap.x, q.down > 0.5 && q.over < 0.5 && q.gone < 0.001 && q.age < 0.001 ? 1 : tap.y)
     if (q.gone < 0.001) {
       seen = seen.z < 0.5 ? vec3(vec2(vec2(q.where.xy) * 2 - 1), 1) : seen
       drag = q.down > 0.5 && q.over < 0.5 ? vec3(drag + vec3(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0, 0), 1)) : drag
+      sweep = q.down > 0.5 ? vec3(sweep + vec3(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0, 0), 1)) : sweep
     }
   }
   const m = vec2((seen.z > 0.5 ? seen.xy : vec4(lean.at(vec2(3, 0))).xy) * (1 - still))
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
-  const want = vec2(vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z))
+  const want = vec2(vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - sweep.z))
   const speed = vec2(pan.zw + vec2(want - pan.zw) * (1 - exp(-step / 0.5)))
   const turn = vec4(lean.at(vec2(6, 0)))
-  const flung = clamp((-drag.x * GRAB) / max(step, 0.001), -12, 12)
-  const spinning = drag.z > 0.5 ? turn.y + (flung - turn.y) * (1 - exp(-step / 0.06)) : turn.y * exp(-step / 1.1)
+  const flung = clamp((-sweep.x * GRAB) / max(step, 0.001), -12, 12)
+  const spinning = sweep.z > 0.5 ? turn.y + (flung - turn.y) * (1 - exp(-step / 0.06)) : turn.y * exp(-step / 1.1)
   const spun = vec4(turn.x + spinning * step, spinning, 0, 0)
   const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.6 * (1 - still)
   const idle = 1 - smoothstep(0, 0.05, abs(want.x) + abs(want.y))
-  const place = vec2(clamp(vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle * (1 - drag.z)), -1, 1))
+  const place = vec2(clamp(vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle * (1 - sweep.z)), -1, 1))
   const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
   const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
   const spent = vec4(min(vec4(lean.at(vec2(2, 0))).x + step, 60), 0, 0, 0)

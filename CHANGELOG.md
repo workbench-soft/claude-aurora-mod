@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A sideways drag turns the view wherever it starts, over the messages too.
 - `/sky` opens the terminal scene in a pane as a true pixel picture, many times sharper than the cells behind the chat, in terminals that show pictures such as Ghostty.
 - The terminal scene keeps within the 1024 colour pairs a terminal paints at once, with a light dither, so its gradients show no bands. Its stars are crisp font glyphs again.
 - The rams, the snow leopard, the wolves, the fox and the bear gather on the lake's far shore, drawn large enough to show from home in every view; the village by the lake is larger too.
