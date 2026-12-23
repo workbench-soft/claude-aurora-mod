@@ -85,3 +85,14 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 - **Flashing** `hooks/terminal-scene.ts` keeps a cell flat where its 4 pixels nearly match, since a split there flipped shape every frame. Its glyph takes the fewer pixels, since next to text a terminal shows a cell's background alone. `hooks/terminal-colour.ts` keeps the rounding step from frame to frame: it only grows, since a step that changed flashed the whole sky.
 - **Steps** this entry, then the moon, the round discs and the flash fixes.
 - **Docs** CHANGELOG.
+
+### 2026-12-23 Add moon seas, a soft sun glow, sky life and richer land
+
+- **Why** the ask was to improve the scene further: moon detail, a sun glow without rings, more life in the sky and richer land.
+- **Changes**
+  - **Moon** the new `hooks/moon.ts` draws the moon as before, with 3 dark seas on its face.
+  - **Sun** its glow in `hooks/night.ts` is wider and fades more gently.
+  - **Sky life** the new `hooks/sky-life.ts` adds a shooting star about every 12 seconds by night and slow dim clouds by day, tinted at dawn and dusk.
+  - **Land** the new `hooks/land.ts` holds the near ridge with its snow, a farther ridge in a hazy shade and dark pines along the near ridge below the snow.
+- **Steps** this entry, then each part in its own commit: moon, sun, sky life, land.
+- **Docs** README feature line, CHANGELOG.
