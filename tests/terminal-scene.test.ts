@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { MOST_PAIRS, countPairs } from '../hooks/terminal-colour'
+import { lightAt } from '../hooks/day'
 import { ridge } from '../hooks/night'
 import { frame } from '../hooks/terminal-scene'
 
@@ -33,4 +34,8 @@ test('the scene runs the desktop day: dark at midnight, a lighter sky at noon', 
   const sky = (seconds: number) => (cells(frame(80, 30, seconds))[2] ?? 0) & 0xff
   // The first draw is the end of dusk. Midnight comes 60 seconds later and noon 210.
   expect(sky(210)).toBeGreaterThan(sky(60) + 40)
+})
+
+test('every night of the 8 day cycle has a moon, the first one too', async () => {
+  for (let day = 0; day < 8; day++) expect(lightAt(day * 300, 80, 60).moonFull).toBeGreaterThan(0.1)
 })

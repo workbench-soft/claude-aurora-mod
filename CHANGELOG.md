@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The terminal scene's first night shows a crescent moon, and every night has a moon. Before, a reload started on a new moon, so the moon was dark.
 - The terminal scene's sun and moon are round. The moon runs from crescent to full disc over 8 days, as on the desktop. The sky no longer flashes between frames.
 - In Parked and Flight the land sits higher, so the lake, the village and the near trees show above the prompt, and the sky's glow fades out instead of ending in a straight line.
 - The terminal scene runs the desktop's 5 minute day: aurora and stars by night with a moon, the sun rising on the right and setting on the left, and a dim blue sky by day.

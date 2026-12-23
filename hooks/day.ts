@@ -5,6 +5,8 @@ type Rgb = [number, number, number]
 export const DAY = 300
 /** Where in the day the first draw falls: 0.8 is the end of dusk, so the aurora shows for about 2 minutes. */
 export const DAY_START = 0.8
+/** Days into the moon's 8 day cycle at the first draw: a waxing crescent. Half a day off, so no night falls on new moon. */
+const MOON_START = 1.5
 
 const NIGHT_TOP: Rgb = [4, 6, 14]
 const NIGHT_LOW: Rgb = [12, 20, 44]
@@ -33,7 +35,7 @@ export type Light = {
   /** Where the discs sit: x in cells, y in pixels down the scene. Below the ridge they are hidden. */
   sun: { x: number; y: number }
   moon: { x: number; y: number }
-  /** As the desktop's: 0 new, 1 full, over 8 days; lit from the right (1) while it waxes, the left (-1) while it wanes. */
+  /** 0 new, 1 full, over 8 days, from a waxing crescent on the first night; lit from the right (1) while it waxes, the left (-1) while it wanes. */
   moonFull: number
   moonSide: number
   sunColour: Rgb
@@ -46,7 +48,8 @@ export type Light = {
 /** The light `seconds` after the first draw, for a scene `columns` cells wide and `high` pixels tall. */
 export function lightAt(seconds: number, columns: number, high: number): Light {
   const phase = (((seconds / DAY + DAY_START) % 1) + 1) % 1
-  const cycle = (((Math.floor(seconds / DAY + DAY_START) / 8) % 1) + 1) % 1
+  // Shifted from the desktop's, whose first night is a new moon: here the first night shows a crescent and none goes dark.
+  const cycle = ((((Math.floor(seconds / DAY + DAY_START) + MOON_START) / 8) % 1) + 1) % 1
   const turn = 2 * Math.PI * (phase - 0.25)
   const elevation = Math.sin(turn) * 0.62
   const night = smooth(0.02, -0.16, elevation)
