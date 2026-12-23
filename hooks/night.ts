@@ -1,21 +1,15 @@
 // The terminal scene's night: sky, aurora, ridge and stars, drawn in the cells behind the chat.
 // x counts cells across; y counts pixels down a scene `high` pixels tall.
 import type { Light } from './day'
+import { MOON_RADIUS, moonOver } from './moon'
 
 export type Rgb = [number, number, number]
 
 const GREEN: Rgb = [34, 214, 140]
 const VIOLET: Rgb = [128, 84, 255]
-const MOON: Rgb = [200, 206, 222]
-/** The moon's radius in pixel widths: big enough that cells show its shape. */
-const MOON_RADIUS = 5
 export const STAR: Rgb = [230, 236, 255]
 
 export const clamp = (v: number) => Math.max(0, Math.min(1, v))
-const smooth = (from: number, to: number, v: number) => {
-  const t = clamp((v - from) / (to - from))
-  return t * t * (3 - 2 * t)
-}
 export const mix = (a: Rgb, b: Rgb, k: number): Rgb => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 
 /** A steady value in [0, 1) for each cell, so stars keep their places. */
@@ -61,25 +55,6 @@ export function colourAt(x: number, y: number, high: number, s: number, strength
   const sun = disc(x, y, light.sun, 4.5, 0.3) * (1 - light.night)
 
   return moonOver(mix(sky, light.sunColour, sun), x, y, light)
-}
-
-/** The moon over the sky: a ball lit from the side by its phase, so it shows as a crescent, a half or a full disc. */
-function moonOver(sky: Rgb, x: number, y: number, light: Light): Rgb {
-  const u = ((x - light.moon.x) * 2) / MOON_RADIUS
-  const v = ((y - light.moon.y) * 2) / MOON_RADIUS
-  const d = Math.hypot(u, v)
-  const glow = 0.18 * light.moonFull ** 3 * Math.exp(-(d - 1) * 1.5)
-
-  if (d > 1 + 0.5 / MOON_RADIUS) return mix(sky, MOON, Math.min(1, glow) * light.night)
-
-  const turn = Math.PI * (1 - light.moonFull)
-  const depth = Math.sqrt(Math.max(0, 1 - d * d))
-  const lit = smooth(-0.12, 0.3, u * Math.sin(turn) * light.moonSide + depth * Math.cos(turn))
-  const edge = clamp((1 - d) * MOON_RADIUS + 0.5)
-  // The dark side keeps a faint earthshine, so the whole disc still reads.
-  const face = mix(mix(sky, MOON, 0.1), MOON, lit)
-
-  return mix(sky, face, edge * light.night * clamp(light.moonFull * 6))
 }
 
 /** How bright the star in cell (x, y) of a scene `rows` cells tall shines now, or null where it has none. */
