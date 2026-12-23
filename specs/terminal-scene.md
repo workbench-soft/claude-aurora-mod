@@ -25,7 +25,7 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 - **Scene parts** `hooks/day.ts` runs the clock and the light, `hooks/land.ts` the ridges and pines, `hooks/moon.ts` the moon, `hooks/sky-life.ts` the clouds and shooting stars, and `hooks/night.ts` puts them together over the sky and the aurora.
 - **`hooks/terminal-scene.ts`** a pure function, `frame(columns, rows, seconds)`, gives the cells of one frame as the base64 that `Raster` takes. It works out the colour of 4 pixels in each cell, then picks the quadrant block and the two colours that match them best. It draws the sky gradient, stars as twinkling font glyphs in cells of open sky, aurora curtains from summed sine waves and a ridge from summed sine waves with snow near the tops.
 - **`hooks/terminal.tsx`** answers `ui.render` for `Underlay` with a `Raster` the size of the window. It keeps one `$.clock.every(125)` timer that blits the next frame. A refused blit, such as the layer being gone, stops the timer, and the next draw starts it again.
-- **`hooks/terminal-colour.ts`** rounds each frame's colours to the finest step that keeps 1000 colour pairs or fewer, with a 2 by 2 dither pattern. The terminal paints 1024 pairs at once and rounds the rest itself, which shows as bands.
+- **`hooks/terminal-colour.ts`** snaps each cell to the fixed colours of `hooks/terminal-palette.ts`, with a dither, so a whole day uses fewer than the 1024 colour pairs the terminal keeps.
 - **`hooks/register.tsx`** registers the terminal hook beside the others.
 - **`tests/terminal-scene.test.ts`** decodes a frame and checks its size, the dark sky, the ridge and the motion.
 
@@ -111,3 +111,14 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 - **Why** the fill was one rectangle per message, so blank lines and the ends of short lines hid the scene. The engine draws a message as one sealed row, so a mod can't fill single words. Filling each paragraph on its own was the pick.
 - **Changes** `hooks/terminal-cards.tsx` splits a message's text at blank lines outside code fences and asks the engine to draw each paragraph, each on its own fill. Blank lines between paragraphs show the scene. Inside a paragraph, line ends stay filled up to its longest line.
 - **Docs** CHANGELOG.
+
+### 2026-12-23 Draw the terminal scene with fixed colours, for smooth gradients
+
+- **Why** the scene showed wide bands, with dusk colours at noon. The terminal keeps about 1024 colour pairs and snaps each new pair to an old one. Each frame stayed under 1024, but a day of frames used 14162, so later colours snapped to stale ones. The sun's glow was also steep, and mixing warm light into blue gave a purple ring.
+- **Changes**
+  - **Palette** the new `scripts/terminal-palette.mts` samples the scene's colours over a day and 8 nights and median-cuts them into `hooks/terminal-palette.ts`: 400 FINE colours and 24 COARSE ones.
+  - **Snapping** `hooks/terminal-colour.ts` gives a flat cell one FINE colour, dithered between the two nearest by a 4 by 4 pattern, paired with itself. A two-colour cell and a star take COARSE colours. A day of frames then uses about 500 pairs, under 1024. The per-frame rounding goes.
+  - **Edges** `hooks/terminal-scene.ts` splits a cell only at a strong edge, since a split cell's colours are coarse.
+  - **Glow** `hooks/night.ts` lightens the sky toward the sun, as light adds, in a wide faint bell. `hooks/sky-life.ts` fades cloud edges over several cells.
+- **Limits** a change to the scene's colours needs `node scripts/terminal-palette.mts` again.
+- **Docs** README "Change it", CHANGELOG.
