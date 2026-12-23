@@ -5,7 +5,7 @@
 - **What** Claude Code in a terminal shows a moving aurora over stars and dark mountains behind the chat.
 - **Where** the terminal's fullscreen layout only. The terminal's main screen has no layer behind the chat.
 - **How** an `Underlay` layer holds one `Raster`, a grid of coloured cells. Each cell is a quadrant block, such as `▚`, so it shows 2 by 2 pixels in two colours. A timer repaints it 8 times a second with `$.ui.blit`.
-- **Day** the same 5 minute day as the desktop: night with aurora, a sunrise on the right, a muted day sky with the sun, a sunset on the left, and a moon by night.
+- **Day** the same 5 minute day as the desktop: night with aurora, a sunrise on the right, a muted day sky with the sun, a sunset on the left, and a moon by night that runs from crescent to full disc over 8 days.
 - **Readable** the scene shows only in cells the chat leaves blank, and its colours stay dim.
 - **Desktop** keeps its GPU backdrop. This scene draws on the terminal alone.
 
@@ -77,3 +77,10 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 - **Changes** the new `hooks/day.ts` holds the clock of `shader/daylight.ts`: 300 seconds a day, starting at 0.8 of it, the end of dusk. It gives the sky's colours, the sun's and the moon's places, and how much night there is. `hooks/night.ts` mixes the night and day colours by it, fades the aurora and the stars by day and draws the sun and the moon as soft discs. `hooks/terminal.tsx` counts seconds from the scene's first draw, as the shader does. The day colours stay dim, so the chat's text stays readable.
 - **Steps** this entry, then the day and its test, then the docs.
 - **Docs** README feature line, CHANGELOG.
+
+### 2026-12-23 Draw the terminal moon as a crescent or a disc
+
+- **Why** the moon was 2 pixels across with a halo, so the cells turned it into a blob.
+- **Changes** `hooks/day.ts` adds the desktop's moon phase from `shader/weather.ts`: an 8 day cycle from new to full and back, lit from the right as it waxes and from the left as it wanes. `hooks/night.ts` draws the moon 4 pixels across in radius with a crisp edge, lit as a ball, so it shows as a crescent, a half or a full disc. The halo shows near full moon only.
+- **Steps** this entry, then the moon and its test.
+- **Docs** CHANGELOG.
