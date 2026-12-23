@@ -65,3 +65,9 @@ shows it again when hidden.
 - **Zoom** a press that starts while a tap lifted under 0.4 s ago zooms as the old drag did, a drag over the whole window's height from home to the end.
 - **State** texel 5 of `lean` in both `drift.ts` engines keeps the drags' zoom in x, the press's mode in y and the tilt in z.
 - **Kept** the sideways drag still turns the camera, in either mode. The band's wheel still zooms where an app sends it.
+
+## 2026-12-23, the tilt stops at the land's resting place
+
+- **Seen** in Parked, a straight dark edge ran across the view, with the sky cut flat above it.
+- **Cause** the flight's picture draws the far ranges, the ground mist and the fireflies only under fixed screen lines, and the sky's lights only over one. They hold while the land sits at or under its place. An upward drag could lift the land 0.15 of a screen past it, so the ranges met their line and were cut flat.
+- **Now** the tilt in `shader/drift.ts` runs from 0 to 0.6: a drag down still looks up at the sky, and a drag up brings the land back to its place and no further. Lines that move with the tilt would cost more than the 10 ms frame cap allows.

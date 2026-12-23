@@ -241,7 +241,7 @@ const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' }, p =>
   const kept = vec4(lean.at(vec2(5, 0)))
   const zooming = drag.z < 0.5 ? 0 : tap.y > 0.5 ? tap.x : kept.y
   const held = clamp(kept.x + drag.y * 2 * zooming, -1, 1)
-  const tilt = clamp(kept.z - drag.y * (1 - zooming), -0.15, 0.6)
+  const tilt = clamp(kept.z - drag.y * (1 - zooming), 0, 0.6)
   const was = vec4(lean.at(vec2(4, 0))).x
   const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
   return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : p.cell.x < 4.5 ? eased : p.cell.x < 5.5 ? vec4(held, zooming, tilt, 0) : spun
@@ -253,7 +253,7 @@ const ZOOM = clamp(vec4(lean.at(vec2(4, 0))).x, -1, 1)
 const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 0.4) * 0.3), -1, 1))
 const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
 const OPENING = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
-const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, -0.15, 0.6)
+const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, 0, 0.6)
 const DIP = OPENING + TILT
 const TILTING = smoothstep(0, 0.25, OPENING)
 const HORIZON = 0.29 - DIP

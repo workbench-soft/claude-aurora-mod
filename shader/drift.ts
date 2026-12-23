@@ -65,7 +65,7 @@ export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' 
   const kept = vec4(lean.at(vec2(5, 0)))
   const zooming = drag.z < 0.5 ? 0 : tap.y > 0.5 ? tap.x : kept.y
   const held = clamp(kept.x + drag.y * 2 * zooming, -1, 1)
-  const tilt = clamp(kept.z - drag.y * (1 - zooming), -0.15, 0.6)
+  const tilt = clamp(kept.z - drag.y * (1 - zooming), 0, 0.6)
   const was = vec4(lean.at(vec2(4, 0))).x
   const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
 
@@ -84,8 +84,8 @@ export const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 
 const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
 /** How far the horizon sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion, plus the drags' tilt. */
 const OPENING = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
-/** The tilt the drags have given, in screen heights: up to 0.6 toward the sky. */
-const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, -0.15, 0.6)
+/** The tilt the drags have given, in screen heights: up to 0.6 toward the sky, and never past the resting place the other way, since the picture cuts the far ranges and the sky at fixed lines that hold only while the land sits at or under its place. */
+const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, 0, 0.6)
 export const DIP = OPENING + TILT
 /** 1 while the camera tilts down, 0 once the land is near its place. */
 export const TILTING = smoothstep(0, 0.25, OPENING)

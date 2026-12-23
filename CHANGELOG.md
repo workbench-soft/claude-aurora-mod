@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A drag up no longer lifts the land past its place, so no straight dark edge cuts across the flight and Parked.
 - The granite gorge behind home gives way to a gentle wooded valley in Parked and Flight, with the river, its boats and the painted village on its floor.
 - The 2D view shows the flight's life, drawn by the same code: the boats on the lake, the lake village, the fishers, the eagles, the rams and the snow leopard on the saddle, the climbers, the wolves, the fox and the bear.
 - The 2D view stands on the flight's own land: the river and the lake now lie in front of the range, as in the flight.
