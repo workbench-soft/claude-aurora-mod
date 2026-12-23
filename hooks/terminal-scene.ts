@@ -11,8 +11,10 @@ const SKY_TOP: Rgb = [4, 6, 14]
 const STARS = [0xb7, 0x2022, 0x2a]
 /** How far the aurora may tint the sky, so text stays readable over it. */
 const GLOW = 0.42
-/** The quadrant block for each mask of foreground pixels: 1 top left, 2 top right, 4 bottom left. */
-const QUADRANTS = [0x20, 0x2598, 0x259d, 0x2580, 0x2596, 0x258c, 0x259e, 0x259b]
+/** The quadrant block for each mask of foreground pixels: 1 top left, 2 top right, 4 bottom left, 8 bottom right. */
+const QUADRANTS = [0x20, 0x2598, 0x259d, 0x2580, 0x2596, 0x258c, 0x259e, 0x259b, 0x2597, 0x259a, 0x2590, 0x259c, 0x2584, 0x2599, 0x259f, 0x2588]
+/** Below this error a cell stays one flat colour: a split there only flips shape from frame to frame. */
+const FLAT = 450
 
 const pack = ([r, g, b]: Rgb) => (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)
 
@@ -42,7 +44,11 @@ function fit(quad: Rgb[]): [number, Rgb, Rgb] {
     if (cost < least) [least, best] = [cost, [mask, fg, bg]]
   }
 
-  return best
+  if (error(quad, mean(quad)) < FLAT) return [0, SKY_TOP, mean(quad)]
+
+  // The glyph takes the fewer pixels: next to text a terminal shows a cell's background alone.
+  const [mask, fg, bg] = best
+  return mask === 7 ? [8, bg, fg] : best
 }
 
 /** The cells of one frame, `seconds` after the first draw: `columns * rows` triplets of glyph, foreground and background, base64. */

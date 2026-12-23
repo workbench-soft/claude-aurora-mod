@@ -33,6 +33,9 @@ export type Light = {
   /** Where the discs sit: x in cells, y in pixels down the scene. Below the ridge they are hidden. */
   sun: { x: number; y: number }
   moon: { x: number; y: number }
+  /** As the desktop's: 0 new, 1 full, over 8 days; lit from the right (1) while it waxes, the left (-1) while it wanes. */
+  moonFull: number
+  moonSide: number
   sunColour: Rgb
   skyTop: Rgb
   skyLow: Rgb
@@ -43,6 +46,7 @@ export type Light = {
 /** The light `seconds` after the first draw, for a scene `columns` cells wide and `high` pixels tall. */
 export function lightAt(seconds: number, columns: number, high: number): Light {
   const phase = (((seconds / DAY + DAY_START) % 1) + 1) % 1
+  const cycle = (((Math.floor(seconds / DAY + DAY_START) / 8) % 1) + 1) % 1
   const turn = 2 * Math.PI * (phase - 0.25)
   const elevation = Math.sin(turn) * 0.62
   const night = smooth(0.02, -0.16, elevation)
@@ -57,6 +61,8 @@ export function lightAt(seconds: number, columns: number, high: number): Light {
     dusk,
     sun: { x: columns * (0.5 + 0.42 * Math.cos(turn)), y: high * (0.62 - 0.5 * Math.sin(turn)) },
     moon: { x: columns * (0.5 - 0.42 * Math.cos(turn)), y: high * (0.62 + 0.5 * Math.sin(turn)) },
+    moonFull: 1 - Math.abs(2 * cycle - 1),
+    moonSide: cycle < 0.5 ? 1 : -1,
     sunColour: mix([255, 120, 50], [255, 236, 200], daylight),
     skyTop: mix(mix(NIGHT_TOP, DAY_TOP, daylight), DUSK_TOP, dusk * 0.6),
     skyLow: mix(mix(NIGHT_LOW, DAY_LOW, daylight), DUSK_LOW, dusk * 0.8),

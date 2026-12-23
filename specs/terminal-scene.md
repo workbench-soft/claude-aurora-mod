@@ -80,7 +80,8 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 
 ### 2026-12-23 Draw the terminal moon as a crescent or a disc
 
-- **Why** the moon was 2 pixels across with a halo, so the cells turned it into a blob.
-- **Changes** `hooks/day.ts` adds the desktop's moon phase from `shader/weather.ts`: an 8 day cycle from new to full and back, lit from the right as it waxes and from the left as it wanes. `hooks/night.ts` draws the moon 4 pixels across in radius with a crisp edge, lit as a ball, so it shows as a crescent, a half or a full disc. The halo shows near full moon only.
-- **Steps** this entry, then the moon and its test.
+- **Why** the moon was 2 pixels across with a halo, so the cells turned it into a blob. The sun and the moon were tall ovals, since a pixel is half a cell each way and so twice as tall as it is wide. The sky also flashed.
+- **Changes** `hooks/day.ts` adds the desktop's moon phase from `shader/weather.ts`: an 8 day cycle from new to full and back, lit from the right as it waxes and from the left as it wanes. `hooks/night.ts` draws the moon 4 pixels across in radius with a crisp edge, lit as a ball, so it shows as a crescent, a half or a full disc. The halo shows near full moon only. The sun's and the moon's distances count a pixel as twice as tall as wide, so both are round, and the sun grows to 4.5 pixel widths.
+- **Flashing** `hooks/terminal-scene.ts` keeps a cell flat where its 4 pixels nearly match, since a split there flipped shape every frame. Its glyph takes the fewer pixels, since next to text a terminal shows a cell's background alone. `hooks/terminal-colour.ts` keeps the rounding step from frame to frame: it only grows, since a step that changed flashed the whole sky.
+- **Steps** this entry, then the moon, the round discs and the flash fixes.
 - **Docs** CHANGELOG.

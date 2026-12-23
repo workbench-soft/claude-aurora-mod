@@ -6,6 +6,8 @@ export const MOST_PAIRS = 1000
 const STEPS = [2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32]
 /** A 2 by 2 ordered dither, as a fraction of a step. */
 const BAYER = [-0.375, 0.125, 0.375, -0.125]
+/** The index in STEPS of the finest step the session's frames have needed so far. */
+let held = 0
 
 function round(colour: number, step: number, nudge: number) {
   let packed = 0
@@ -29,7 +31,8 @@ export function countPairs(words: Uint32Array) {
 export function fitPalette(words: Uint32Array, columns: number) {
   const exact = words.slice()
 
-  for (const step of STEPS) {
+  // The step only grows within a session: a step that changes between frames flashes the whole sky.
+  for (const step of STEPS.slice(held)) {
     for (let at = 0, cell = 0; at < words.length; at += 3, cell++) {
       const nudge = BAYER[(cell % columns) % 2 + (Math.floor(cell / columns) % 2) * 2]!
       words[at + 1] = round(exact[at + 1]!, step, nudge)
@@ -37,5 +40,6 @@ export function fitPalette(words: Uint32Array, columns: number) {
     }
 
     if (countPairs(words) <= MOST_PAIRS) return
+    held = Math.min(held + 1, STEPS.length - 1)
   }
 }
