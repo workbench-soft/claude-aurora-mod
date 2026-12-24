@@ -149,3 +149,10 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
 - **Seen** a sideways drag turned the view only sometimes: it counted only where no part of the app lay under the pointer, so a press on a message card did nothing.
 - **Asked** the person picked a drag that turns the view anywhere.
 - **Now** both `drift` engines sum every held press into `sweep`, over the app's parts too, and the spin in Parked and Flight and the pan in the 2D view follow it. The up or down tilt and the zoom still take only presses on the bare backdrop, so selecting lines of text doesn't tilt the view. Selecting text sideways turns it.
+
+## 2026-12-24, why the flight shows no trees
+
+- **Seen** Parked and Flight show no trees, though the validator accepts the tree draw.
+- **Found** in the desktop app (19.56994.1, macOS 27.2.1) a `shapes` draw shows only while it holds about 170 corners or fewer. Tests with tiny shaders: 30 and 42 cards draw, 64 and 100 cards draw nothing, as strips or as triangles. 100 points draw and 16,188 points don't. The trees are 16,188 cards, and the figures 42.
+- **Tools** the tests and the switch that shows them without a reload sit on the `debug-probes` branch: a Bash call that names `AURORA_PROBE=<n>` picks a probe shader, and a window capture shows the result.
+- **Open** how to draw the forest within that limit.
