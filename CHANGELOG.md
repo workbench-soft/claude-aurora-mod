@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The forest in Parked and Flight shows at any window size. In a large window the app dropped every tree.
 - A session starts in summer: green meadows, snow only on the heights and a forest that stands out. Before, every reload began with 25 minutes of winter, white on white.
 - Parked and Flight show their forest again. The app dropped the whole tree draw because trees close to the camera filled more of the screen than the draw allowed. Trees in the flight cast no shadow on the ground for now.
 - The terminal scene's gradients are smooth: it draws with a fixed set of colours, so the terminal no longer snaps them to stale ones in wide bands. The sun's glow is wide and soft with no purple ring, and clouds fade at their edges.

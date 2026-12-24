@@ -1400,7 +1400,7 @@ const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], float: 32
   const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
   return vec4(base, (grows < 0.15 ? 0 : tall) + 2 * kind, slope)
 })
-const pines: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 })
+const pines: Buffer = buffer({ size: [640, 400], filter: 'linear', float: 16 })
 const cards = shapes(
   { count: 4, instances: ACROSS * DEEP, cover: COVER, draw: 'strip', into: pines, blend: 'over', clear: true },
   (vertex, instance) => {

@@ -55,7 +55,9 @@ export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], fl
 })
 
 // The tree picture is a little under the size of the finished picture: a bigger one costs sharpness everywhere and shows no more.
-export const pines: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 })
+// Its size is fixed: the app counts the cards' fill in this picture's texels, so in one that grew with the window a large
+// window took the draw past its `cover` and lost every tree.
+export const pines: Buffer = buffer({ size: [640, 400], filter: 'linear', float: 16 })
 
 // Rows and columns run from the edges of the draw's rows in toward the camera, so near trees cover far ones.
 export const cards = shapes(

@@ -172,3 +172,9 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
 - **Now** a session starts in summer: `shader/seasons.ts` counts the seasons from summer, so the meadows are green, the snow sits high and the forest reads. Autumn follows after 5 days of 5 minutes, then winter.
 - **Cards** a conifer's card in `shader/pines.ts` narrows to 0.3 of its width at the top, since `treeshape` paints no wider there. The cards fill about a third less of the draw's `cover`, which leaves room before the app drops the draw.
 - **Next** move the parked camera nearer the lake and the village, then more houses, a gorge and a second river, each checked by a window capture.
+
+## 2026-12-24, the trees hold at any window size
+
+- **Seen** in a window of 1920 by 1050 the trees were gone again, with the boats and the town in place.
+- **Found** the app counts a draw's fill in the texels of the picture it draws into. `pines` was half the window's size, so a larger window filled more of the `cover`. Measured with red test pictures at that size: the half-size picture drew no trees, a picture fixed at 720 by 450 drew them.
+- **Now** `pines` in `shader/pines.ts` is fixed at 640 by 400, so the fill doesn't change with the window. In a very large window the trees and the figures are a little softer.
