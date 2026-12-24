@@ -165,3 +165,10 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
 - **Now** `cards` in `shader/pines.ts` states a `cover` of 2, hides a tree nearer than 0.6 or off to the side of the view, and no longer stretches a card for a shadow. Measured in Parked with red test pictures: a `cover` of 1 draws no trees, even with trees hidden up to 2.5 away, and a `cover` of 2 draws them.
 - **Cost** each window of `cover` costs 0.5 ms on a fast GPU. To pay for it the aurora is drawn at 0.2 of the picture, from 0.22, and the cloud heaps at 0.3, from 0.33. The flight has no tree shadows on the ground, and `shader/treeshadow.ts` is gone. The 2D view keeps its own.
 - **Open** a larger window fills more of the `cover`, so a very large window can still lose the trees. Tree shadows in the flight.
+
+## 2026-12-24, fill the empty land, first step
+
+- **Seen** after each reload the scene is winter for 25 minutes: the snowline sits at 0.7, so the whole valley is snow and the trees are white on white. The person calls it a wasteland.
+- **Now** a session starts in summer: `shader/seasons.ts` counts the seasons from summer, so the meadows are green, the snow sits high and the forest reads. Autumn follows after 5 days of 5 minutes, then winter.
+- **Cards** a conifer's card in `shader/pines.ts` narrows to 0.3 of its width at the top, since `treeshape` paints no wider there. The cards fill about a third less of the draw's `cover`, which leaves room before the app drops the draw.
+- **Next** move the parked camera nearer the lake and the village, then more houses, a gorge and a second river, each checked by a window capture.

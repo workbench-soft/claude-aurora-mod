@@ -271,7 +271,7 @@ const pick = (k: number) => {
   const w = k - 4 * floor(k / 4)
   return vec4(mix(mix(mix(WINTER, SPRING, step(0.5, w)), SUMMER, step(1.5, w)), AUTUMN, step(2.5, w)))
 }
-const AT = T / (DAY * 5)
+const AT = T / (DAY * 5) + 2
 const SEASON = vec4(mix(pick(floor(AT)), pick(floor(AT) + 1), smoothstep(0.8, 1, fract(AT))))
 const SNOWLINE = SEASON.x
 const AURORA_SEASON = SEASON.y

@@ -76,7 +76,9 @@ export const cards = shapes(
     const at = vec2(GROVE_CORNER + (cell - vec2(0, 125) + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
     const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
     const wide = 0.5 * tall + 0.006 * max(depth, 0)
-    const x = vertex % 2 < 0.5 ? -wide : wide
+    // A conifer's card narrows to its top, as the tree does: the smaller the cards, the more of them fit the draw's `cover`.
+    const reach = wide * (floor(vertex / 2) > 0.5 && (kind < 2.5 || kind > 4.5) ? 0.3 : 1.05)
+    const x = vertex % 2 < 0.5 ? -reach : reach
     const y = mix(-0.02, tall * 1.04, floor(vertex / 2))
     const side = dot(vec2(at - EYE.xz), vec2(RIGHT.xz))
 

@@ -170,7 +170,7 @@ const pick = (k: number) => {
   const w = k - 4 * floor(k / 4)
   return vec4(mix(mix(mix(WINTER, SPRING, step(0.5, w)), SUMMER, step(1.5, w)), AUTUMN, step(2.5, w)))
 }
-const AT = T / (DAY * 5)
+const AT = T / (DAY * 5) + 2
 const SEASON = vec4(mix(pick(floor(AT)), pick(floor(AT) + 1), smoothstep(0.8, 1, fract(AT))))
 const SNOWLINE = SEASON.x
 const AURORA_SEASON = SEASON.y
@@ -1417,7 +1417,8 @@ const cards = shapes(
     const at = vec2(GROVE_CORNER + (cell - vec2(0, 125) + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
     const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
     const wide = 0.5 * tall + 0.006 * max(depth, 0)
-    const x = vertex % 2 < 0.5 ? -wide : wide
+    const reach = wide * (floor(vertex / 2) > 0.5 && (kind < 2.5 || kind > 4.5) ? 0.3 : 1.05)
+    const x = vertex % 2 < 0.5 ? -reach : reach
     const y = mix(-0.02, tall * 1.04, floor(vertex / 2))
     const side = dot(vec2(at - EYE.xz), vec2(RIGHT.xz))
     return {
