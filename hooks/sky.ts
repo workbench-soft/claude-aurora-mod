@@ -1663,7 +1663,11 @@ const flag = (p: vec2, e: number, raise: number) => {
 }
 
 // ---- shader/houses.ts
-const pane = (drawn: vec2, p: vec2, c: vec2, half: vec2, e: number, lit: number) => vec2(ink(drawn, box(p, c, half), e, lit > 0.5 ? LAMP : DARK, 0.2))
+const pane = (drawn: vec2, p: vec2, c: vec2, half: vec2, e: number, lit: number) => {
+  const d = box(p, c, half)
+  const bar = min(abs(p.x - c.x), abs(p.y - c.y))
+  return vec2(ink(drawn, d - 0.012, e, d > 0 || bar < 0.006 ? WHITE : lit > 0.5 ? LAMP : DARK, d > 0 || bar < 0.006 ? 0.75 : 0.2))
+}
 const smoke = (drawn: vec2, p: vec2, c: vec2, e: number, t: number, thick: number) => {
   let out = vec2(drawn)
   for (let k = 0; k < 4; k += 1) {
@@ -1681,50 +1685,69 @@ const house = (p: vec2, e: number, kind: number, snow: number, t: number) => {
   const h = 0.42 + 0.08 * fract(kind * 0.37)
   let drawn = vec2(0)
   drawn = vec2(ink(drawn, box(p, vec2(0.02, -0.01), vec2(0.5, 0.035 + 0.03 * hut)), e, STONE, 0.2))
-  drawn = vec2(ink(drawn, box(p, vec2(0.22, h * 0.5), vec2(0.28, h * 0.5)), e, wall, 0.32))
+  const logs = 0.1 * smoothstep(0.3, 0.6, fract(p.y * 22))
+  drawn = vec2(ink(drawn, box(p, vec2(0.22, h * 0.5), vec2(0.28, h * 0.5)), e, wall, 0.26 + logs))
   const lights = fract(kind * 0.71)
   drawn = vec2(pane(drawn, p, vec2(0.08, h * 0.6), vec2(0.04, 0.05), e, lights > 0.25 ? 1 : 0))
   drawn = vec2(pane(drawn, p, vec2(0.4, h * 0.6), vec2(0.04, 0.05), e, lights > 0.6 ? 1 : 0))
+  drawn = vec2(ink(drawn, box(vec2(abs(p.x - 0.24), p.y), vec2(0.16, h * 0.6 - 0.075), vec2(0.05, 0.013)), e, RED, 0.7))
   const side = patch(p, vec2(-0.02, h - 0.03), vec2(0.56, h - 0.03), vec2(0.36, h + 0.3), vec2(-0.28, h + 0.3))
   drawn = vec2(ink(drawn, side, e, tiles, 0.32 + 0.12 * smoothstep(0.4, 0.6, fract(p.y * 28))))
   drawn = vec2(ink(drawn, box(p, vec2(0.26, h + 0.24), vec2(0.035, 0.09)), e, STONE, 0.45))
   drawn = vec2(smoke(drawn, p, vec2(0.26, h + 0.34), e, t + kind * 3, 0.5 + 0.5 * snow))
-  drawn = vec2(ink(drawn, box(p, vec2(-0.28, h * 0.5), vec2(0.22, h * 0.5)), e, wall, 0.62))
+  drawn = vec2(ink(drawn, box(p, vec2(-0.28, h * 0.5), vec2(0.22, h * 0.5)), e, wall, 0.55 + logs))
   drawn = vec2(ink(drawn, roof(p, -0.48, -0.08, h - 0.01, h + 0.235), e, WOOD, 0.45 + 0.2 * smoothstep(0.4, 0.6, fract(p.x * 40))))
-  drawn = vec2(ink(drawn, box(p, vec2(-0.28, 0.1), vec2(0.05, 0.1)), e, WOOD, 0.12))
+  const door = box(p, vec2(-0.28, 0.1), vec2(0.05, 0.1))
+  drawn = vec2(ink(drawn, door - 0.012, e, door > 0 ? WHITE : WOOD, door > 0 ? 0.75 : 0.12))
   drawn = vec2(pane(drawn, p, vec2(-0.41, h * 0.62), vec2(0.035, 0.045), e, lights > 0.4 ? 1 : 0))
   drawn = vec2(pane(drawn, p, vec2(-0.15, h * 0.62), vec2(0.035, 0.045), e, hut + (lights > 0.15 ? 1 : 0)))
   const eaves = max(roof(p, -0.56, 0, h - 0.035, h + 0.3), -roof(p, -0.47, -0.09, h, h + 0.235))
   return vec2(ink(drawn, eaves, e, tiles, 0.5))
 }
-const chapel = (p: vec2, e: number, snow: number) => {
-  let drawn = vec2(0)
-  drawn = vec2(ink(drawn, box(p, vec2(-0.15, 0.2), vec2(0.33, 0.24)), e, WHITE, 0.5))
-  drawn = vec2(ink(drawn, roof(p, -0.52, 0.22, 0.42, 0.68), e, snow > 0.5 ? WHITE : RED, 0.35))
-  drawn = vec2(pane(drawn, p, vec2(-0.3, 0.22), vec2(0.035, 0.07), e, 1))
-  drawn = vec2(pane(drawn, p, vec2(-0.05, 0.22), vec2(0.035, 0.07), e, 1))
-  drawn = vec2(ink(drawn, box(p, vec2(0.3, 0.4), vec2(0.1, 0.44)), e, WHITE, 0.62))
-  drawn = vec2(ink(drawn, ellipse(p, vec2(0.3, 0.7), vec2(0.04)), e, DARK, 0.2))
-  drawn = vec2(ink(drawn, roof(p, 0.18, 0.42, 0.83, 1.4), e, snow > 0.5 ? WHITE : DARK, 0.45))
-  return vec2(over(drawn, thin(min(limb(p, vec2(0.3, 1.38), vec2(0.3, 1.52), 0, 0), limb(p, vec2(0.26, 1.47), vec2(0.34, 1.47), 0, 0)), 0.012, e), STONE, 0.9))
-}
-const stave = (p: vec2, e: number, snow: number) => {
-  const shingle = snow > 0.5 ? WHITE : DARK
-  let drawn = vec2(ink(vec2(0), box(p, vec2(0, 0.17), vec2(0.36, 0.17)), e, WOOD, 0.4 + 0.15 * smoothstep(0.4, 0.6, fract(p.x * 30))))
-  drawn = vec2(ink(drawn, box(p, vec2(0, 0.08), vec2(0.05, 0.08)), e, DARK, 0.1))
-  drawn = vec2(pane(drawn, p, vec2(-0.2, 0.2), vec2(0.025, 0.04), e, 1))
-  drawn = vec2(pane(drawn, p, vec2(0.2, 0.2), vec2(0.025, 0.04), e, 1))
+const stave = (p: vec2, f: number, snow: number) => {
+  const q = vec2(p * 50)
+  const e = f * 50
+  const scallop = 0.1 + 0.15 * smoothstep(0.15, 0.7, fract(q.y * 0.75)) + 0.1 * smoothstep(0.35, 0.65, fract(q.x * 0.75 + floor(q.y * 0.75) * 0.5))
+  const shingle = snow > 0.5 ? WHITE : WOOD
+  const tone = snow > 0.5 ? 0.5 + scallop : scallop
+  const plank = 0.15 * smoothstep(0.35, 0.65, fract(q.x * 0.75))
+  let drawn = vec2(ink(vec2(0), box(q, vec2(0), vec2(31, 2)), e, STONE, 0.35))
+  drawn = vec2(ink(drawn, box(q, vec2(27, 8), vec2(5, 8)), e, WOOD, 0.35 + plank))
   for (let k = 0; k < 3; k += 1) {
-    const half = 0.46 - 0.15 * k
-    const base = 0.33 + 0.3 * k
-    drawn = vec2(ink(drawn, roof(p, -half, half, base, base + 0.27 - 0.03 * k), e, shingle, 0.3 + 0.15 * smoothstep(0.4, 0.6, fract(p.y * 40))))
-    drawn = vec2(over(drawn, thin(min(limb(p, vec2(-half, base), vec2(-half - 0.06, base + 0.1), 0, 0), limb(p, vec2(half, base), vec2(half + 0.06, base + 0.1), 0, 0)), 0.014, e), WOOD, 0.3))
-    drawn = vec2(ink(drawn, box(p, vec2(0, base + 0.22), vec2(max(half - 0.2, 0.02), 0.08)), e, WOOD, 0.5))
+    const half = 25 - 6.5 * k
+    const mid = 6 + 19.5 * k
+    const foot = mid + 5.5 - 1.5 * k
+    const nave = k > 0.5 && k < 1.5 ? 1 : 0
+    const low = k < 0.5 ? 1 : 0
+    const top = foot + 10 + 5 * nave
+    drawn = vec2(ink(drawn, box(q, vec2(-1, mid), vec2(half, 5 - 1.5 * k)), e, WOOD, 0.3 + 0.075 * k + plank))
+    const gap = 7 - 2 * low
+    const n = clamp(floor((q.x + 1) / gap + 0.5), k - 3 - low, 3 - k + 2 * low)
+    drawn = vec2(ink(drawn, ellipse(q, vec2(gap * n - 1 - 2.5 * low, mid), vec2(1, 2 - 0.5 * k)), e, LAMP * nave, 0.15 + 0.45 * nave))
+    drawn = vec2(ink(drawn, patch(q, vec2(-3.5 - half, foot), vec2(1.5 + half, foot), vec2(half - 4.5, top), vec2(2.5 - half, top)), e, shingle, tone))
+    for (let j = 0; j < 2; j += 1) {
+      const side = 2 * j - 1
+      const end = vec2(side * (half - 3.5) - 1, top)
+      const neck = vec2(end + vec2(side * 3, 4))
+      drawn = vec2(ink(drawn, low > 0.5 ? 1 : min(limb(q, end, neck, 0.6, 0.4), limb(q, neck, vec2(neck + vec2(side * 4, 1)), 0.6, 0.2)), e, WOOD, 0.3))
+    }
   }
-  return vec2(ink(drawn, roof(p, -0.07, 0.07, 1.08, 1.55), e, shingle, 0.4))
+  drawn = vec2(ink(drawn, box(q, vec2(-1, 60), vec2(3, 2)), e, WOOD, 0.5 + plank))
+  for (let k = 0; k < 3; k += 1) {
+    const x = k < 0.5 ? 27 : -1
+    const w = 6 - 2 * k
+    const y = k < 0.5 ? 16 : 58 + 4 * k
+    drawn = vec2(ink(drawn, roof(q, x - w, x + w, y, y + (k < 0.5 ? 15 : 1 + 5 * k)), e, shingle, tone))
+  }
+  drawn = vec2(over(drawn, thin(min(limb(q, vec2(-1, 76), vec2(-1, 80), 0, 0), limb(q, vec2(-2, 78), vec2(0, 78), 0, 0)), 0.3, e), STONE, 0.9))
+  drawn = vec2(ink(drawn, box(q, vec2(-1, 7), vec2(4, 7)), e, WOOD, 0.6 + plank))
+  drawn = vec2(ink(drawn, box(q, vec2(-1, 5), vec2(3, 6)), e, WOOD, 0.85))
+  drawn = vec2(ink(drawn, min(box(q, vec2(-1, 4), vec2(2, 4)), ellipse(q, vec2(-1, 8), vec2(2))), e, DARK, 0.2))
+  drawn = vec2(ink(drawn, roof(q, -8, 6, 14, 23), e, shingle, tone))
+  return vec2(ink(drawn, max(roof(q, -8, 6, 14, 23), -roof(q, -7, 5, 13, 21)), e, WOOD, 0.85))
 }
 const building = (p: vec2, e: number, kind: number, snow: number, t: number) =>
-  vec2(kind > 7.5 && kind < 8.5 ? stave(p, e, snow) : kind > 6.5 && kind < 7.5 ? chapel(p, e, snow) : house(p, e, kind, snow, t))
+  vec2(kind > 6.5 && kind < 8.5 ? stave(p, e, snow) : house(p, e, kind, snow, t))
 
 // ---- shader/eagle.ts
 const wing = (p: vec2, root: vec2, wrist: vec2, tip: vec2) => {
@@ -1942,7 +1965,7 @@ const cast = (i: number) => {
   } else if (i < 28.5) {
     const j = i - 22
     xz = vec2(shore)
-    scale = j < 5.5 ? 0.165 + 0.02 * fract(j * 0.43) : 0.22
+    scale = j < 5.5 ? 0.165 + 0.02 * fract(j * 0.43) : 0.32
     kind = 4
     pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
   } else if (i < 37.5) {
@@ -2058,7 +2081,6 @@ const crowd = shapes(
 )
 
 // ---- shader/pinelight.ts
-const SHADOW_LIGHT = vec3(ELEV < -0.02 ? MOON : SUN)
 const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, skyAbove: vec3) => {
   const drawn = vec4(pines.sample(uv))
   if (drawn.w < 0.001) {
@@ -2096,9 +2118,6 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
   const clear = air * (1 - fog)
   col = vec3(mix(mix(haze, col, air), tint, fog))
   col = vec3(mix(col, min(col, under * 0.86), smoothstep(0.5, 0.2, clear) * smoothstep(30, 16, t) * (1 - snowy)))
-  const faces = dot(roughly(vec4(rockmap.sample(uv))), SHADOW_LIGHT)
-  const cool = vec3(mix(vec3(0.52, 0.56, 0.66), vec3(0.4, 0.5, 0.74), smoothstep(0.35, 0.85, under.g)))
-  col = vec3(mix(col, under * mix(vec3(1), cool, smoothstep(0, 0.2, faces) * clear), 1 - smoothstep(0, 0.12, shade)))
   return vec3(mix(under, col, min(drawn.w, 1) * (1 - 0.15 * smoothstep(8, 24, t))))
 }
 

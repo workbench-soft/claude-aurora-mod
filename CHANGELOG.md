@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The stave church is redrawn in detail: gallery arcade, lit round windows, three tiers of scalloped shingle roofs, a turret with a spire and a cross, an apse, a porch and dragon heads. It replaces the chapel in the lake village, so it stands in the Parked view.
+- Houses have framed windows with bars, framed doors, log walls and boxes of red flowers.
 - Twelve more houses stand round the lake: six along the far shore east of the chapel and six on the near shore.
 - Parked stands low over the east end of the lake and looks along the water to the village and the summit behind it, so the houses and the boats are close.
 - The forest in Parked and Flight shows at any window size. In a large window the app dropped every tree.

@@ -1,7 +1,7 @@
 // The list of figures `cast` places, by number: 0 to 2 the boats, 3 and 4 the eagles, 5 to 7 the rams, 8 the snow leopard,
 // 9 the hut, 10 to 12 the climbers, 13 the flag, 14 and 15 the fishers, 16 to 19 the wolves, 20 the fox, 21 the bear,
 // 22 to 28 the village by the lake, 29 to 37 the village on the banks of the river behind home, 38 to 41 its boats,
-// 42 to 47 the houses along the lake's far shore east of the chapel, 48 to 53 the houses on its near shore. Here are each kind's card and which figures stand at the water's edge.
+// 42 to 47 the houses along the lake's far shore east of the church, 48 to 53 the houses on its near shore. Here are each kind's card and which figures stand at the water's edge.
 import { exp, fract, sin, vec2, vec4 } from 'claude-code/shader'
 import { T } from './daylight'
 import { heightsAt } from './heights'
@@ -52,7 +52,7 @@ export const farBank = (x: number, back: number) => {
 /** The bear's walk along the south bank of the east river. */
 export const bearX = () => 5.1 + 0.6 * sin(T * 0.045)
 /** Where figure `i` stands by the water: x its place along it, y the side of the river's line, 1 north, z whether it stands there
- * at all, w how far back from the edge. The fishers, the bear, and the village in two rows with the chapel at its east end. */
+ * at all, w how far back from the edge. The fishers, the bear, and the village in two rows with the stave church at its east end. */
 export const shoreOf = (i: number) => {
   const j = i - 22
   const row = j < 2.5 ? 0 : 1

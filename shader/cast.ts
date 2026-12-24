@@ -142,10 +142,10 @@ export const cast = (i: number) => {
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 28, 0, 0, 0)
     hide = COLD > 0.9
   } else if (i < 28.5) {
-    // The village on the lake's far shore, between the waterfalls: a back row of houses, a front row, and the chapel.
+    // The village on the lake's far shore, between the waterfalls: a back row of houses, a front row, and the stave church.
     const j = i - 22
     xz = vec2(shore)
-    scale = j < 5.5 ? 0.165 + 0.02 * fract(j * 0.43) : 0.22
+    scale = j < 5.5 ? 0.165 + 0.02 * fract(j * 0.43) : 0.32
     kind = 4
     pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
   } else if (i < 37.5) {
@@ -169,7 +169,7 @@ export const cast = (i: number) => {
     pose = vec4(j - 2 * floor(j / 2) < 0.5 ? BRIGHT : SKYBLUE, 0, 0, 0)
     hide = COLD > 0.98
   } else {
-    // Twelve more houses round the lake: six along the far shore east of the chapel, six on the near shore, plain and painted in turn.
+    // Twelve more houses round the lake: six along the far shore east of the church, six on the near shore, plain and painted in turn.
     const j = i - 42
     xz = vec2(shore)
     scale = 0.15 + 0.03 * fract(j * 0.43)

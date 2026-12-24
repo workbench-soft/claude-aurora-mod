@@ -191,3 +191,12 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
 - **Asked** the person picked more houses as the next step for the empty land.
 - **Now** the cast holds 54 figures, up from 42. Figures 42 to 47 are houses along the lake's far shore east of the chapel, from x -0.5 to 2.25, and 48 to 53 are houses on the near shore, from x -2.6 to 1.15: `shoreOf` in `shader/roster.ts` and `cast` in `shader/cast.ts`. They stand at the water's edge as the village does, plain and painted in turn. The 2D view draws the same cast, so it gets them too.
 - **Not checked yet** how they sit on the banks, seen from Parked.
+
+## 2026-12-24, a detailed stave church and finer houses
+
+- **Asked** more beautiful houses and above all a realistic, very detailed stave church.
+- **Church** `stave` in `shader/houses.ts` is redrawn from its long side, after the churches of the Sogn valleys: a stone footing, the gallery with an arcade of ten openings, the nave with five round lit windows, the raised roof with three openings, a ridge turret with a spire and a cross, the apse with its own roof, a porch with a light portal and bargeboards, and dragon heads at both ends of the two upper ridges. Every roof is shingled in scalloped rows, and every wall shows its upright staves.
+- **At the lake** the white chapel of the lake village is gone: figure 28 is the stave church, 0.32 tall, so it stands in the Parked view. The river village keeps its own.
+- **Houses** each window has a white frame with a bar across and one down, each door a white frame, the walls show their courses of logs, and a box of red flowers hangs under each window of the long side.
+- **Limits met** a shader holds 16,384 bits of different numbers and 65,536 bytes of code. The church is drawn on a grid of 50 to the unit in whole numbers, and its three tiers, its roofs and its dragon heads are loops. The flight fits at 16,077 steps and failed at 16,155. To make room the chapel went, and so did the tree shadow's part of `shader/pinelight.ts`, which no draw fed any more.
+- **Not checked yet** how the church and the houses look in the app.

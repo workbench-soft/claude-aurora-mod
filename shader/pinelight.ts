@@ -1,16 +1,13 @@
 // Lights the trees, the boats and the other figures by the hour and lays them over the scene, hazed and fogged by distance.
-import { clamp, dot, exp, floor, fract, length, min, mix, pow, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
-import { ELEV, MOON, NIGHT, SUN, SUN_COLOR, TWILIGHT } from './daylight'
+import { clamp, exp, floor, fract, length, min, mix, pow, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { ELEV, NIGHT, SUN_COLOR, TWILIGHT } from './daylight'
 import { paintOf } from './figure'
 import { EYE } from './flight'
 import { banks, fogAt } from './fog'
 import { noise2 } from './noise'
 import { pines } from './pines'
-import { rockmap, roughly } from './rock'
 import { AUTUMN_GOLD, COLD, GREEN } from './seasons'
 
-/** What lights the trees: the sun by day, the moon once the sun is down. */
-const SHADOW_LIGHT = vec3(ELEV < -0.02 ? MOON : SUN)
 /** `ray` is the lens ray through the pixel, 1.5 long forward. */
 export const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, skyAbove: vec3) => {
   const drawn = vec4(pines.sample(uv))
@@ -56,12 +53,6 @@ export const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: v
   col = vec3(mix(mix(haze, col, air), tint, fog))
   // In thick air a tree stays a little darker than the slope behind it: a soft silhouette, gone by the far end of the forest.
   col = vec3(mix(col, min(col, under * 0.86), smoothstep(0.5, 0.2, clear) * smoothstep(30, 16, t) * (1 - snowy)))
-  // A shadow has no leaf shade: there the ground keeps its own color, cooled to the blue of the sky that still lights it.
-  // It shows only where the ground faces the light, and fades with the air in front of it like the tree that casts it.
-  const faces = dot(roughly(vec4(rockmap.sample(uv))), SHADOW_LIGHT)
-  const cool = vec3(mix(vec3(0.52, 0.56, 0.66), vec3(0.4, 0.5, 0.74), smoothstep(0.35, 0.85, under.g)))
-  col = vec3(mix(col, under * mix(vec3(1), cool, smoothstep(0, 0.2, faces) * clear), 1 - smoothstep(0, 0.12, shade)))
-
   // A far tree lets some of its slope show through, so it is a soft tone on the land.
   return vec3(mix(under, col, min(drawn.w, 1) * (1 - 0.15 * smoothstep(8, 24, t))))
 }
