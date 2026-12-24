@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The forest in Parked and Flight holds in every view. Turning to a thick forest close by made every tree vanish, since the nearest trees filled more of the screen than the draw allowed. Far trees are drawn a little taller, so they show at the far end of the valley.
 - The stave church is redrawn in detail: gallery arcade, lit round windows, three tiers of scalloped shingle roofs, a turret with a spire and a cross, an apse, a porch and dragon heads. It replaces the chapel in the lake village, so it stands in the Parked view.
 - Houses have framed windows with bars, framed doors, log walls and boxes of red flowers.
 - Twelve more houses stand round the lake: six along the far shore east of the chapel and six on the near shore.

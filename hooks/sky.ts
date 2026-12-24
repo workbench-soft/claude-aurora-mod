@@ -1379,7 +1379,7 @@ const ACROSS = 228
 const DEEP = 71
 const TREE_GAP = 56 / ACROSS
 const GROVE_CORNER = vec2(-28, 6.4)
-const NEAREST = 0.6
+const NEAREST = 1
 const COVER = 2
 const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], float: 32, filter: 'nearest' }, p => {
   const w = vec2(p.cell - vec2(0, 125))
@@ -1411,11 +1411,11 @@ const cards = shapes(
     const cell = vec2(vec2(column < home.x ? column : ACROSS - 1 - (column - home.x), row < home.y ? row : DEEP - 1 - (row - home.y)) + slid + vec2(0, 125))
     const tree = vec4(grove.at(cell))
     const kind = floor(tree.y / 2)
-    const tall = tree.y - 2 * kind
     const a = hash2(vec2(cell + vec2(1.37, -107.7)))
     const b = hash2(vec2(cell + vec2(2.91, -119.9)))
     const at = vec2(GROVE_CORNER + (cell - vec2(0, 125) + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
     const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
+    const tall = (tree.y - 2 * kind) * (1 + 0.02 * max(depth, 0))
     const wide = 0.5 * tall + 0.006 * max(depth, 0)
     const reach = wide * (floor(vertex / 2) > 0.5 && (kind < 2.5 || kind > 4.5) ? 0.3 : 1.05)
     const x = vertex % 2 < 0.5 ? -reach : reach
@@ -1425,7 +1425,7 @@ const cards = shapes(
       at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
       a: vec4(x, y / tall, tall, depth),
       b: vec4(b, 0, 0, cell.x + cell.y * 57 + 12000 * kind),
-      hide: tall < 0.01 || depth < NEAREST || abs(side) > (size.x / (3 * size.y)) * depth + 1,
+      hide: tall < 0.01 || depth < NEAREST || abs(side) > (size.x / (3 * size.y)) * depth + wide,
     }
   },
   spot => {

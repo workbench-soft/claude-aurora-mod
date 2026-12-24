@@ -200,3 +200,11 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
 - **Houses** each window has a white frame with a bar across and one down, each door a white frame, the walls show their courses of logs, and a box of red flowers hangs under each window of the long side.
 - **Limits met** a shader holds 16,384 bits of different numbers and 65,536 bytes of code. The church is drawn on a grid of 50 to the unit in whole numbers, and its three tiers, its roofs and its dragon heads are loops. The flight fits at 16,077 steps and failed at 16,155. To make room the chapel went, and so did the tree shadow's part of `shader/pinelight.ts`, which no draw fed any more.
 - **Not checked yet** how the church and the houses look in the app.
+
+## 2026-12-25, a forest that holds in every view
+
+- **Asked** the trees disappeared in some views and showed in others. They have to be stable and visible far away.
+- **Cause** the app drops the whole tree draw once its cards fill more than its `cover`. A card's fill falls with the square of its depth, so a few trees close to the camera cost as much as the rest of the forest. Trees were drawn from a depth of 0.6, and trees up to 1 unit outside the view at each side still counted. A view over thick forest, such as Parked turned to a wooded shore, went past `cover` and lost every tree.
+- **Now** in `shader/pines.ts` trees are drawn from a depth of 1, and a tree is left out once it is more than its own card's width outside the view. By the sum over the grove, the thickest forest fills about 1.3 million texels of the 2.86 million that `cover` 2 allows, whichever way the camera looks. Before, the home view alone filled 1.7 to 2 million.
+- **Far away** a tree is drawn 2 percent taller per unit of depth, so at the far end of the valley it is about a third taller than it stands and the forest still reads as trees.
+- **Not checked yet** in the app: the estimate comes from the tree sizes and the density of the grove.

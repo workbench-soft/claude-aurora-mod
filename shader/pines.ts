@@ -24,7 +24,7 @@ const DEEP = 71
 const TREE_GAP = 56 / ACROSS
 const GROVE_CORNER = vec2(-28, 6.4)
 /** The nearest a tree is drawn: a nearer card would fill the view. */
-const NEAREST = 0.6
+const NEAREST = 1
 const COVER = 2
 
 /** x the ground under the tree, y its height plus twice its kind, 0 where it doesn't grow, zw how the ground slopes east and north. */
@@ -71,12 +71,13 @@ export const cards = shapes(
     const cell = vec2(vec2(column < home.x ? column : ACROSS - 1 - (column - home.x), row < home.y ? row : DEEP - 1 - (row - home.y)) + slid + vec2(0, 125))
     const tree = vec4(grove.at(cell))
     const kind = floor(tree.y / 2)
-    const tall = tree.y - 2 * kind
     // The tree's place, drawn as the grove drew it.
     const a = hash2(vec2(cell + vec2(1.37, -107.7)))
     const b = hash2(vec2(cell + vec2(2.91, -119.9)))
     const at = vec2(GROVE_CORNER + (cell - vec2(0, 125) + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
     const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
+    // A far tree is drawn a little taller than it stands, so the forest still reads as trees at the far end of the valley.
+    const tall = (tree.y - 2 * kind) * (1 + 0.02 * max(depth, 0))
     const wide = 0.5 * tall + 0.006 * max(depth, 0)
     // A conifer's card narrows to its top, as the tree does: the smaller the cards, the more of them fit the draw's `cover`.
     const reach = wide * (floor(vertex / 2) > 0.5 && (kind < 2.5 || kind > 4.5) ? 0.3 : 1.05)
@@ -88,8 +89,11 @@ export const cards = shapes(
       at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
       a: vec4(x, y / tall, tall, depth),
       b: vec4(b, 0, 0, cell.x + cell.y * 57 + 12000 * kind),
-      // The app drops the whole draw once its cards cover more than `cover` windows, so a tree too near or off to the side is left out.
-      hide: tall < 0.01 || depth < NEAREST || abs(side) > (size.x / (3 * size.y)) * depth + 1,
+      // The app drops the whole draw once its cards cover more than `cover` windows, so a tree too near or off to the side is
+      // left out. A card's fill falls with the square of its depth: with trees from 0.6 and a margin of 1 unit at the sides
+      // a view over thick forest went past `cover` and lost every tree. From 1 and a margin of the card's own width, the
+      // thickest forest fills under half of `cover` whichever way the camera looks.
+      hide: tall < 0.01 || depth < NEAREST || abs(side) > (size.x / (3 * size.y)) * depth + wide,
     }
   },
   spot => {
