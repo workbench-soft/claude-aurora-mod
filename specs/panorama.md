@@ -178,3 +178,9 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
 - **Seen** in a window of 1920 by 1050 the trees were gone again, with the boats and the town in place.
 - **Found** the app counts a draw's fill in the texels of the picture it draws into. `pines` was half the window's size, so a larger window filled more of the `cover`. Measured with red test pictures at that size: the half-size picture drew no trees, a picture fixed at 720 by 450 drew them.
 - **Now** `pines` in `shader/pines.ts` is fixed at 640 by 400, so the fill doesn't change with the window. In a very large window the trees and the figures are a little softer.
+
+## 2026-12-24, Parked stands at the lake
+
+- **Seen** in daylight the trees draw, in summer green. From home the village is 11 away, so its houses are a few pixels and the valley in front reads as empty.
+- **Now** Parked stands at (-0.2, 0.8, 9.45), a point of the flight's own low run over the lake, and faces the village on the far shore, 2.4 away: `pose` in `shader/flight.ts`. The houses, the boats and the waterfalls are about four times larger. Flight still starts from home.
+- **Not checked yet** the view from there, and whether the trees near the shore keep the tree draw inside its `cover`.
