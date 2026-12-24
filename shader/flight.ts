@@ -117,8 +117,9 @@ const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-ZOOM, 0) * 0.9)
 /** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
 export const pose: Buffer = buffer(ONE, () => {
-  // Parked stands low over the lake, on the flight's own low run, and faces the village on the far shore 2.4 away.
-  const f = vec4(mix(flown(), vec4(-0.2, 0.8, 9.45, -0.73), PARKED))
+  // Parked stands low over the lake's east end, on the flight's own low run, and looks back west along the water: the
+  // village on the far shore is 4.5 away, and the left summit behind it still fits under the top of the view.
+  const f = vec4(mix(flown(), vec4(2.4, 0.8, 9.6, -1.2), PARKED))
 
   const w = f.w + SPIN
 

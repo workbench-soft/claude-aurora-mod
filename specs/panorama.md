@@ -182,5 +182,6 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
 ## 2026-12-24, Parked stands at the lake
 
 - **Seen** in daylight the trees draw, in summer green. From home the village is 11 away, so its houses are a few pixels and the valley in front reads as empty.
-- **Now** Parked stands at (-0.2, 0.8, 9.45), a point of the flight's own low run over the lake, and faces the village on the far shore, 2.4 away: `pose` in `shader/flight.ts`. The houses, the boats and the waterfalls are about four times larger. Flight still starts from home.
-- **Not checked yet** the view from there, and whether the trees near the shore keep the tree draw inside its `cover`.
+- **First try** Parked at (-0.2, 0.8, 9.45), 2.4 from the village: the summits behind the village filled the whole view with rock and left no sky.
+- **Now** Parked stands at (2.4, 0.8, 9.6), the east end of the flight's low run over the lake, and looks back west along the water: `pose` in `shader/flight.ts`. The village is 4.5 away, down from 11, and the left summit behind it sits 6.8 away. `DIP` in `shader/drift.ts` raises the Parked view by 0.08, so the view holds the village just over the prompt and the summit under the top. Flight still starts from home.
+- **Not checked yet** the view from there in daylight.

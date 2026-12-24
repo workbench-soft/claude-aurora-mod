@@ -92,7 +92,8 @@ const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, 0, 0.6)
 /** How far the land sits over the 2D view's horizon, in screen heights: the band and the prompt cover the window's foot, so the
  *  lake, the shore and the near trees stand above them. The picture's fixed lines (`main`) move up by as much. */
 export const LIFT = 0.1
-export const DIP = OPENING + TILT - LIFT
+// Parked looks a little higher, so the summit over the village keeps some sky.
+export const DIP = OPENING + TILT - LIFT + 0.08 * isParked
 /** 1 while the camera tilts down, 0 once the land is near its place. */
 export const TILTING = smoothstep(0, 0.25, OPENING)
 /** The horizon's height on the screen. It sits low, leaving the sky for the aurora. */

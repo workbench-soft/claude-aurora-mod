@@ -257,7 +257,7 @@ const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
 const OPENING = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
 const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, 0, 0.6)
 const LIFT = 0.1
-const DIP = OPENING + TILT - LIFT
+const DIP = OPENING + TILT - LIFT + 0.08 * isParked
 const TILTING = smoothstep(0, 0.25, OPENING)
 const HORIZON = 0.29 - DIP
 const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
@@ -414,7 +414,7 @@ const groveRow = (z: number, north: number) => {
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-ZOOM, 0) * 0.9)
 const pose: Buffer = buffer(ONE, () => {
-  const f = vec4(mix(flown(), vec4(-0.2, 0.8, 9.45, -0.73), PARKED))
+  const f = vec4(mix(flown(), vec4(2.4, 0.8, 9.6, -1.2), PARKED))
   const w = f.w + SPIN
   return vec4(f + vec4(sin(w) * DOLLY.x, LEAN.y * 0.07 + DOLLY.y, cos(w) * DOLLY.x, LEAN.x * 0.15 + SPIN))
 })
