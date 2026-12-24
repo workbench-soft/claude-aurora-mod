@@ -414,7 +414,7 @@ const groveRow = (z: number, north: number) => {
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-ZOOM, 0) * 0.9)
 const pose: Buffer = buffer(ONE, () => {
-  const f = vec4(mix(flown(), vec4(2.4, 0.8, 9.6, -1.2), PARKED))
+  const f = vec4(mix(flown(), vec4(2.4, 0.8, 9.6, -1.35), PARKED))
   const w = f.w + SPIN
   return vec4(f + vec4(sin(w) * DOLLY.x, LEAN.y * 0.07 + DOLLY.y, cos(w) * DOLLY.x, LEAN.x * 0.15 + SPIN))
 })

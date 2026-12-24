@@ -119,7 +119,7 @@ const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-
 export const pose: Buffer = buffer(ONE, () => {
   // Parked stands low over the lake's east end, on the flight's own low run, and looks back west along the water: the
   // village on the far shore is 4.5 away, and the left summit behind it still fits under the top of the view.
-  const f = vec4(mix(flown(), vec4(2.4, 0.8, 9.6, -1.2), PARKED))
+  const f = vec4(mix(flown(), vec4(2.4, 0.8, 9.6, -1.35), PARKED))
 
   const w = f.w + SPIN
 
