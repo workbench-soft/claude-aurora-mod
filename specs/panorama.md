@@ -185,3 +185,9 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
 - **First try** Parked at (-0.2, 0.8, 9.45), 2.4 from the village: the summits behind the village filled the whole view with rock and left no sky.
 - **Now** Parked stands at (2.4, 0.8, 9.6), the east end of the flight's low run over the lake, and looks back west along the water: `pose` in `shader/flight.ts`. The village is 4.5 away, down from 11, and the left summit behind it sits 6.8 away. `DIP` in `shader/drift.ts` raises the Parked view by 0.08, so the view holds the village just over the prompt and the summit under the top. Flight still starts from home.
 - **Checked** by a window capture in daylight: the houses and a sailboat are close and clear above the prompt. Facing -1.2 the flank of the right summit filled the right two thirds of the view, so Parked faces -1.35: the village sits right of the middle, and the lake and the sky take the middle and the left.
+
+## 2026-12-24, more houses round the lake
+
+- **Asked** the person picked more houses as the next step for the empty land.
+- **Now** the cast holds 54 figures, up from 42. Figures 42 to 47 are houses along the lake's far shore east of the chapel, from x -0.5 to 2.25, and 48 to 53 are houses on the near shore, from x -2.6 to 1.15: `shoreOf` in `shader/roster.ts` and `cast` in `shader/cast.ts`. They stand at the water's edge as the village does, plain and painted in turn. The 2D view draws the same cast, so it gets them too.
+- **Not checked yet** how they sit on the banks, seen from Parked.

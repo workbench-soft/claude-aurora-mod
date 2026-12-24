@@ -1,12 +1,13 @@
 // The list of figures `cast` places, by number: 0 to 2 the boats, 3 and 4 the eagles, 5 to 7 the rams, 8 the snow leopard,
 // 9 the hut, 10 to 12 the climbers, 13 the flag, 14 and 15 the fishers, 16 to 19 the wolves, 20 the fox, 21 the bear,
-// 22 to 28 the village by the lake, 29 to 37 the village on the banks of the river behind home, 38 to 41 its boats. Here are each kind's card and which figures stand at the water's edge.
-import { exp, sin, vec2, vec4 } from 'claude-code/shader'
+// 22 to 28 the village by the lake, 29 to 37 the village on the banks of the river behind home, 38 to 41 its boats,
+// 42 to 47 the houses along the lake's far shore east of the chapel, 48 to 53 the houses on its near shore. Here are each kind's card and which figures stand at the water's edge.
+import { exp, fract, sin, vec2, vec4 } from 'claude-code/shader'
 import { T } from './daylight'
 import { heightsAt } from './heights'
 import { riverZ, WATER } from './terrain'
 
-export const CAST = 42
+export const CAST = 54
 
 /** Where the land first stands out of the water at `x`, north of the river's line for `side` 1, south for -1. It reads the
  * height map, which holds the highest ground within a small reach, so the edge it finds lies about 0.03 toward the water and is moved back. */
@@ -55,7 +56,8 @@ export const bearX = () => 5.1 + 0.6 * sin(T * 0.045)
 export const shoreOf = (i: number) => {
   const j = i - 22
   const row = j < 2.5 ? 0 : 1
+  const k = i - 42
 
   return vec4(i < 15.5 ? vec4(-2.33 + 0.75 * (i - 14), 1, i > 13.5 ? 1 : 0, 0.012) : i < 21.5 ? vec4(bearX(), -1, i > 20.5 ? 1 : 0, 0.03)
-    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : vec4(-1.12, 1, i < 28.5 ? 1 : 0, 0.2))
+    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : i < 28.5 ? vec4(-1.12, 1, 1, 0.2) : i < 41.5 ? vec4(0) : k < 5.5 ? vec4(-0.5 + 0.55 * k, 1, 1, 0.12 + 0.2 * fract(k * 0.37)) : vec4(-2.6 + 0.75 * (k - 6), -1, 1, 0.14))
 }

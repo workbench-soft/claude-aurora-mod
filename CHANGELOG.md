@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Twelve more houses stand round the lake: six along the far shore east of the chapel and six on the near shore.
 - Parked stands low over the east end of the lake and looks along the water to the village and the summit behind it, so the houses and the boats are close.
 - The forest in Parked and Flight shows at any window size. In a large window the app dropped every tree.
 - A session starts in summer: green meadows, snow only on the heights and a forest that stands out. Before, every reload began with 25 minutes of winter, white on white.

@@ -157,7 +157,7 @@ export const cast = (i: number) => {
     scale = j < 7.5 ? 0.1 + 0.015 * fract(j * 0.43) : 0.17
     kind = 4
     pose = vec4(j < 7.5 ? 10 + j : 8, COLD > 0.6 ? 1 : 0, T, 0)
-  } else {
+  } else if (i < 41.5) {
     // Four boats with red and blue hulls on the valley's river, each sailing its own small loop, drawn as the lake's.
     const j = i - 38
     const way = T * 0.04 * (1 + 0.3 * j) + j * 2.1
@@ -168,6 +168,13 @@ export const cast = (i: number) => {
     scale = 0.14
     pose = vec4(j - 2 * floor(j / 2) < 0.5 ? BRIGHT : SKYBLUE, 0, 0, 0)
     hide = COLD > 0.98
+  } else {
+    // Twelve more houses round the lake: six along the far shore east of the chapel, six on the near shore, plain and painted in turn.
+    const j = i - 42
+    xz = vec2(shore)
+    scale = 0.15 + 0.03 * fract(j * 0.43)
+    kind = 4
+    pose = vec4(j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, 0)
   }
   // A beast stands on the mean of the ground under its chest and its rump, and tips with the slope between them.
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))

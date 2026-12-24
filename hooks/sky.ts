@@ -1782,7 +1782,7 @@ const paintBoat = (spot: Spot, p: vec2, behind: vec4) => {
 }
 
 // ---- shader/roster.ts
-const CAST = 42
+const CAST = 54
 const shoreAt = (x: number, side: number) => {
   const mid = riverZ(x)
   let near = 0.3
@@ -1816,8 +1816,9 @@ const bearX = () => 5.1 + 0.6 * sin(T * 0.045)
 const shoreOf = (i: number) => {
   const j = i - 22
   const row = j < 2.5 ? 0 : 1
+  const k = i - 42
   return vec4(i < 15.5 ? vec4(-2.33 + 0.75 * (i - 14), 1, i > 13.5 ? 1 : 0, 0.012) : i < 21.5 ? vec4(bearX(), -1, i > 20.5 ? 1 : 0, 0.03)
-    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : vec4(-1.12, 1, i < 28.5 ? 1 : 0, 0.2))
+    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : i < 28.5 ? vec4(-1.12, 1, 1, 0.2) : i < 41.5 ? vec4(0) : k < 5.5 ? vec4(-0.5 + 0.55 * k, 1, 1, 0.12 + 0.2 * fract(k * 0.37)) : vec4(-2.6 + 0.75 * (k - 6), -1, 1, 0.14))
 }
 
 // ---- shader/cast.ts
@@ -1951,7 +1952,7 @@ const cast = (i: number) => {
     scale = j < 7.5 ? 0.1 + 0.015 * fract(j * 0.43) : 0.17
     kind = 4
     pose = vec4(j < 7.5 ? 10 + j : 8, COLD > 0.6 ? 1 : 0, T, 0)
-  } else {
+  } else if (i < 41.5) {
     const j = i - 38
     const way = T * 0.04 * (1 + 0.3 * j) + j * 2.1
     const s = 11 + 1.3 * j + 0.45 * cos(way)
@@ -1961,6 +1962,12 @@ const cast = (i: number) => {
     scale = 0.14
     pose = vec4(j - 2 * floor(j / 2) < 0.5 ? BRIGHT : SKYBLUE, 0, 0, 0)
     hide = COLD > 0.98
+  } else {
+    const j = i - 42
+    xz = vec2(shore)
+    scale = 0.15 + 0.03 * fract(j * 0.43)
+    kind = 4
+    pose = vec4(j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, 0)
   }
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))
   const fore = vec4(heightsAt(vec2(xz + reach))).x
