@@ -2,6 +2,8 @@
 // away into the distance. Tonight's weather sets their strength and colors.
 import { abs, buffer, clamp, cos, exp, fract, mix, normalize, pow, sin, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
+import { HEADING } from './pan'
+import { turnedBy } from './terrain'
 import { T } from './daylight'
 import { DIP, TILTING } from './drift'
 import { hash2 } from './noise'
@@ -37,7 +39,8 @@ const tint = (i: number) =>
 
 export const aurora: Buffer = buffer({ scale: 0.31, filter: 'linear' }, p => {
   const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y + DIP - 0.2)
-  const rd = vec3(normalize(vec3(q.x, q.y + 0.1, 0.8)))
+  // The aurora hangs in the sky, so it turns with the camera.
+  const rd = vec3(turnedBy(normalize(vec3(q.x, q.y + 0.1, 0.8)), HEADING))
   // The bottom edge of the screen holds no aurora, at rest and while the camera tilts down.
   if (p.uv.y < 0.105 || rd.y < 0.01) {
     return vec4(0)

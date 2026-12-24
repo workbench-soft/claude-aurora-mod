@@ -1,9 +1,10 @@
 import { atom, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import { registerBackdrop } from './backdrop'
+import { openBackdrop, registerBackdrop } from './backdrop'
 import { BACKDROP, STYLE, problems, theme } from './look'
 import { EMPTY } from './stats'
+import { registerViewSwitch } from './switch'
 import { registerTracking } from './track'
 import { registerViews } from './views'
 
@@ -29,6 +30,8 @@ export const register: Register = on => {
     await $.command.register({ name: 'flight', description: 'Turn the drone flight backdrop on or off' })
     await $.command.register({ name: 'band', description: 'Show or hide the last turn band' })
 
+    await openBackdrop($)
+
     const now = await $.clock.now()
     await update($, session, s => (s.startedAt === null ? { ...s, startedAt: now } : s))
 
@@ -38,4 +41,5 @@ export const register: Register = on => {
   registerBackdrop(on)
   registerTracking(on)
   registerViews(on)
+  registerViewSwitch(on)
 }

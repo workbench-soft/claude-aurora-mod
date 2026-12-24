@@ -3,3 +3,16 @@
 ## Unreleased
 
 - Open the Aurora flight scene in a session panel using `/aurora` in OpenCode Desktop.
+- A drag up or down on the bare mountains now tilts the view, toward the sky or back to the land, in both views. To zoom, tap and then press again at once and drag: up comes closer, down goes farther.
+- A big river winds down the valley behind home in the flight view, with four small sailing boats with red and blue hulls on it. The valley's village now stands on both its banks: red, yellow and blue painted houses, with the stave church on the west bank. Every third lap of the flight flies low down that valley, over the river and the village.
+- The sky shows no pale wedge when the view turns away from the Milky Way, in the 2D view and the flight.
+- The 2D view turns all the way round with a sideways drag, past mountains all round home, with its own trees, light and sky; the land is a little softer than before, since it is baked once for the whole turn. Its trees behind and to the sides keep their own green, not a red cast.
+- The night sky in the flight view and the 2D view shows the 84 brightest real stars, with their true brightness and colour, lined up with the Milky Way, so the constellations a person knows show up.
+- A Norwegian village stands on the valley floor behind home: bright red and yellow houses round a tiered stave church with dragon heads on its gables.
+- Valley walls and the dome no longer shimmer as the camera turns: no face is steeper than the renderer holds steady.
+- A sideways drag turns the camera all the way round, past mountains all round home and a deep valley behind it with a granite prow, spires, side canyons and a dome at its head, and the far ranges round the whole horizon.
+- The fixed view's night sky shows the 192 brightest real stars with their true brightness and colour, lined up with the Milky Way, so the constellations show. The random stars stay as a dim field.
+- The backdrop opens at the end of dusk, so the aurora shows for about 2 minutes before the sun rises, and no night is without aurora.
+- A Fly and 2D view button in the band above the prompt switches the backdrop view, from the first moment of a chat. The desktop right-click menu has the same switch.
+- A drag on the bare mountains flies the camera forward or back, and a sideways drag pans the view, coasting on after a fling. Scrolling the chat back takes the camera back where the app says what is on screen, and the mouse wheel over the band above the prompt brings it closer or farther, in both views.
+- Ball lightning now and then floats through a storm, and a pale wandering light drifts over the forest on some nights.

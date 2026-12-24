@@ -4,9 +4,11 @@ import { clamp, cos, exp, floor, fract, mix, normalize, pow, sin, smoothstep, st
 /** Seconds; with reduced motion the clock stops at night, under the aurora. */
 export const T = time * (1 - still) + 40 * still
 export const DAY = 300
+/** Where in the day time 0 falls: 0.80 is the end of dusk, so the aurora has about 2 minutes before dawn. */
+export const DAY_START = 0.8
 /** The day's number, and how far through it we are: 0 is midnight, 0.25 sunrise, 0.75 sunset. */
-export const DAY_NO = floor(T / DAY + 0.02)
-export const PHASE = fract(T / DAY + 0.02)
+export const DAY_NO = floor(T / DAY + DAY_START)
+export const PHASE = fract(T / DAY + DAY_START)
 
 const A = 6.2832 * (PHASE - 0.25)
 /** It rises over the range on the right, swings round to light the faces at noon, and sets on the left. */
