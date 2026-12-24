@@ -2,9 +2,8 @@
 // where a peak holds them and hide its tip, then thin and move on. Lit by the sun, shaded inside.
 import { abs, dot, exp, max, min, mix, normalize, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { ELEV, SUN, T } from './daylight'
-import { LIGHT } from './highclouds'
+import { CAP_LEFT, CAP_RIGHT, LIGHT } from './highclouds'
 import { fbm2, noise1, noise2 } from './noise'
-import { SUMMIT_LEFT, SUMMIT_RIGHT } from './flight'
 import { CAPS } from './weather'
 
 /** Billows: one smooth octave, then four creased ones, for the cauliflower look of a cloud top. */
@@ -40,12 +39,12 @@ const thickness = (x: number, Y: number, hold: number) => {
   return (big * 0.6 + fine * 0.4) * (1 + 0.5 * hold) + 0.14 * hold - 0.56 - 2.5 * max(h, 0) - 2.6 * max(-h, 0)
 }
 
-/** The summit clouds over the land. `x` is measured from the middle of the screen. */
+/** The summit clouds over the land, in the sheet's frame. */
 export const summitClouds = (under: vec4, haze: vec3, x: number, Y: number) => {
-  if (Y < 0.3 || Y > 0.9 || min(abs(Y - SUMMIT_LEFT.y), abs(Y - SUMMIT_RIGHT.y)) > 0.24) {
+  if (Y < 0.3 || Y > 0.9 || min(abs(Y - CAP_LEFT.y), abs(Y - CAP_RIGHT.y)) > 0.24) {
     return under
   }
-  const hold = max(held(x, Y, SUMMIT_LEFT), held(x, Y, SUMMIT_RIGHT))
+  const hold = max(held(x, Y, CAP_LEFT), held(x, Y, CAP_RIGHT))
   const d = thickness(x, Y, hold)
   if (d < -0.08) {
     return under

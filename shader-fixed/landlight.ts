@@ -1,7 +1,7 @@
 // Lights the land every frame from what `relief` stored: the sun by the hour,
 // the moon and the aurora by night, snow and meadows by the season, haze and fog by distance.
 import { clamp, dot, exp, max, mix, pow, size, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
-import { ELEV, MOON, NIGHT, SUN, SUN_COLOR } from './daylight'
+import { DAYLIGHT, ELEV, MOON, NIGHT, SUN, SUN_COLOR } from './daylight'
 import { fogAt, fogTint } from './fog'
 import { forestFloor } from './forest'
 import { cloud2 } from './noisetex'
@@ -48,11 +48,11 @@ export const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   // Alpenglow: the pink on high snow just as the sun goes down or comes up.
   col = vec3(col + vec3(1, 0.45, 0.5) * snow * 0.6 * exp(-pow((ELEV + 0.01) / 0.05, 2)) * smoothstep(2, 3.4, height))
   col = vec3(col * mix(0.8, 1, smoothstep(2, 18, t)))
-  col = vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)))
+  col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.25, DAYLIGHT)))), vec3(0.4545)))
   // Haze in the sky's own color, so far slopes melt into it; fog in the valleys on foggy days.
-  col = vec3(mix(col, sky, 1 - exp(-0.04 * t)))
+  col = vec3(mix(col, sky, 1 - exp(-mix(0.04, 0.03, DAYLIGHT) * t)))
   // A thin veil of mist on the lower slopes of the range softens it.
-  col = vec3(mix(col, sky, 0.42 * smoothstep(2.8, 0.9, height) * smoothstep(6, 16, t)))
+  col = vec3(mix(col, sky, mix(0.42, 0.3, DAYLIGHT) * smoothstep(2.8, 0.9, height) * smoothstep(6, 16, t)))
   col = vec3(mix(col, fogTint(sky), fogAt(height, t, pos.xz)))
 
   // The land ends behind the front range, its low ground first: past it the far ranges show.

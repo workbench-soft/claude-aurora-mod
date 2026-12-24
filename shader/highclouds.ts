@@ -3,8 +3,11 @@
 import { abs, clamp, min, mix, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { DAYLIGHT, NIGHT, T, TWILIGHT } from './daylight'
 import { fbm2, noise1 } from './noise'
-import { SUMMIT_LEFT, SUMMIT_RIGHT } from './flight'
 import { CIRRUS, FIRE, LENS } from './weather'
+
+/** The two summits in the frame of the summit clouds' sheet (`veil`): fixed in the world, so the clouds stay on them. */
+export const CAP_LEFT = vec2(-0.363, 0.564)
+export const CAP_RIGHT = vec2(0.198, 0.529)
 
 /** The light on a cloud by the hour: white by day, fire at dawn and dusk, dim blue at night. */
 export const LIGHT = vec3(vec3(1) * DAYLIGHT + vec3(0.95, 0.5, 0.33) * TWILIGHT * 1.2 * FIRE + vec3(0.03, 0.04, 0.08) * NIGHT)
@@ -39,11 +42,11 @@ const stack = (under: vec4, haze: vec3, x: number, Y: number, summit: vec2, seed
   return col
 }
 
-/** The lens clouds on both summits. `x` is measured from the middle of the screen. */
+/** The lens clouds on both summits, in the sheet's frame. */
 export const lensClouds = (under: vec4, haze: vec3, x: number, Y: number) => {
-  if (Y < 0.3 || Y > 0.9 || min(abs(Y - SUMMIT_LEFT.y), abs(Y - SUMMIT_RIGHT.y)) > 0.16) {
+  if (Y < 0.3 || Y > 0.9 || min(abs(Y - CAP_LEFT.y), abs(Y - CAP_RIGHT.y)) > 0.16) {
     return under
   }
 
-  return stack(stack(under, haze, x, Y, SUMMIT_LEFT, 1.7), haze, x, Y, SUMMIT_RIGHT, 4.1)
+  return stack(stack(under, haze, x, Y, CAP_LEFT, 1.7), haze, x, Y, CAP_RIGHT, 4.1)
 }

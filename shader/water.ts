@@ -1,11 +1,11 @@
 // The lake and the waterfalls where each pixel's ray meets the land, drawn half size each frame: water is soft,
 // and worked out here it costs the picture one lookup.
 //   waters: rgb the water's color times a, a how much of the ground it covers
-import { buffer, clamp, length, normalize, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { atan, buffer, clamp, length, normalize, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
 import { fallsOver } from './falls'
-import { EYE, lens, PAN } from './flight'
+import { EYE, lens } from './flight'
 import { lakeAt } from './lake'
 import { land } from './land'
 import { rockmap, roughly } from './rock'
@@ -25,7 +25,7 @@ export const waters: Buffer = buffer({ scale: 0.4, filter: 'linear' }, p => {
   if (p.uv.y < 0.3) {
     const depth = clamp(ground.w * -2.5, 0, 1)
     const cover = smoothstep(0, 0.35, depth)
-    wet = vec4(lakeAt(pos, (found.x * length(ray)) / 1.5, rd, vec3(skyColor(rd)), depth, p.point.x / size.y + PAN) * cover, cover)
+    wet = vec4(lakeAt(pos, (found.x * length(ray)) / 1.5, rd, vec3(skyColor(rd)), depth, 1.5 * atan(rd.x, rd.z)) * cover, cover)
   }
 
   return vec4(fallsOver(wet, pos, vec3(roughly(ground)), found.x / (0.6 * size.y)))

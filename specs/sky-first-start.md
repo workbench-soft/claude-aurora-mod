@@ -73,3 +73,12 @@ and the mountains come up from the bottom edge to where they stand today.
 - **Cost** the fixed view stays at sharpness 1.00. The aurora buffer went from 0.32 to 0.31 of the window to pay for the tilt.
 - **Not done** `demo/fixed-view.html` is a hand-made page and does not show the opening.
 - **Docs** `README.md`.
+
+### 2026-12-22 The still scene opens on a starry night too
+
+- **Why** the owner saw two wrong screens before the live starry night: the Svg's sky with bright aurora bands, then the Svg's mountains rising. The live scene then started over on the sky. So the shader takes longer than 4 seconds to show its first frame.
+- **Svg** `SCENE` in `hooks/scene.ts` opens on the stars alone. The aurora bands, the rays and the horizon glow wait, hidden, and fade in with the land.
+- **Wait** the land and the aurora wait 15 seconds, not 4, then come in over 5. The live scene covers the Svg long before that.
+- **Cost** on a weak GPU the mountains arrive about 20 seconds after the start, not 9.
+- **Reduce Motion** the land and the aurora show at once, as before.
+- **Docs** `README.md`.

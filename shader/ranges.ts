@@ -1,7 +1,7 @@
 // The far ranges: seven ridgelines behind the land, each one paler than the one
 // in front of it, with mist at its foot. Each one has a place in the world,
 // worked out once a frame for each screen column, so they cost little.
-import { abs, atan, buffer, clamp, dot, mix, pow, smoothstep, size, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, atan, buffer, clamp, dot, mix, pow, sign, smoothstep, size, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { DAYLIGHT, NIGHT, TWILIGHT } from './daylight'
 import { AHEAD, EYE, RIGHT, YAW } from './flight'
@@ -33,8 +33,15 @@ const crestAt = (way: vec2, k: number) => {
   const reach = (sqrt(along * along - span * (dot(EYE.xz, EYE.xz) - far * far)) - along) / span
   const hit = vec2(EYE.xz + way * reach)
   // The place along the circle, scaled so the home view keeps its old picture.
-  const s = 1.5 * atan(hit.x, hit.y) + 0.8
-  const rise = 0.165 - 0.06 * smoothstep(0.75, 0.1, s) - 0.018 * k + (0.11 - 0.006 * k) * (ridgeline(s * (1.7 + 0.3 * k) + k * 11.3) - 0.3)
+  const a = atan(hit.x, hit.y)
+  const s = 1.5 * a + 0.8
+  // Behind home the circle closes: there the crest blends with the same crest a full turn on, so the two ends meet.
+  const back = 0.5 * smoothstep(2.6, 3.1416, abs(a))
+  let ridge = ridgeline(s * (1.7 + 0.3 * k) + k * 11.3)
+  if (back > 0) {
+    ridge = mix(ridge, ridgeline((s - 9.4248 * sign(a)) * (1.7 + 0.3 * k) + k * 11.3), back)
+  }
+  const rise = 0.165 - 0.06 * smoothstep(0.75, 0.1, s) - 0.018 * k + (0.11 - 0.006 * k) * (ridge - 0.3)
 
   return 0.29 + ((rise * far) / 1.5 + 1.7 - EYE.y) / reach
 }
@@ -45,7 +52,16 @@ export const crests: Buffer = buffer({ size: [2048, 2], float: 32, filter: 'line
   const way = vec2(RIGHT.xz * across + AHEAD.xz * 1.5)
   const k = p.cell.y * 4
 
-  return vec4(crestAt(way, k), crestAt(way, k + 1), crestAt(way, k + 2), k < 1 ? crestAt(way, 3) : 1.5 * (YAW + atan(across, 1.5)) + 0.8)
+  // One loop, so the shader holds the crest's code once, not seven times.
+  let v = vec4(0, 0, 0, 1.5 * (YAW + atan(across, 1.5)) + 0.8)
+  for (let i = 0; i < 4; i += 1) {
+    if (i < 3 || k < 1) {
+      const c = crestAt(way, k + i)
+      v = i < 1 ? vec4(c, v.yzw) : i < 2 ? vec4(v.x, c, v.zw) : i < 3 ? vec4(v.xy, c, v.w) : vec4(v.xyz, c)
+    }
+  }
+
+  return v
 })
 const crestOf = (v: vec4, i: number) => (i < 1 ? v.x : i < 2 ? v.y : i < 3 ? v.z : v.w)
 
