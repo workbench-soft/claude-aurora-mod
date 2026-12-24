@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Parked and Flight show their forest again. The app dropped the whole tree draw because trees close to the camera filled more of the screen than the draw allowed. Trees in the flight cast no shadow on the ground for now.
 - The terminal scene's gradients are smooth: it draws with a fixed set of colours, so the terminal no longer snaps them to stale ones in wide bands. The sun's glow is wide and soft with no purple ring, and clouds fade at their edges.
 - In the terminal, each paragraph of a message has its own fill, so the blank lines between paragraphs show the scene.
 - The terminal aurora has its bright green and violet back, over the calmer sky.

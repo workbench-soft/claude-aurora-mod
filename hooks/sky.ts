@@ -856,7 +856,7 @@ const roughly = (r: vec4) => vec3(normalize(vec3(r.x, sqrt(max(1 - r.x * r.x - r
 
 // ---- shader/veil.ts
 const WISPS = { scale: 0.27, float: 16, filter: 'linear' } as const
-const HEAPS = { scale: 0.33, float: 16, filter: 'linear' } as const
+const HEAPS = { scale: 0.3, float: 16, filter: 'linear' } as const
 const hazeAt = (rd: vec3) => vec3(skyColor(rd) + halo(rd) * 0.5)
 const SHEET_FROM = vec2(-3.31, 13.69)
 const SHEET_ALONG = vec2(0.958, -0.286)
@@ -1008,7 +1008,7 @@ const folds = (start: vec2) => {
 }
 const tint = (i: number) =>
   vec3(sin(vec3(1 - 2.15 + AURORA_HUE * 0.9, 1 + 0.5, 1 - 1.2 - AURORA_HUE * 0.6) + i * mix(0.06, 0.11, AURORA_HUE)) * 0.5 + 0.5)
-const aurora: Buffer = buffer({ scale: 0.22, filter: 'linear' }, p => {
+const aurora: Buffer = buffer({ scale: 0.2, filter: 'linear' }, p => {
   const q = vec2((p.point.x - size.x * 0.5) / size.y, p.point.y / size.y + DIP - 0.2)
   const aim = vec3(normalize(vec3(q.x, q.y + 0.1, 0.8)))
   const rd = vec3(aim.x * AHEAD.z + aim.z * AHEAD.x, aim.y, aim.z * AHEAD.z - aim.x * AHEAD.x)
@@ -1374,45 +1374,13 @@ const drawTree = (a4: vec4, b4: vec4) => {
   return vec4(vec4(z, mix(mix(sunny * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), 0.15 + mix(kind + larch + birch - 2 * broad, 5, tuft) * 0.35, 1) * max(cover, tuft))
 }
 
-// ---- shader/treeshadow.ts
-const SHADOW_LIGHT = vec3(ELEV < -0.02 ? MOON : SUN)
-const FLAT = length(vec2(SHADOW_LIGHT.xz))
-const AWAY = vec2(vec2(SHADOW_LIGHT.xz) * (-1 / max(FLAT, 0.001)))
-const SHADOW_WAY = vec2(dot(AWAY, vec2(RIGHT.xz)), dot(AWAY, vec2(AHEAD.xz)))
-const SHADOW_RUN = clamp(FLAT / max(SHADOW_LIGHT.y, 0.05), 0.8, 2.4)
-const SHADE_LINE = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
-const SUN_SHADE = smoothstep(-0.01, 0.05, ELEV) * (0.55 + 0.45 * smoothstep(0, 0.2, ELEV))
-const LOW_SHADE = 0.45 * smoothstep(-0.02, 0.01, ELEV)
-const MOON_SHADE = 0.4 * NIGHT * MOON_FULL * (2 - MOON_FULL)
-const shadowOf = (a4: vec4, b4: vec4, found: vec4, high: number) => {
-  const tall = a4.z
-  const z = a4.w
-  const kind = floor(b4.w / 12000 + 0.1)
-  const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
-  const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
-  const pads = kind > 0.5 && kind < 1.5 ? 1 : birch + broad
-  const airy = (kind > 1.5 && kind < 2.5) || kind > 4.5 ? 1 : 0
-  const bare = kind > 4.5 ? 1 : 0
-  const deep = (a4.y * tall - b4.y * a4.x) / b4.z
-  const along = (a4.x * SHADOW_WAY.x + deep * SHADOW_WAY.y) / (tall * SHADOW_RUN)
-  const across = abs(a4.x * SHADOW_WAY.y - deep * SHADOW_WAY.x)
-  const cone = (0.2 + 0.05 * airy) * pow(clamp(1 - along, 0, 1), 0.9) * (0.84 + 0.16 * pow(1 - fract(along * (6 + 6 * b4.x)), 1.5)) * smoothstep(0, 0.05, along)
-  const round = (along - 0.56) / 0.44
-  const ball = (0.25 + 0.11 * broad - 0.08 * birch) * sqrt(clamp(1 - round * round, 0, 1))
-  const wide = tall * (mix(cone, ball, pads) + 0.014)
-  const blur = (z / (1.5 * size.y)) * (abs(SHADOW_WAY.y) + abs(SHADOW_WAY.x) / b4.z) + tall * (0.045 * along + 0.03 * pads)
-  const shape = smoothstep(wide + blur, wide - blur, across) * smoothstep(-0.03, 0, along) * smoothstep(1, 0.82, along)
-  const height = EYE.y + ((high - HORIZON) * found.x) / 1.5
-  const ground = smoothstep(0.3, 0.7, found.y) * smoothstep(0.25, 0.1, abs(found.x - z - deep)) * smoothstep(WATER, WATER + 0.03, height)
-  const power = ELEV < -0.02 ? MOON_SHADE : max(SUN_SHADE * smoothstep(SHADE_LINE, SHADE_LINE + 0.9, height), LOW_SHADE)
-  return shape * ground * power * mix(1 - 0.2 * pads, 0.45, bare) * exp(-0.025 * z)
-}
-
 // ---- shader/pines.ts
 const ACROSS = 228
 const DEEP = 71
 const TREE_GAP = 56 / ACROSS
 const GROVE_CORNER = vec2(-28, 6.4)
+const NEAREST = 0.6
+const COVER = 2
 const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], float: 32, filter: 'nearest' }, p => {
   const w = vec2(p.cell - vec2(0, 125))
   const a = hash2(vec2(w + vec2(1.37, 17.3)))
@@ -1434,7 +1402,7 @@ const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], float: 32
 })
 const pines: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 })
 const cards = shapes(
-  { count: 4, instances: ACROSS * DEEP, cover: 1, draw: 'strip', into: pines, blend: 'over', clear: true },
+  { count: 4, instances: ACROSS * DEEP, cover: COVER, draw: 'strip', into: pines, blend: 'over', clear: true },
   (vertex, instance) => {
     const slid = vec2(0, vec4(heading.at(vec2(3, 0))).z)
     const home = vec2(clamp(floor((EYE.xz - GROVE_CORNER) / TREE_GAP) - slid, vec2(0), vec2(ACROSS, DEEP)))
@@ -1449,24 +1417,19 @@ const cards = shapes(
     const at = vec2(GROVE_CORNER + (cell - vec2(0, 125) + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
     const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
     const wide = 0.5 * tall + 0.006 * max(depth, 0)
-    const across = dot(vec2(tree.zw), vec2(RIGHT.xz))
-    const rise = max(dot(vec2(tree.zw), vec2(AHEAD.xz)) + (EYE.y - tree.x) / max(depth, 0.05), 0.03)
-    const tip = vec2(vec2(SHADOW_WAY.x, across * SHADOW_WAY.x + rise * SHADOW_WAY.y) * (SHADOW_RUN * tall))
-    const x = vertex % 2 < 0.5 ? min(-wide, tip.x - 0.3 * tall) : max(wide, tip.x + 0.3 * tall)
-    const spill = 0.3 * tall * min(1, abs(across) + rise)
-    const y = mix(min(-0.02, tip.y) - spill, max(tall * 1.04, tip.y + spill), floor(vertex / 2))
+    const x = vertex % 2 < 0.5 ? -wide : wide
+    const y = mix(-0.02, tall * 1.04, floor(vertex / 2))
+    const side = dot(vec2(at - EYE.xz), vec2(RIGHT.xz))
     return {
       at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
       a: vec4(x, y / tall, tall, depth),
-      b: vec4(b, across, rise, cell.x + cell.y * 57 + 12000 * kind),
-      hide: tall < 0.01 || depth < 0.05,
+      b: vec4(b, 0, 0, cell.x + cell.y * 57 + 12000 * kind),
+      hide: tall < 0.01 || depth < NEAREST || abs(side) > (size.x / (3 * size.y)) * depth + 1,
     }
   },
   spot => {
     const behind = vec4(land.sample(spot.uv, 0))
-    const drawn = vec4(drawTree(spot.a, spot.b) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
-    const dark = shadowOf(spot.a, spot.b, behind, spot.uv.y) * (1 - drawn.w)
-    return vec4(drawn + vec4(spot.a.w, 0, 0.15 + slotOf(floor(spot.b.w / 12000 + 0.1)) * 0.35, 1) * dark)
+    return vec4(drawTree(spot.a, spot.b) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
   },
 )
 
@@ -2087,6 +2050,7 @@ const crowd = shapes(
 )
 
 // ---- shader/pinelight.ts
+const SHADOW_LIGHT = vec3(ELEV < -0.02 ? MOON : SUN)
 const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, skyAbove: vec3) => {
   const drawn = vec4(pines.sample(uv))
   if (drawn.w < 0.001) {

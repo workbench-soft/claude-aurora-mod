@@ -156,3 +156,12 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
 - **Found** in the desktop app (19.56994.1, macOS 27.2.1) a `shapes` draw shows only while it holds about 170 corners or fewer. Tests with tiny shaders: 30 and 42 cards draw, 64 and 100 cards draw nothing, as strips or as triangles. 100 points draw and 16,188 points don't. The trees are 16,188 cards, and the figures 42.
 - **Tools** the tests and the switch that shows them without a reload sit on the `debug-probes` branch: a Bash call that names `AURORA_PROBE=<n>` picks a probe shader, and a window capture shows the result.
 - **Open** how to draw the forest within that limit.
+
+## 2026-12-24, the flight's trees are back
+
+- **Cause** the corner count above was the wrong reading. A `shapes` draw states its `cover`, how many windows of 1512 by 945 points its cards fill, up to 8, and the app drops the whole draw once the cards fill more. The validator charges for the stated `cover` and doesn't check it. The test draws stated a small `cover`, so more cards went over it.
+- **Why the trees went over** a tree close to the camera made a card many times the size of the view, and each card was stretched again to hold its shadow. The draw stated a `cover` of 1.
+- **Tried** a search per pixel through `grove` cost 49 ms a frame, against about 1.4 ms to spare. 40 full-screen layers, one per row of trees, fill 40 windows and didn't draw.
+- **Now** `cards` in `shader/pines.ts` states a `cover` of 2, hides a tree nearer than 0.6 or off to the side of the view, and no longer stretches a card for a shadow. Measured in Parked with red test pictures: a `cover` of 1 draws no trees, even with trees hidden up to 2.5 away, and a `cover` of 2 draws them.
+- **Cost** each window of `cover` costs 0.5 ms on a fast GPU. To pay for it the aurora is drawn at 0.2 of the picture, from 0.22, and the cloud heaps at 0.3, from 0.33. The flight has no tree shadows on the ground, and `shader/treeshadow.ts` is gone. The 2D view keeps its own.
+- **Open** a larger window fills more of the `cover`, so a very large window can still lose the trees. Tree shadows in the flight.

@@ -1,6 +1,6 @@
 // Lights the trees, the boats and the other figures by the hour and lays them over the scene, hazed and fogged by distance.
 import { clamp, dot, exp, floor, fract, length, min, mix, pow, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
-import { ELEV, NIGHT, SUN_COLOR, TWILIGHT } from './daylight'
+import { ELEV, MOON, NIGHT, SUN, SUN_COLOR, TWILIGHT } from './daylight'
 import { paintOf } from './figure'
 import { EYE } from './flight'
 import { banks, fogAt } from './fog'
@@ -8,8 +8,9 @@ import { noise2 } from './noise'
 import { pines } from './pines'
 import { rockmap, roughly } from './rock'
 import { AUTUMN_GOLD, COLD, GREEN } from './seasons'
-import { SHADOW_LIGHT } from './treeshadow'
 
+/** What lights the trees: the sun by day, the moon once the sun is down. */
+const SHADOW_LIGHT = vec3(ELEV < -0.02 ? MOON : SUN)
 /** `ray` is the lens ray through the pixel, 1.5 long forward. */
 export const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, skyAbove: vec3) => {
   const drawn = vec4(pines.sample(uv))

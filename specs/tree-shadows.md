@@ -58,3 +58,7 @@ Measured in the flight demo at noon, in a close pass over spruces (flight slider
 - **Steps** the spec, the flight view with its demo, the fixed view.
 - **Docs** this spec.
 - **After the merge** the fixed view fell to 0.99 with the newer `main`. `groundShade` now takes the sun lookup the tree light already made and blends the two shadow sides before the shadow rule, which brings it back to 1.00.
+
+## 2026-12-24, the flight has no tree shadows for now
+
+- **Removed** `shader/treeshadow.ts` and the stretch of each card that held the shadow: they took the tree draw past its `cover`, and the app dropped the whole draw. See "the flight's trees are back" in `specs/panorama.md`. The 2D view keeps its shadows.

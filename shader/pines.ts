@@ -1,10 +1,11 @@
 // The pines: each one stands on the land at its own spot in the world, so the forest has depth,
 // shrinks with distance and climbs the slopes to a ragged treeline. `grove` plants them once.
 // Every frame each tree is drawn as one upright card facing the camera, the far ones first.
-// `treeshape` paints its outline, one of six kinds, and `treeshadow` its shadow on the ground. The figures in `crowd`, boats
+// `treeshape` paints its outline, one of six kinds. The flight draws no tree shadows: a card stretched to hold one
+// took the draw past its `cover`, and the app then drops the whole draw. The figures in `crowd`, boats
 // and beasts and people and houses, are drawn into the same picture after the trees. No tree grows in the `places` clearings.
 //   pines: x distance, y shade of the needles (8 on snow), z its side and kind, all times w, the cover
-import { abs, buffer, clamp, dot, floor, fract, length, max, min, mix, shapes, size, smoothstep, vec2, vec4 } from 'claude-code/shader'
+import { abs, buffer, clamp, dot, floor, fract, length, max, mix, shapes, size, smoothstep, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { HORIZON } from './drift'
 import { AHEAD, EYE, heading, RIGHT } from './flight'
@@ -14,9 +15,7 @@ import { land } from './land'
 import { hash2, noise2 } from './noise'
 import { clearing } from './places'
 import { ground } from './terrain'
-import { slotOf } from './treekind'
 import { drawTree } from './treeshape'
-import { SHADOW_RUN, SHADOW_WAY, shadowOf } from './treeshadow'
 
 /** Trees across and in depth in one draw, the gap between them, and the corner of the belt ahead in the world.
  *  The grove holds 125 rows more, behind the belt, back to the valley behind home: it runs z -24.3 to 23.8. */
@@ -24,6 +23,9 @@ const ACROSS = 228
 const DEEP = 71
 const TREE_GAP = 56 / ACROSS
 const GROVE_CORNER = vec2(-28, 6.4)
+/** The nearest a tree is drawn: a nearer card would fill the view. */
+const NEAREST = 0.6
+const COVER = 2
 
 /** x the ground under the tree, y its height plus twice its kind, 0 where it doesn't grow, zw how the ground slopes east and north. */
 export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], float: 32, filter: 'nearest' }, p => {
@@ -57,7 +59,7 @@ export const pines: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 })
 
 // Rows and columns run from the edges of the draw's rows in toward the camera, so near trees cover far ones.
 export const cards = shapes(
-  { count: 4, instances: ACROSS * DEEP, cover: 1, draw: 'strip', into: pines, blend: 'over', clear: true },
+  { count: 4, instances: ACROSS * DEEP, cover: COVER, draw: 'strip', into: pines, blend: 'over', clear: true },
   (vertex, instance) => {
     // One draw holds 71 of the grove's rows: `heading` picks the ones in front of the camera each frame (`groveRow`).
     const slid = vec2(0, vec4(heading.at(vec2(3, 0))).z)
@@ -74,27 +76,21 @@ export const cards = shapes(
     const at = vec2(GROVE_CORNER + (cell - vec2(0, 125) + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
     const depth = dot(vec2(at - EYE.xz), vec2(AHEAD.xz))
     const wide = 0.5 * tall + 0.006 * max(depth, 0)
-    // The card is stretched to hold the shadow: its tip falls down the slope, as the camera sees the ground there.
-    const across = dot(vec2(tree.zw), vec2(RIGHT.xz))
-    const rise = max(dot(vec2(tree.zw), vec2(AHEAD.xz)) + (EYE.y - tree.x) / max(depth, 0.05), 0.03)
-    const tip = vec2(vec2(SHADOW_WAY.x, across * SHADOW_WAY.x + rise * SHADOW_WAY.y) * (SHADOW_RUN * tall))
-    const x = vertex % 2 < 0.5 ? min(-wide, tip.x - 0.3 * tall) : max(wide, tip.x + 0.3 * tall)
-    const spill = 0.3 * tall * min(1, abs(across) + rise)
-    const y = mix(min(-0.02, tip.y) - spill, max(tall * 1.04, tip.y + spill), floor(vertex / 2))
+    const x = vertex % 2 < 0.5 ? -wide : wide
+    const y = mix(-0.02, tall * 1.04, floor(vertex / 2))
+    const side = dot(vec2(at - EYE.xz), vec2(RIGHT.xz))
 
     return {
       at: vec4(((dot(vec2(at - EYE.xz), vec2(RIGHT.xz)) + x) * 3 * size.y) / size.x, ((tree.x + y - EYE.y) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
       a: vec4(x, y / tall, tall, depth),
-      b: vec4(b, across, rise, cell.x + cell.y * 57 + 12000 * kind),
-      hide: tall < 0.01 || depth < 0.05,
+      b: vec4(b, 0, 0, cell.x + cell.y * 57 + 12000 * kind),
+      // The app drops the whole draw once its cards cover more than `cover` windows, so a tree too near or off to the side is left out.
+      hide: tall < 0.01 || depth < NEAREST || abs(side) > (size.x / (3 * size.y)) * depth + 1,
     }
   },
   spot => {
     const behind = vec4(land.sample(spot.uv, 0))
     // A ridge nearer than the tree hides it, with a soft edge, so the line doesn't crawl as the camera flies.
-    const drawn = vec4(drawTree(spot.a, spot.b) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
-    const dark = shadowOf(spot.a, spot.b, behind, spot.uv.y) * (1 - drawn.w)
-
-    return vec4(drawn + vec4(spot.a.w, 0, 0.15 + slotOf(floor(spot.b.w / 12000 + 0.1)) * 0.35, 1) * dark)
+    return vec4(drawTree(spot.a, spot.b) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
   },
 )
