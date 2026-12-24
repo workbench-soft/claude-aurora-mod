@@ -177,6 +177,24 @@ claude plugin install aurora@aurora-local --scope user
 - **Another machine** copy or clone this folder there, then run the same two
   lines with its path.
 
+## OpenCode Desktop
+
+Aurora opens the existing flight scene in a session panel on builds with GUI
+plugins and the embedded browser. In a session, run `/aurora` or select
+**Aurora** from the panel launcher. Close the panel to release the renderer.
+
+To install Aurora, copy `integrations/opencode/` into the OpenCode config
+directory as `plugins/aurora`. The default Windows destination is
+`%USERPROFILE%\.config\opencode\plugins\aurora`. Restart OpenCode if the
+plugin does not appear. In **Settings → Extensions → Plugins**, enable
+**Aurora** and review the request to use an embedded browser.
+
+To refresh the packaged renderer after changing the drone demo, run
+`node scripts/build-opencode.mjs`. Run `node scripts/build-opencode.mjs
+--check` to verify the package matches the demo.
+
+See [the OpenCode spec](specs/opencode-desktop.md).
+
 ## Change it
 
 The install is a copy in `~/.claude/plugins/cache/aurora-local/`, so sessions

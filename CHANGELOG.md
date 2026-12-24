@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Open the Aurora flight scene in a session panel using `/aurora` in OpenCode Desktop.
 - A drag up or down on the bare mountains now tilts the view, toward the sky or back to the land, in both views. To zoom, tap and then press again at once and drag: up comes closer, down goes farther.
 - A big river winds down the valley behind home in the flight view, with four small sailing boats with red and blue hulls on it. The valley's village now stands on both its banks: red, yellow and blue painted houses, with the stave church on the west bank. Every third lap of the flight flies low down that valley, over the river and the village.
 - The sky shows no pale wedge when the view turns away from the Milky Way, in the 2D view and the flight.
