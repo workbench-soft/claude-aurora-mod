@@ -13,10 +13,14 @@ export const RUST = vec3(0.36, 0.14, 0.035)
 export const RED = vec3(0.25, 0.06, 0.04)
 export const WOOD = vec3(0.105, 0.064, 0.036)
 export const BLUE = vec3(0.04, 0.09, 0.27)
-/** The bright red, the yellow and the blue of the painted village's timber and boats, and the turf on its roofs. */
+/** The bright red and the blue of the boats. */
 export const BRIGHT = vec3(0.5, 0.07, 0.035)
-export const YELLOW = vec3(0.55, 0.37, 0.05)
 export const SKYBLUE = vec3(0.06, 0.2, 0.52)
+/** The paints of the Lofoten cabins, brighter than the rest so they show across the lake, and their slate roofs. */
+export const LOFOTEN = vec3(0.95, 0.06, 0.03)
+export const OCHRE = vec3(1, 0.5, 0.05)
+export const LIME = vec3(1, 1, 0.94)
+export const SLATE = vec3(0.045, 0.05, 0.06)
 export const TURF = vec3(0.07, 0.1, 0.03)
 /** A window: a dark pane by day that glows from dusk to dawn, bright enough to show in the night's own light. */
 export const LAMP = vec3(vec3(0.03, 0.03, 0.035) + vec3(1, 0.62, 0.28) * 3.5 * smoothstep(0, 0.6, NIGHT + TWILIGHT * 0.5))

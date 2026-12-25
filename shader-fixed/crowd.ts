@@ -48,7 +48,7 @@ export const crowd = shapes(
     const haze = vec3(skyColor(rd) + halo(rd) * 0.5)
     const t = spot.a.z / clamp(rd.z, 0.3, 1)
     const pos = vec3(EYE + rd * t)
-    const col = lightOn(vec3(fig.rgb / fig.w), pos.y, t, skyColor(vec3(0, 1, 0)), haze, fogTint(haze), 0.6 * fogAt(pos.y, t, pos.xz), 0.1)
+    const col = lightOn(vec3(fig.rgb / fig.w), pos.y, spot.a.w > 4 && spot.a.w < 5 ? t * 0.5 : t, skyColor(vec3(0, 1, 0)), haze, fogTint(haze), 0.6 * fogAt(pos.y, t, pos.xz), 0.1)
     const veil = vec4(veils.sample(spot.uv))
 
     return vec4(vec4(grade(vec3(col * veil.a + veil.rgb), spot.uv, rd, haze), 1) * fig.w)

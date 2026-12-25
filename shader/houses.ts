@@ -1,10 +1,10 @@
 // The buildings, about 1 wide with the ground at y 0: the village houses by the lake, seen from a corner with
 // their gable end and long side, the climbers' hut and the stave church. `kind` 0 to 5 is a house by the lake,
-// 6 the hut, 7 and 8 the stave church, 10 and up a red, yellow or blue house of the painted village with a turf roof.
+// 6 the hut, 7 and 8 the stave church, 10 and up an ochre, red or white house. The houses are painted like the fishing cabins of Lofoten, red more often than not.
 // `snow` whitens the roofs, `t` drives the chimney smoke, `sun` is the side the sun stands on, -1 left to 1 right.
 // Each answers its color times its cover, and its cover. Lines and rows fade out where a pixel is larger than they are.
 import { abs, clamp, floor, fract, max, min, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
-import { box, BRIGHT, CREAM, DARK, ellipse, GREY, ink, LAMP, limb, over, patch, oneOf, RED, roof, SKYBLUE, STONE, thin, TURF, WHITE, WOOD, YELLOW } from './figure'
+import { box, DARK, ellipse, ink, LAMP, LIME, limb, LOFOTEN, OCHRE, oneOf, over, patch, roof, SLATE, STONE, thin, TURF, WHITE, WOOD } from './figure'
 
 /** Smoke rising from a chimney top at `c`, drifting with the wind. */
 const smoke = (drawn: vec4, p: vec2, c: vec2, e: number, t: number, thick: number) => {
@@ -20,34 +20,34 @@ const smoke = (drawn: vec4, p: vec2, c: vec2, e: number, t: number, thick: numbe
 
 const house = (p: vec2, e: number, kind: number, snow: number, t: number, sun: number) => {
   const third = kind - 3 * floor(kind / 3)
-  const wall = vec3(kind > 9.5 ? oneOf(third, YELLOW, BRIGHT, SKYBLUE) : oneOf(third, WOOD, WHITE, CREAM))
-  const tiles = vec3(snow > 0.5 ? WHITE * 1.4 : oneOf(kind > 5.5 ? 2 : kind - 2 * floor(kind / 2), RED, GREY, TURF))
+  const wall = vec3(kind > 9.5 ? oneOf(third, LIME, LOFOTEN, OCHRE) : oneOf(third, LOFOTEN, OCHRE, LOFOTEN))
+  const tiles = vec3(snow > 0.5 ? WHITE * 1.4 : third > 1.5 ? TURF : SLATE)
   const h = 0.42 + 0.08 * fract(kind * 0.37)
   // The wall that faces the sun is light, the other in shade. Boards show on both once a pixel is small enough.
   const fine = smoothstep(0.03, 0.012, e)
   const boards = 0.2 * fine * fract(p.y * 22)
   const gable = 0.5 - 0.5 * sun
   const long = 0.45 + 0.5 * sun
-  let drawn = vec4(ink(vec4(0), box(p, vec2(0.01, 0), vec2(0.51, 0.035)), e, STONE, 0.2))
   // The long side, darker close under its eave.
-  drawn = vec4(ink(drawn, box(p, vec2(0.22, h * 0.5), vec2(0.28, h * 0.5)), e, wall, long + boards - 0.5 * smoothstep(h - 0.11, h - 0.02, p.y)))
-  // The gable end up to its peak, with its framed door.
+  let drawn = vec4(ink(vec4(0), box(p, vec2(0.22, h * 0.5), vec2(0.28, h * 0.5)), e, wall, long + boards - 0.5 * smoothstep(h - 0.11, h - 0.02, p.y)))
+  // The gable end up to its peak, the posts the house stands on with the dark between them, and its framed door.
   drawn = vec4(ink(drawn, min(box(p, vec2(-0.28, h * 0.5), vec2(0.22, h * 0.5)), roof(p, -0.5, -0.06, h - 0.01, h + 0.25)), e, wall, gable + boards))
-  drawn = vec4(ink(drawn, box(p, vec2(-0.37, 0.12), vec2(0.07, 0.13)), e, WHITE, 0.85))
-  drawn = vec4(ink(drawn, box(p, vec2(-0.37, 0.12), vec2(0.045, 0.105)), e, WOOD, 0.3))
+  drawn = vec4(ink(drawn, box(p, vec2(0, 0.02), vec2(0.5, 0.05)), e, STONE, fract(p.x * 9) > 0.35 ? -0.5 : 0.3))
+  drawn = vec4(ink(drawn, box(p, vec2(-0.37, 0.15), vec2(0.07, 0.13)), e, LIME, 0.7))
+  drawn = vec4(ink(drawn, box(p, vec2(-0.37, 0.15), vec2(0.045, 0.105)), e, WOOD, 0.3))
   // The window nearest the pixel: a small one under the gable's peak, one beside the door, two on the long side.
   const attic = p.y > h - 0.03 ? 1 : 0
   const c = vec2(attic > 0.5 ? vec2(-0.28, h + 0.06) : vec2(p.x < -0.055 ? -0.18 : p.x < 0.22 ? 0.09 : 0.35, h * 0.52))
   const half = vec2(vec2(0.045, 0.065) * (1 - 0.45 * attic))
   const glass = box(p, c, half)
-  drawn = vec4(ink(drawn, glass - 0.024, e, WHITE, 0.85))
+  drawn = vec4(ink(drawn, glass - 0.024, e, LIME, 0.7))
   drawn = vec4(ink(drawn, glass, e, LAMP, 0.4))
-  drawn = vec4(over(drawn, thin(max(min(abs(p.x - c.x), abs(p.y - c.y)), glass), 0.007, e), WHITE, 0.75))
+  drawn = vec4(over(drawn, thin(max(min(abs(p.x - c.x), abs(p.y - c.y)), glass), 0.007, e), LIME, 0.6))
   // White boards on the corners.
-  drawn = vec4(over(drawn, thin(max(min(abs(p.x + 0.055), abs(abs(p.x) - 0.49)), max(p.y - h, -p.y)), 0.014, e), WHITE, 0.4 + 0.5 * gable))
+  drawn = vec4(over(drawn, thin(max(min(abs(p.x + 0.055), abs(abs(p.x) - 0.49)), max(p.y - h, -p.y)), 0.018, e), LIME, 0.3 + 0.4 * gable))
   // The roof, running back from the gable, lighter toward its ridge, its rows of tiles, and the white boards along the gable's edge.
   drawn = vec4(ink(drawn, patch(p, vec2(-0.03, h - 0.04), vec2(0.56, h - 0.04), vec2(0.36, h + 0.3), vec2(-0.28, h + 0.3)), e, tiles, long + 0.25 * smoothstep(h, h + 0.3, p.y) + 0.2 * fine * fract(p.y * 22)))
-  drawn = vec4(ink(drawn, max(roof(p, -0.55, -0.01, h - 0.05, h + 0.31), -roof(p, -0.5, -0.06, h - 0.06, h + 0.25)), e, snow > 0.5 ? tiles : WHITE, 0.7))
+  drawn = vec4(ink(drawn, max(roof(p, -0.55, -0.01, h - 0.05, h + 0.31), -roof(p, -0.5, -0.06, h - 0.06, h + 0.25)), e, LIME, 0.6))
   drawn = vec4(ink(drawn, box(p, vec2(0.24, h + 0.31), vec2(0.04, 0.08)), e, STONE, 0.3 + 0.4 * sun))
 
   return vec4(smoke(drawn, p, vec2(0.24, h + 0.4), e, t + kind * 3, 0.5 + 0.5 * snow))
@@ -68,8 +68,8 @@ const stave = (p: vec2, f: number, snow: number, sun: number) => {
   const side = 0.35 + 0.012 * sun * q.x
   // Shingles in rows 1.33 high, darker at the bottom of a row, and upright planks, the staves.
   const tone = side + 0.3 * fine * fract(q.y * 0.75)
-  const shingle = vec3(snow > 0.5 ? WHITE * 1.4 : WOOD * 0.5)
-  const timber = vec3(WOOD * 1.5)
+  const shingle = vec3(snow > 0.5 ? WHITE * 1.4 : WOOD * 0.3)
+  const timber = vec3(WOOD * 1.9)
   const plank = side + 0.3 * fine * fract(q.x * 0.75)
   let drawn = vec4(ink(vec4(0), box(q, vec2(0), vec2(31, 2)), e, STONE, 0.35))
   // The apse at the east end.

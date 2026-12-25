@@ -38,7 +38,7 @@ export const crowd = shapes(
     const haze = skyColor(vec3(normalize(ray)))
     const t = (spot.a.z * length(ray)) / 1.5
     const y = EYE.y + (ray.y * spot.a.z) / 1.5
-    const col = lightOn(vec3(fig.rgb / fig.w), y, t, vec3(OVERHEAD), haze, fogTint(haze), 0.6 * fogAt(y, t, banks.sample(spot.uv).x), 0.1)
+    const col = lightOn(vec3(fig.rgb / fig.w), y, spot.a.w > 4 && spot.a.w < 5 ? t * 0.5 : t, vec3(OVERHEAD), haze, fogTint(haze), 0.6 * fogAt(y, t, banks.sample(spot.uv).x), 0.1)
 
     return vec4(vec4(col, 1) * fig.w)
   },

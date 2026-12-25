@@ -10,7 +10,9 @@ import { depthOf, relief } from './relief'
 import { bakedView, MARGIN, MARGIN_Y } from './terrain'
 import { MOON_FULL } from './weather'
 
-const STEPS = 28
+/** Steps short enough that a thin birch trunk isn't stepped over, or its shadow is a row of dots. A loop runs 64 turns at most, so two are nested. */
+const ROUNDS = 3
+const STEPS = 32
 /** The longest shadow and the noon one in tree heights, and how far the longest reaches across the screen, in screen heights. */
 const LONGEST = 2.2
 const SHORTEST = 0.9
@@ -26,21 +28,23 @@ const casts = (uv: vec2, up: number, slack: number, depth: number) => {
 export const treeshade: Buffer = buffer({ once: true, scale: 0.5, filter: 'linear' }, p => {
   const depth = depthOf(vec4(relief.sample(p.uv))) * bakedView(p.point).z
   let out = vec4(0)
-  for (let i = 0; i < STEPS; i += 1) {
-    const far = (REACH * (i + 0.5)) / STEPS
-    // A tree `far` to the side shades this spot with the part of it that stands far / LONGEST above its foot.
-    // The shadow also falls a little toward the camera, so the foot sits higher on the screen than the spot.
-    const up = far / LONGEST
-    const off = vec2((far * size.y) / size.x / MARGIN, (up + 0.1 * far) / MARGIN_Y)
-    const near = 1 - far / REACH
-    // The noon shadow is the same walk, shorter and steeper.
-    const low = vec2(off.x * (SHORTEST / 2), (far * 0.5 + 0.045 * far) / MARGIN_Y)
-    out = vec4(max(out, vec4(
-      casts(vec2(p.uv + off), up, 0.006, depth) * near,
-      casts(vec2(p.uv.x - off.x, p.uv.y + off.y), up, 0.006, depth) * near,
-      casts(vec2(p.uv + low), far * 0.5, 0.0055, depth),
-      casts(vec2(p.uv.x - low.x, p.uv.y + low.y), far * 0.5, 0.0055, depth),
-    )))
+  for (let j = 0; j < ROUNDS; j += 1) {
+    for (let i = 0; i < STEPS; i += 1) {
+      const far = (REACH * (j * STEPS + i + 0.5)) / (ROUNDS * STEPS)
+      // A tree `far` to the side shades this spot with the part of it that stands far / LONGEST above its foot.
+      // The shadow also falls a little toward the camera, so the foot sits higher on the screen than the spot.
+      const up = far / LONGEST
+      const off = vec2((far * size.y) / size.x / MARGIN, (up + 0.1 * far) / MARGIN_Y)
+      const near = 1 - far / REACH
+      // The noon shadow is the same walk, shorter and steeper.
+      const low = vec2(off.x * (SHORTEST / 2), (far * 0.5 + 0.045 * far) / MARGIN_Y)
+      out = vec4(max(out, vec4(
+        casts(vec2(p.uv + off), up, 0.006, depth) * near,
+        casts(vec2(p.uv.x - off.x, p.uv.y + off.y), up, 0.006, depth) * near,
+        casts(vec2(p.uv + low), far * 0.5, 0.0055, depth),
+        casts(vec2(p.uv.x - low.x, p.uv.y + low.y), far * 0.5, 0.0055, depth),
+      )))
+    }
   }
 
   return out

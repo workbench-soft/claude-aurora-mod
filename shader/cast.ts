@@ -156,8 +156,8 @@ export const cast = (i: number) => {
     hide = COLD > 0.98
   } else {
     // The houses, each at its place on a shore (`shoreOf`). The village on the lake's far shore, between the waterfalls: a back
-    // row, a front row and the stave church. The painted village on both banks of the river east of the lake: red, yellow and
-    // blue houses and its own stave church, where every view sees them from home. Twelve more houses round the lake, plain and painted in turn.
+    // row, a front row and the stave church. The painted village on both banks of the river east of the lake: red, ochre and
+    // white houses and its own stave church, where every view sees them from home. Twelve more houses round the lake, plain and painted in turn.
     const j = i < 28.5 ? i - 22 : i < 37.5 ? i - 29 : i - 42
     const church = i < 37.5 && j > (i < 28.5 ? 5.5 : 7.5)
     xz = vec2(shore)

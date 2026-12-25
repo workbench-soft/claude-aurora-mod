@@ -1252,7 +1252,8 @@ const pines: Buffer = buffer({ once: true, filter: 'linear', float: 16 }, p => {
 })
 
 // ---- shader-fixed/treeshadow.ts
-const STEPS = 28
+const ROUNDS = 3
+const STEPS = 32
 const LONGEST = 2.2
 const SHORTEST = 0.9
 const REACH = 0.24
@@ -1263,18 +1264,20 @@ const casts = (uv: vec2, up: number, slack: number, depth: number) => {
 const treeshade: Buffer = buffer({ once: true, scale: 0.5, filter: 'linear' }, p => {
   const depth = depthOf(vec4(relief.sample(p.uv))) * bakedView(p.point).z
   let out = vec4(0)
-  for (let i = 0; i < STEPS; i += 1) {
-    const far = (REACH * (i + 0.5)) / STEPS
-    const up = far / LONGEST
-    const off = vec2((far * size.y) / size.x / MARGIN, (up + 0.1 * far) / MARGIN_Y)
-    const near = 1 - far / REACH
-    const low = vec2(off.x * (SHORTEST / 2), (far * 0.5 + 0.045 * far) / MARGIN_Y)
-    out = vec4(max(out, vec4(
-      casts(vec2(p.uv + off), up, 0.006, depth) * near,
-      casts(vec2(p.uv.x - off.x, p.uv.y + off.y), up, 0.006, depth) * near,
-      casts(vec2(p.uv + low), far * 0.5, 0.0055, depth),
-      casts(vec2(p.uv.x - low.x, p.uv.y + low.y), far * 0.5, 0.0055, depth),
-    )))
+  for (let j = 0; j < ROUNDS; j += 1) {
+    for (let i = 0; i < STEPS; i += 1) {
+      const far = (REACH * (j * STEPS + i + 0.5)) / (ROUNDS * STEPS)
+      const up = far / LONGEST
+      const off = vec2((far * size.y) / size.x / MARGIN, (up + 0.1 * far) / MARGIN_Y)
+      const near = 1 - far / REACH
+      const low = vec2(off.x * (SHORTEST / 2), (far * 0.5 + 0.045 * far) / MARGIN_Y)
+      out = vec4(max(out, vec4(
+        casts(vec2(p.uv + off), up, 0.006, depth) * near,
+        casts(vec2(p.uv.x - off.x, p.uv.y + off.y), up, 0.006, depth) * near,
+        casts(vec2(p.uv + low), far * 0.5, 0.0055, depth),
+        casts(vec2(p.uv.x - low.x, p.uv.y + low.y), far * 0.5, 0.0055, depth),
+      )))
+    }
   }
   return out
 })
@@ -1342,8 +1345,11 @@ const RED = vec3(0.25, 0.06, 0.04)
 const WOOD = vec3(0.105, 0.064, 0.036)
 const BLUE = vec3(0.04, 0.09, 0.27)
 const BRIGHT = vec3(0.5, 0.07, 0.035)
-const YELLOW = vec3(0.55, 0.37, 0.05)
 const SKYBLUE = vec3(0.06, 0.2, 0.52)
+const LOFOTEN = vec3(0.95, 0.06, 0.03)
+const OCHRE = vec3(1, 0.5, 0.05)
+const LIME = vec3(1, 1, 0.94)
+const SLATE = vec3(0.045, 0.05, 0.06)
 const TURF = vec3(0.07, 0.1, 0.03)
 const LAMP = vec3(vec3(0.03, 0.03, 0.035) + vec3(1, 0.62, 0.28) * 3.5 * smoothstep(0, 0.6, NIGHT + TWILIGHT * 0.5))
 const oneOf = (k: number, a: vec3, b: vec3, c: vec3) => vec3(mix(mix(a, b, step(0.5, k)), c, step(1.5, k)))
@@ -1563,28 +1569,28 @@ const smoke = (drawn: vec4, p: vec2, c: vec2, e: number, t: number, thick: numbe
 }
 const house = (p: vec2, e: number, kind: number, snow: number, t: number, sun: number) => {
   const third = kind - 3 * floor(kind / 3)
-  const wall = vec3(kind > 9.5 ? oneOf(third, YELLOW, BRIGHT, SKYBLUE) : oneOf(third, WOOD, WHITE, CREAM))
-  const tiles = vec3(snow > 0.5 ? WHITE * 1.4 : oneOf(kind > 5.5 ? 2 : kind - 2 * floor(kind / 2), RED, GREY, TURF))
+  const wall = vec3(kind > 9.5 ? oneOf(third, LIME, LOFOTEN, OCHRE) : oneOf(third, LOFOTEN, OCHRE, LOFOTEN))
+  const tiles = vec3(snow > 0.5 ? WHITE * 1.4 : third > 1.5 ? TURF : SLATE)
   const h = 0.42 + 0.08 * fract(kind * 0.37)
   const fine = smoothstep(0.03, 0.012, e)
   const boards = 0.2 * fine * fract(p.y * 22)
   const gable = 0.5 - 0.5 * sun
   const long = 0.45 + 0.5 * sun
-  let drawn = vec4(ink(vec4(0), box(p, vec2(0.01, 0), vec2(0.51, 0.035)), e, STONE, 0.2))
-  drawn = vec4(ink(drawn, box(p, vec2(0.22, h * 0.5), vec2(0.28, h * 0.5)), e, wall, long + boards - 0.5 * smoothstep(h - 0.11, h - 0.02, p.y)))
+  let drawn = vec4(ink(vec4(0), box(p, vec2(0.22, h * 0.5), vec2(0.28, h * 0.5)), e, wall, long + boards - 0.5 * smoothstep(h - 0.11, h - 0.02, p.y)))
   drawn = vec4(ink(drawn, min(box(p, vec2(-0.28, h * 0.5), vec2(0.22, h * 0.5)), roof(p, -0.5, -0.06, h - 0.01, h + 0.25)), e, wall, gable + boards))
-  drawn = vec4(ink(drawn, box(p, vec2(-0.37, 0.12), vec2(0.07, 0.13)), e, WHITE, 0.85))
-  drawn = vec4(ink(drawn, box(p, vec2(-0.37, 0.12), vec2(0.045, 0.105)), e, WOOD, 0.3))
+  drawn = vec4(ink(drawn, box(p, vec2(0, 0.02), vec2(0.5, 0.05)), e, STONE, fract(p.x * 9) > 0.35 ? -0.5 : 0.3))
+  drawn = vec4(ink(drawn, box(p, vec2(-0.37, 0.15), vec2(0.07, 0.13)), e, LIME, 0.7))
+  drawn = vec4(ink(drawn, box(p, vec2(-0.37, 0.15), vec2(0.045, 0.105)), e, WOOD, 0.3))
   const attic = p.y > h - 0.03 ? 1 : 0
   const c = vec2(attic > 0.5 ? vec2(-0.28, h + 0.06) : vec2(p.x < -0.055 ? -0.18 : p.x < 0.22 ? 0.09 : 0.35, h * 0.52))
   const half = vec2(vec2(0.045, 0.065) * (1 - 0.45 * attic))
   const glass = box(p, c, half)
-  drawn = vec4(ink(drawn, glass - 0.024, e, WHITE, 0.85))
+  drawn = vec4(ink(drawn, glass - 0.024, e, LIME, 0.7))
   drawn = vec4(ink(drawn, glass, e, LAMP, 0.4))
-  drawn = vec4(over(drawn, thin(max(min(abs(p.x - c.x), abs(p.y - c.y)), glass), 0.007, e), WHITE, 0.75))
-  drawn = vec4(over(drawn, thin(max(min(abs(p.x + 0.055), abs(abs(p.x) - 0.49)), max(p.y - h, -p.y)), 0.014, e), WHITE, 0.4 + 0.5 * gable))
+  drawn = vec4(over(drawn, thin(max(min(abs(p.x - c.x), abs(p.y - c.y)), glass), 0.007, e), LIME, 0.6))
+  drawn = vec4(over(drawn, thin(max(min(abs(p.x + 0.055), abs(abs(p.x) - 0.49)), max(p.y - h, -p.y)), 0.018, e), LIME, 0.3 + 0.4 * gable))
   drawn = vec4(ink(drawn, patch(p, vec2(-0.03, h - 0.04), vec2(0.56, h - 0.04), vec2(0.36, h + 0.3), vec2(-0.28, h + 0.3)), e, tiles, long + 0.25 * smoothstep(h, h + 0.3, p.y) + 0.2 * fine * fract(p.y * 22)))
-  drawn = vec4(ink(drawn, max(roof(p, -0.55, -0.01, h - 0.05, h + 0.31), -roof(p, -0.5, -0.06, h - 0.06, h + 0.25)), e, snow > 0.5 ? tiles : WHITE, 0.7))
+  drawn = vec4(ink(drawn, max(roof(p, -0.55, -0.01, h - 0.05, h + 0.31), -roof(p, -0.5, -0.06, h - 0.06, h + 0.25)), e, LIME, 0.6))
   drawn = vec4(ink(drawn, box(p, vec2(0.24, h + 0.31), vec2(0.04, 0.08)), e, STONE, 0.3 + 0.4 * sun))
   return vec4(smoke(drawn, p, vec2(0.24, h + 0.4), e, t + kind * 3, 0.5 + 0.5 * snow))
 }
@@ -1594,8 +1600,8 @@ const stave = (p: vec2, f: number, snow: number, sun: number) => {
   const fine = smoothstep(0.8, 0.3, e)
   const side = 0.35 + 0.012 * sun * q.x
   const tone = side + 0.3 * fine * fract(q.y * 0.75)
-  const shingle = vec3(snow > 0.5 ? WHITE * 1.4 : WOOD * 0.5)
-  const timber = vec3(WOOD * 1.5)
+  const shingle = vec3(snow > 0.5 ? WHITE * 1.4 : WOOD * 0.3)
+  const timber = vec3(WOOD * 1.9)
   const plank = side + 0.3 * fine * fract(q.x * 0.75)
   let drawn = vec4(ink(vec4(0), box(q, vec2(0), vec2(31, 2)), e, STONE, 0.35))
   drawn = vec4(ink(drawn, box(q, vec2(27, 8), vec2(5, 8)), e, timber, plank - 0.6 * smoothstep(10, 15, q.y)))
@@ -2077,7 +2083,7 @@ const crowd = shapes(
     const haze = vec3(skyColor(rd) + halo(rd) * 0.5)
     const t = spot.a.z / clamp(rd.z, 0.3, 1)
     const pos = vec3(EYE + rd * t)
-    const col = lightOn(vec3(fig.rgb / fig.w), pos.y, t, skyColor(vec3(0, 1, 0)), haze, fogTint(haze), 0.6 * fogAt(pos.y, t, pos.xz), 0.1)
+    const col = lightOn(vec3(fig.rgb / fig.w), pos.y, spot.a.w > 4 && spot.a.w < 5 ? t * 0.5 : t, skyColor(vec3(0, 1, 0)), haze, fogTint(haze), 0.6 * fogAt(pos.y, t, pos.xz), 0.1)
     const veil = vec4(veils.sample(spot.uv))
     return vec4(vec4(grade(vec3(col * veil.a + veil.rgb), spot.uv, rd, haze), 1) * fig.w)
   },

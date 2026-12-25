@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The houses are painted like the fishing cabins of Lofoten: bright red, ochre and white walls, white trim, slate or turf roofs, and posts under the floor. They show across the lake through the haze.
+- The stave churches have darker roofs over lighter timber, so they stand out from the hill.
+- In the 2D view a thin birch trunk throws a solid shadow. Before, it was a row of dark dots.
 - The houses, the climbers' hut and both stave churches are clean and sharp by day in 2D, Parked and Flight. Before, their colours broke up into red and yellow lines. The lake's houses are a little larger too.
 - Each building throws a shadow with its own outline on the ground, away from the sun. It is long in the morning and evening and short at noon.
 - People, beasts, boats and eagles are as sharp as the picture. The price is a slightly softer backdrop on a fast GPU: sharpness 0.70 in 2D, from 0.76, and 0.51 in Parked and Flight, from 0.54.

@@ -21,7 +21,7 @@ living mountain scene behind the chat and adds a session dashboard.
   leopard prowls beside them, a wolf pack trots round a meadow and two foxes
   hunt mice, drawn large enough to show from home. A bear walks the river bank, fishers cast from the shore, and a
   village stands on the lake's far shore between the two waterfalls. East of the lake a
-  Norwegian village of red, yellow and blue houses with a stave church stands on both banks of the
+  village of red, ochre and white houses, painted like the fishing cabins of Lofoten, with a stave church stands on both banks of the
   river, and four boats with red and blue hulls sail it. By day each building throws a shadow
   away from the sun (`specs/buildings.md`). Three
   climbers leave their hut, climb the

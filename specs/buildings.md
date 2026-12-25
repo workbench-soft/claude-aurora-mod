@@ -60,5 +60,6 @@ In app captures of 2D, Parked and Flight by day:
 
 - **Why** the owner said "and they should be lofoten bright style".
 - **Changes** `shader/houses.ts` picks the walls, roofs and posts, `shader/figure.ts` holds the brighter paints, both `crowd.ts` files thin the haze before a building. The stave churches keep their tarred timber, with more contrast.
+- **Roofs** slate on two houses in three, turf on the third. The painted village has no blue house any more.
 - **With it** `shader-fixed/treeshadow.ts`: a thin birch trunk threw a row of dots in 2D, since the walk stepped over it.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/tree-shadows.md`.
