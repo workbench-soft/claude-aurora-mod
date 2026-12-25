@@ -30,6 +30,7 @@ export const register: Register = on => {
 
     await $.command.register({ name: 'aurora', description: 'Open the session dashboard pane' })
     await $.command.register({ name: 'flight', description: 'Turn the drone flight backdrop on or off' })
+    await $.command.register({ name: 'day', description: 'Start the backdrop in daylight, or back at dusk' })
     await $.command.register({ name: 'band', description: 'Show or hide the last turn band' })
 
     await openBackdrop($)

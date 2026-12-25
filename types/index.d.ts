@@ -14,6 +14,6 @@ export type Session = {
 
 declare module 'claude-code' {
   interface PluginState {
-    aurora: { session: Shaped<Session>; isBandHidden: boolean; isFlying: boolean; view: '' | '2d' | 'parked' | 'flight'; isOpened: boolean; isReturning: boolean; zoom: number }
+    aurora: { session: Shaped<Session>; isBandHidden: boolean; isDay: boolean; isFlying: boolean; view: '' | '2d' | 'parked' | 'flight'; isOpened: boolean; isReturning: boolean; zoom: number }
   }
 }

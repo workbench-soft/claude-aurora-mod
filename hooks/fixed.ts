@@ -155,7 +155,8 @@ const bakedView = (point: vec2) => view(vec2(size * 0.5 + vec2(point - size * 0.
 // ---- shader-fixed/daylight.ts
 const T = time * (1 - still) + 40 * still
 const DAY = 300
-const DAY_START = 0.8
+const { isReturning, zoom, isDay } = values({ isReturning: [0, 1], zoom: [-1, 1], isDay: [0, 1] })
+const DAY_START = 0.8 - 0.45 * isDay
 const DAY_NO = floor(T / DAY + DAY_START)
 const PHASE = fract(T / DAY + DAY_START)
 const A = 6.2832 * (PHASE - 0.25)
@@ -178,7 +179,6 @@ const push = (m: number, at: number) => {
   const way = m > 0 ? 1 : -1
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
-const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
 const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
   let seen = vec3(0, 0, 0)

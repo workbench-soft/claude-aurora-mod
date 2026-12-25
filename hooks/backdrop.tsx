@@ -15,6 +15,8 @@ const isOpened = atom({ plugin: 'aurora', key: 'isOpened' } as const, false)
 const isReturning = atom({ plugin: 'aurora', key: 'isReturning' } as const, false)
 // The wheel over the band above the prompt: -1 far back, 0 home, 1 close. The app gives the backdrop itself no wheel.
 const zoom = atom({ plugin: 'aurora', key: 'zoom' } as const, 0)
+// `/day` starts the scene in mid-morning, with no wait through the night.
+const isDay = atom({ plugin: 'aurora', key: 'isDay' } as const, false)
 const ALT = 'A starry night sky'
 /** How far one wheel tick moves the zoom. */
 const TICK = 0.1
@@ -57,6 +59,12 @@ export function registerBackdrop(on: Parameters<Register>[0]) {
     return { text: next === 'flight' ? 'Backdrop: drone flight.' : 'Backdrop: 2D view.' }
   })
 
+  on('command.run', { command: 'day' }, async $ => {
+    await update($, isDay, was => !was, { lasts: 'transcript' })
+
+    return { text: (await read($, isDay)) ? 'Backdrop: starts in daylight.' : 'Backdrop: starts at dusk.' }
+  })
+
   // A wheel up, toward the top, comes closer, and a wheel down goes farther, in both views.
   on('ui.scroll', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.origin.kind === 'person') {
@@ -76,13 +84,13 @@ export function registerBackdrop(on: Parameters<Register>[0]) {
     // The live scene plays over the starry Svg, which shows alone where shaders don't play.
     const still = <Svg source={SCENE} alt={ALT} isInteractive />
     const shown = await readView($)
-    const values = { isParked: shown === 'flight' ? 0 : 1, isReturning: (await read($, isReturning)) ? 1 : 0, zoom: Math.max(-1, Math.min(1, (await read($, zoom)) - chat.back)) }
+    const values = { isDay: (await read($, isDay)) ? 1 : 0, isParked: shown === 'flight' ? 0 : 1, isReturning: (await read($, isReturning)) ? 1 : 0, zoom: Math.max(-1, Math.min(1, (await read($, zoom)) - chat.back)) }
 
     // Parked and Flight draw ./sky.ts, the 2D view its own sharp scene, ./fixed.ts. Each module path stays a literal, so the engine finds both shaders.
     return shown !== '2d' ? (
       <Shader module="./sky.ts" values={values}>{still}</Shader>
     ) : (
-      <Shader module="./fixed.ts" values={{ isReturning: values.isReturning, zoom: values.zoom }}>{still}</Shader>
+      <Shader module="./fixed.ts" values={{ isDay: values.isDay, isReturning: values.isReturning, zoom: values.zoom }}>{still}</Shader>
     )
   })
 }

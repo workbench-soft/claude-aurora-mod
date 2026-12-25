@@ -20,7 +20,7 @@ const push = (m: number, at: number) => {
 }
 
 /** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. `zoom` is the wheel's, -1 far to 1 close. */
-const { isParked, isReturning, zoom } = values({ isParked: [0, 1], isReturning: [0, 1], zoom: [-1, 1] })
+import { isParked, isReturning, zoom } from './daylight'
 /** 1 in the 2D view: the drone stands at home and only turns, leans and zooms. */
 export const PARKED = isParked
 

@@ -20,7 +20,7 @@ const push = (m: number, at: number) => {
 }
 
 /** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. `zoom` is the wheel's, -1 far to 1 close. */
-const { isReturning, zoom } = values({ isReturning: [0, 1], zoom: [-1, 1] })
+import { isReturning, zoom } from './daylight'
 
 /** Texel 0: the pan's place in xy and its speed in zw. Texel 1: the look toward the pointer, quick in xy and slow in zw. Texel 2: where the mouse last was. Texel 3: the seconds since the first frame, up to a minute. Texel 4: the zoom, eased. Texel 5: the zoom the drags have added. */
 export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' }, p => {
