@@ -73,3 +73,12 @@ In app captures of 2D, Parked and Flight by day:
 - **Measured** the largest share of the window over a day: Parked 0.147, from 0.196. Parked in a square window 0.196, from 0.218. 2D 0.061. Flight 0.159 at 965 seconds, from 0.252, as the drone passes low over the lake village.
 - **Checked** in the app: Parked keeps its figures through a day, in 13 of 13 captures from mid-morning to night. Turned east and in Flight they stay too. The 4 checks pass.
 - **Sooner in Flight** `CLOSEST` is 0.14 in Flight, from 0.18, and stays 0.21 in Parked and 2D. The first sweep of Flight held the camera still and missed that pass. A sweep must refresh `lean`, `pose` and `heading` too. This last change is measured in the render, not seen in the app.
+
+### 2026-12-25 Real solids in place of paintings
+
+- **Why** the owner said "they are quite unnatural. i want realistic buildings". Each building was a flat painting that kept one angle from everywhere, with thick outlines and large windows.
+- **Changes** `shader/houses.ts` builds a house or a stave church from boxes with pitched roofs. Each pixel's line of sight is tested against them, so a building turns with the camera, has true perspective and is lit by the sun face by face. Its foot sinks into the slope, by the land's own depth.
+- **Shadow** the same solids throw it: a spot on the ground is dark where the line toward the sun meets a solid.
+- **Look** narrow trim, small windows, weathered boards, an annex on each house. Red, ochre and white stay, less loud.
+- **Steps** this entry, then the solids and their shadows, then a check in the app.
+- **Docs** `README.md`, `CHANGELOG.md`, the top of this spec.
