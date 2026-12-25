@@ -39,7 +39,7 @@ In app captures of 2D, Parked and Flight by day:
 ## Limits
 
 - **Order** falling snow, rain and fireflies in the flight are drawn before the figures, so they pass behind them. The 2D view lays its veil of weather over the figures.
-- **Cover** the app drops a whole draw once its cards fill more than its `cover`. The cards now count at the picture's sharpness, so `cover` is 0.25 in 2D and 0.15 in Parked and Flight. At a sharpness of 0.51 that allows about 0.58 of the window.
+- **Cover** the app drops a whole draw once its cards fill more than its `cover`. It counts the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. Measured in Parked over 130 seconds, each capture with figures is at 0.152 or less and each without at 0.153 or more. `cover` is 0.25 in 2D and 0.2 in Parked and Flight.
 - **Close by** a card that would fill the window fades out and is then left out. The fade is short: with a long one, two houses near the parked camera stayed half see-through. Cards off to the side are left out too. A sweep of the 21 minute flight peaks at 0.51 of the window, at 959 seconds. `CLOSEST` in `shader/sketch.ts` sets how near a card may come: nearer in Parked and 2D, where the camera stands still. Beasts have wide cards, so they go sooner.
 - **Packed size** the flight sits just under 65,536 bytes. A new part needs an old one to go.
 - **Sharpness** 0.70 in 2D, from 0.76. 0.51 in Parked and Flight, from 0.54. The app refuses a shader under 0.50.
@@ -63,3 +63,10 @@ In app captures of 2D, Parked and Flight by day:
 - **Roofs** slate on two houses in three, turf on the third. The painted village has no blue house any more.
 - **With it** `shader-fixed/treeshadow.ts`: a thin birch trunk threw a row of dots in 2D, since the walk stepped over it.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/tree-shadows.md`.
+
+### 2026-12-25 Figures stay in Parked by day
+
+- **Why** in the app every house, boat and beast vanished from Parked by day and came back, with the camera standing still. The figures' draw went over its `cover`: the cards need up to 0.196 of the window and the draw allowed 0.15. The line above that said 0.58 was wrong.
+- **Changes** `shader/crowd.ts` states a `cover` of 0.2. `shader/placed.ts` narrows a stave church's card toward its spire. A boat close to the camera fades out sooner, through `nearness` in `shader/sketch.ts`. `shader/aurora.ts` is drawn a little smaller to pay for the `cover`.
+- **Steps** this entry, then the code, then a check in the app through a whole day.
+- **Docs** `CHANGELOG.md`, `specs/content-parity.md`.
