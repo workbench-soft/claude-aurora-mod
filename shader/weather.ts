@@ -1,6 +1,6 @@
 // Each day draws its own weather, so no two days and nights look alike. Every
 // value is random per day and blends into the next day's before dawn.
-import { abs, fract, max, min, mix, sin, smoothstep } from 'claude-code/shader'
+import { abs, fract, max, min, mix, PI, sin, smoothstep } from 'claude-code/shader'
 import { DAY_NO, PHASE } from './daylight'
 import { hash1, step01 } from './noise'
 
@@ -13,7 +13,7 @@ const daily = (seed: number) => {
 }
 
 /** The sky opens: all day on some days, and for a spell or two on the others. Storms keep it shut. */
-const spell = smoothstep(0.3, 0.7, sin(PHASE * 12.566 + daily(33.3) * 6.2832))
+const spell = smoothstep(0.3, 0.7, sin(PHASE * 4 * PI + daily(33.3) * 2 * PI))
 const OPEN = max(smoothstep(0.6, 0.78, daily(31.1)), spell) * (1 - smoothstep(0.72, 0.9, daily(23.1)))
 /** How much of the sky the clouds cover: clear, broken or heavy. */
 export const CLOUDS = (0.35 + 0.5 * daily(1.3)) * (1 - OPEN)
@@ -33,7 +33,7 @@ export const MOON_SIDE = 1 - 2 * step01(fract(DAY_NO / 8) - 0.5)
 /** A lunar eclipse on about half the full-moon nights: 0 none, 1 the whole moon in shadow at midnight. */
 export const ECLIPSE = step01(daily(17.9) - 0.5) * smoothstep(0.8, 0.95, MOON_FULL) * smoothstep(0.1, 0.03, min(PHASE, 1 - PHASE))
 /** Where the wind blows the clouds today. */
-export const WIND = daily(11.9) * 6.2832
+export const WIND = daily(11.9) * 2 * PI
 /** Fireflies come out on some evenings. */
 export const FIREFLIES = smoothstep(0.45, 0.8, daily(15.3))
 /** A pale wandering light drifts over the forest on about one night in four. */

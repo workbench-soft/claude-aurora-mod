@@ -1,4 +1,4 @@
-// The colors of the figures and the buildings, and the simplest shapes: an ellipse and a box, each a signed distance.
+// The colors of the figures and the buildings, and the signed distance to a box.
 import { abs, length, max, min, mix, smoothstep, step, vec2, vec3 } from 'claude-code/shader'
 import { NIGHT, TWILIGHT } from './daylight'
 
@@ -20,8 +20,6 @@ export const oneOf = (k: number, a: vec3, b: vec3, c: vec3) => vec3(mix(mix(a, b
 
 /** The cover of a part at signed distance `d`, with `e` the blur of a pixel. */
 export const fill = (d: number, e: number) => smoothstep(e, -e, d)
-/** Distance to an ellipse round `c` with radii `r`, close to true near its edge. */
-export const ellipse = (p: vec2, c: vec2, r: vec2) => (length(vec2((p - c) / r)) - 1) * min(r.x, r.y)
 /** Distance to a box round `c`, `h` its half size. */
 export const box = (p: vec2, c: vec2, h: vec2) => {
   const q = vec2(abs(p - c) - h)

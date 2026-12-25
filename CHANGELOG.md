@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Old Norse shrines and hidden finds appear in 2D, Parked and Flight. Some only appear on certain days.
+- Rowing boats keep the full bow in view when seen end on.
+- Narrow windows shorten or skip figure shadows so the rest of the scene stays visible.
+
 - The houses by the lake form a real fishing village, after Reine and Hamnøy in Lofoten. A gravel road follows the shore, and lanes lead to the pier and the church. Red cabins stand on posts at the water, boats lie at the pier and hay fields fill the rest. The stave church stands on a plot of its own. It replaces the painted village and the second church on the river.
 - A wooden pier on posts runs from the village lane out over the lake. Two open rowing boats lie moored at it, with seats across and oars laid inside, beside a fishing boat.
 - The village has a town hall on a gravel square: two storeys of yellow boards, a clock turret and a flagpole.
@@ -17,7 +21,7 @@
 - Shadows are soft far from what throws them and dark close to its foot. Beasts throw one too.
 - In 2D a tree's long shadow is dark at the trunk, then blurs and thins out to its tip. Before, it was an even dark bar.
 - Houses have quieter paint, thinner trim and smaller windows, and the same haze as the land round them.
-- Sharpness is 0.70 in 2D, from 0.69, and 0.50 in Parked and Flight. The aurora there is slightly softer.
+- Estimated sharpness on a fast GPU is 0.62 in 2D and 0.50 in Parked and Flight. Close rock detail is slightly softer in Parked and Flight.
 - The clouds in Parked and Flight have volume. They are heaps with a flat dark base and a lit round top, they drift on the wind, and their other sides show as the drone flies past. Mountains hide them. On some days a heap or a stack of lens clouds sits on the two summits.
 - On about one day in three god rays fan out from the sun over the land, in 2D, Parked and Flight.
 - The stave churches are modelled on the one at Borgund: an open gallery, aisles, a raised nave, a turret in two stages with a spire, a chancel, an apse with its own turret, two porches and dragon heads on the ridge.

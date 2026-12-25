@@ -3,8 +3,9 @@
 // z toward the eye. All sizes are in hundredths, since a shader holds only so many bits of numbers and whole ones are small.
 // Kinds: 0 a ram, 1 the snow leopard, 2 a wolf, 3 a fox, 4 the bear, 5 an eagle, 6 the people and the flag, 7 a fishing boat, 8 a sailing boat, 9 a rowing boat,
 // 10 a fjord horse, 11 the carved figures.
-import { abs, atan, clamp, dot, floor, fract, length, max, min, mix, PI, sin, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, atan, clamp, cos, dot, floor, fract, length, max, min, mix, PI, sin, smoothstep, sqrt, step, vec2, vec3, vec4 } from 'claude-code/shader'
 import { noise2 } from './noise'
+import { LIMB_ROW, partsAt } from './roster'
 
 /** Distance to a limb from `a` to `b`, `r` thick at a and `s` at b. */
 const bone = (p: vec3, a: vec3, b: vec3, r: number, s: number) => {
@@ -27,12 +28,12 @@ const tread = (phase: number) => {
   return vec2(f < 0.62 ? 1 - f / 0.31 : 2 * smoothstep(0.62, 1, f) - 1, sin(max(f - 0.62, 0) * 8.3))
 }
 /** Four numbers for each of the five builds: a ram, the leopard, a wolf or fox, the bear, and the horse, for which `o` is 0. */
-const build = (o: vec4, a: vec4, b: vec4, c: vec4, d: vec4, e: vec4) => vec4(a * o.x + b * o.y + c * o.z + d * o.w + e * (1 - dot(o, vec4(1))))
+const build = (o: vec4, a: vec4, b: vec4, c: vec4, d: vec4, e: vec4) => vec4(mix(mix(mix(mix(e, d, o.w), c, o.z), b, o.y), a, o.x))
 
 /** A beast: `g` its stride in turns, `graze` how far its head is down. */
 const beastBody = (at: vec3, o: vec4, fox: number, g: number, graze: number) => {
   // The fox is a small wolf that stands lower, with thinner legs, larger ears and a long brush.
-  const p = vec3(vec3(fox > 0.5 ? vec3(at.x * 0.95, at.y * 1.3, at.z * 1.2) : at) - vec3(0, sin(g * 4 * PI) * 0.8, 0))
+  const p = vec3((fox > 0.5 ? at * vec3(0.95, 1.3, 1.2) : at) - vec3(0, sin(g * 4 * PI) * 0.8, 0))
   // Where its chest and its rump are, its skull and how far its nose lies from there, and how thick each is.
   const trunk = build(o, vec4(20, 57, -26, 57), vec4(23, 40, -30, 45), vec4(21, 55, -29, 55), vec4(20, 57, -31, 57), vec4(21, 62, -26, 63))
   const head = vec4(mix(build(o, vec4(46, 84, 12, -8), vec4(52, 50, 9, -4), vec4(55, 70, 18, -5), vec4(60, 55, 17, -7), vec4(46, 89, 17, -15)), vec4(50, 14, 5, -9), graze))
@@ -86,7 +87,7 @@ const beastBody = (at: vec3, o: vec4, fox: number, g: number, graze: number) => 
       a = vec4(trunk.x + 3, trunk.y + 21, 0, 4)
       b = vec4(head.x - 7, head.y + 6, 0, 4)
     }
-    d = joined(d, bone(vec3(p.xy, k > 3 && k < 5 ? abs(p.z) : p.z), a.xyz, b.xyz, a.w, b.w) + (k > 7 ? 30 * dot(o, vec4(1)) : 0), k < 2 ? 12 : k < 3 ? 8 : 3)
+    d = joined(d, bone(vec3(p.xy, k === 4 ? abs(p.z) : p.z), a.xyz, b.xyz, a.w, b.w) + (k > 7 ? 30 * dot(o, vec4(1)) : 0), k < 2 ? 12 : k < 3 ? 8 : 3)
   }
   // The ram's horns: three quarters of a ring on each side of its head.
   const ring = vec2(p.xy - head.xy - vec2(-6, 1))
@@ -94,12 +95,12 @@ const beastBody = (at: vec3, o: vec4, fox: number, g: number, graze: number) => 
   const horn = length(vec2(length(ring) - 9.5, abs(p.z) - 7)) - mix(1.2, 4, smoothstep(-2.6, 1.5, turn)) + (turn < -0.4 && turn > -1.4 ? 9 : 0)
   d = min(d, horn + 30 * (1 - o.x))
   // The legs: near and far, fore and hind.
-  const trot = o.z > 0.5 ? 1 : 0
+  const trot = o.z
   for (let k = 0; k < 4; k += 1) {
     const hind = k % 2
     const far = k > 1 ? 1 : 0
-    const s = vec2(graze > 0 ? vec2(0) : tread(g + 0.5 * far + (1 - hind) * (0.25 + 0.25 * trot)))
-    const top = vec3(mix(trunk.x + 2, trunk.z + 1, hind), mix(trunk.y - 6, trunk.w - 3, hind), (1 - 2 * far) * leg.x)
+    const s = graze > 0 ? vec2(0) : tread(g + 0.5 * far + (1 - hind) * (0.25 + 0.25 * trot))
+    const top = vec3(mix(trunk.xy + vec2(2, -6), trunk.zw + vec2(1, -3), hind), (1 - 2 * far) * leg.x)
     const foot = vec3(mix(trunk.x + 1, trunk.z - 4, hind) + s.x * leg.y, s.y * leg.z + leg.w, top.z)
     const w = vec3(mix(limbs.xy, limbs.zw, hind), shin.x)
     // Down from the hip over the knee and the hock to the foot and its toes.
@@ -125,15 +126,16 @@ const coat = (p: vec3, o: vec4, fox: number, graze: number) => {
   const under = smoothstep(line.x, line.y, y) * smoothstep(-48, -36, p.x)
   const back = smoothstep(line.z, line.w, y)
   // The leopard: broken rings along its flanks and its tail, small spots on its head and legs.
-  const small = p.x > 38 || y < 26 && p.x > -50 ? 1 : 0
-  const cell = vec2(vec2(p.x + 3 * sin(p.y * 0.3), p.y + 2 * sin(p.x * 0.23)) / (small > 0.5 ? 4.5 : 8.5))
+  const legs = y < 26 && p.x > -50
+  const small = p.x > 38 || legs
+  const cell = vec2(vec2(p.x + 3 * sin(p.y * 0.3), p.y + 2 * sin(p.x * 0.23)) / (small ? 4.5 : 8.5))
   const id = vec2(floor(cell))
   const v = vec2(fract(cell) - 0.5 - 0.15 * sin(id.yx * 7 + id * 3))
   const r = length(v)
-  const ring = small > 0.5 ? smoothstep(0.34, 0.2, r) : smoothstep(0.16, 0.08, abs(r - 0.3)) * step(-0.5, sin(v.x * 9 + id.x)) + 0.35 * smoothstep(0.25, 0.1, r)
+  const ring = small ? smoothstep(0.34, 0.2, r) : smoothstep(0.16, 0.08, abs(r - 0.3)) * step(-0.5, sin(v.x * 9 + id.x)) + 0.35 * smoothstep(0.25, 0.1, r)
   const leopard = mix(0.56 + 0.4 * under, 0.02, min(ring, 1) * (1 - 0.6 * under))
   const wolf = mix(0.5 - 0.3 * back, fox > 0.5 ? 0.95 : 0.78, max(under, smoothstep(60, 57, y) * smoothstep(48, 55, p.x)))
-  const red = p.x < -80 ? 1 : y < 26 && p.x > -50 ? 0.05 : wolf + 0.25 * back
+  const red = p.x < -80 ? 1 : legs ? 0.05 : wolf + 0.25 * back
   const ram = y > 75 && graze < 0.5 ? 0.6 + 0.3 * sin(p.x + y * 2) : y < 30 ? 0.15 : mix(0.5, 0.95, max(under, smoothstep(-34, -40, p.x)))
   const bear = 0.42 + 0.22 * back + 0.35 * smoothstep(64, 75, p.x) - 0.3 * smoothstep(34, 14, y)
   // The fjord horse is dun, with dark legs, tail and mane and a pale nose.
@@ -246,115 +248,68 @@ const boatBody = (eye: vec3, turn: number, sails: number, oars: number) => {
   return vec2(d, tone)
 }
 
-/** The gods carved from tree trunks, by `frame`: 0 Odin with his hat, spear and ravens, 1 Thor with his hammer raised, 2 Freyja between her cats.
- * x the distance, y the tone: dark in the knife's cuts, pale on the edges. */
+/** The carved gods share their row with two stone circles, the serpent, the rune stone and the longship. */
 const carvedBody = (p: vec3, frame: number) => {
-  // The head, and a robe that is one with the trunk, on a stump.
-  const broad = frame > 0 && frame < 2 ? 3 : 0
-  const robe = joined(bone(p, vec3(0, 12, 0), vec3(0, 58, 0), 15 - 2 * broad, 6 + broad), bone(p, vec3(-6, 64, 0), vec3(6, 64, 0), 6 + broad, 6 + broad), 6)
-  let d = min(robe, max(length(p.xz) - 15, p.y - 6))
-  let tone = d === robe ? 0.5 + 0.24 * sin(atan(p.x, p.z + 3) * 14) * smoothstep(8, 16, p.y) : 0.5
-  const head = min(bone(p, vec3(2, 78, 3), vec3(1, 82, 3), 6, 6), frame < 1 ? max(length(vec2(p.x - 2, p.z - 3)) - 15, abs(p.y - 87 + 0.1 * p.x) - 1) * 0.8 : 99)
-  d = min(d, head)
-  for (let k = 0; k < 8; k += 1) {
-    // Where limb `k` starts and how thick it is there, and the same where it ends. The first 3 are pale, the next 2 dark.
-    let a = vec4(0)
-    let b = vec4(0)
-    if (frame < 1) {
-      // Odin: beard, spear and its head, a raven on each shoulder, the hat's crown, the arm with the spear and the other on his breast.
-      if (k < 1) {
-        a = vec4(3, 75, 8, 5)
-        b = vec4(6, 54, 10, 1)
-      } else if (k < 2) {
-        a = vec4(20, 3, 8, 1)
-        b = vec4(20, 90, 8, 1)
-      } else if (k < 3) {
-        a = vec4(20, 90, 8, 4)
-        b = vec4(20, 101, 8, 0)
-      } else if (k < 4) {
-        a = vec4(14, 75, 2, 4)
-        b = vec4(20, 69, 2, 1)
-      } else if (k < 5) {
-        a = vec4(14, 80, 2, 3)
-        b = vec4(19, 80, 2, 0)
-      } else if (k < 6) {
-        a = vec4(2, 88, 3, 7)
-        b = vec4(-1, 97, 3, 2)
-      } else if (k < 7) {
-        a = vec4(9, 63, 5, 5)
-        b = vec4(20, 54, 8, 4)
-      } else {
-        a = vec4(-9, 63, 5, 5)
-        b = vec4(-2, 45, 12, 4)
-      }
-    } else if (frame < 2) {
-      // Thor: beard, the hammer's head over his own and its shaft, legs apart, an iron cap, both upper arms, the lifted forearm and the hand at the belt.
-      if (k < 1) {
-        a = vec4(0, 75, 7, 6)
-        b = vec4(0, 60, 10, 2)
-      } else if (k < 2) {
-        a = vec4(9, 95, 4, 6)
-        b = vec4(26, 95, 4, 6)
-      } else if (k < 3) {
-        a = vec4(18, 72, 5, 2)
-        b = vec4(18, 95, 4, 2)
-      } else if (k < 4) {
-        a = vec4(6, 30, 2, 7)
-        b = vec4(8, 6, 2, 6)
-      } else if (k < 5) {
-        a = vec4(0, 83, 3, 7)
-        b = vec4(0, 86, 2, 6)
-      } else if (k < 6) {
-        a = vec4(10, 65, 2, 6)
-        b = vec4(20, 60, 4, 5)
-      } else if (k < 7) {
-        a = vec4(20, 60, 4, 5)
-        b = vec4(18, 80, 5, 4)
-      } else {
-        a = vec4(-20, 60, 4, 5)
-        b = vec4(-7, 43, 10, 4)
-      }
-    } else {
-      // Freyja: braids, a band round her hair, her necklace, a cat sitting on each side, folded arms and the cats' ears.
-      if (k < 1) {
-        a = vec4(5, 80, 6, 3)
-        b = vec4(6, 45, 10, 2)
-      } else if (k < 2) {
-        a = vec4(0, 84, 2, 7)
-        b = vec4(0, 86, 2, 7)
-      } else if (k < 3) {
-        a = vec4(0, 65, 8, 3)
-        b = vec4(3, 66, 8, 2)
-      } else if (k < 4) {
-        a = vec4(22, 7, 5, 7)
-        b = vec4(20, 20, 5, 4)
-      } else if (k < 5) {
-        a = vec4(19, 26, 7, 5)
-        b = vec4(18, 26, 9, 4)
-      } else if (k < 6) {
-        a = vec4(9, 62, 3, 4)
-        b = vec4(1, 45, 12, 3)
-      } else {
-        a = vec4(k < 7 ? 22 : 16, 28, 7, 2)
-        b = vec4(k < 7 ? 22 : 15, 34, 7, 0)
-      }
+  if (frame === 5) {
+    const back = max(abs(p.x + 10) - 40, length(vec2(p.y - 11 * sin((p.x + 50) * 0.16), p.z)) - 4)
+    const neck = bone(p, vec3(29, 1, 0), vec3(36, 26, 0), 5, 3)
+    const head = bone(p, vec3(36, 26, 0), vec3(49, 24, 0), 6, 3)
+
+    return vec2(min(back, min(neck, head)) * 0.8, length(vec2(p.xy - vec2(39, 27))) < 2 ? 0 : 0.32)
+  }
+  if (frame > 5) {
+    const x = abs(p.x)
+    if (frame < 7) {
+      const rock = bone(p, vec3(0, 0, 0), vec3(2, 65, 0), 24, 16)
+      const rune = min(x, abs(x - (p.y - 40) * 0.6))
+
+      return vec2(rock, p.y > 18 && p.y < 60 && rune < 2 ? 0 : 0.6)
     }
-    const both = frame > 1 || (k > 2 && k < 4) || (frame < 1 ? k > 3 && k < 5 : k > 4 && k < 6)
-    const near = bone(vec3(both ? abs(p.x) : p.x, p.y, p.z), a.xyz, b.xyz, a.w, b.w)
+    const hull = max(max(x - 50, abs(p.z) - 12 + x * 0.2), abs(p.y - 5 - 0.006 * x * x) - 6)
+    const stem = bone(vec3(x, p.yz), vec3(47, 16, 0), vec3(52, 32, 0), 4, 2)
+    const mast = max(length(p.xz) - 2, abs(p.y - 40) - 40)
+    const sail = max(max(x - 28, abs(p.y - 52) - 22), abs(p.z - 6 + 0.006 * x * x) - 1)
+
+    return vec2(min(min(stem, hull), min(mast, sail)) * 0.85, sail < 2 ? 0.75 + 0.25 * sin(p.x * 0.5) : 0.4)
+  }
+  const stones = frame > 2
+  let d = 99
+  let tone = 0.5
+  if (!stones) {
+    const broad = frame === 1 ? 3 : 0
+    const robe = joined(bone(p, vec3(0, 12, 0), vec3(0, 58, 0), 15 - 2 * broad, 6 + broad), bone(p, vec3(-6, 64, 0), vec3(6, 64, 0), 6 + broad, 6 + broad), 6)
+    d = min(robe, max(length(p.xz) - 15, p.y - 6))
+    tone = d === robe ? 0.5 + 0.24 * sin(atan(p.x, p.z + 3) * 14) * smoothstep(8, 16, p.y) : 0.5
+    const head = min(bone(p, vec3(2, 78, 3), vec3(1, 82, 3), 6, 6), frame < 1 ? max(length(vec2(p.x - 2, p.z - 3)) - 15, abs(p.y - 87 + 0.1 * p.x) - 1) * 0.8 : 99)
+    d = min(d, head)
+  }
+  for (let k = 0; k < 8; k += 1) {
+    if (stones && k >= 5) break
+    const limb = partsAt(LIMB_ROW + 8 * min(frame, 2) + k)
+    const a = limb.a
+    const b = vec4(limb.b * vec4(0.1, 0.1, 1, 0.1) + 4)
+    const both = frame > 1 || k === 3 || (frame < 1 ? k === 4 : k === 5)
+    // Mirror one quarter of the stones and tilt the ground so the far side shows.
+    const turn = (k + 0.5) * PI / 10
+    const long = frame > 3
+    const stone = vec3((long ? 50 : 40) * sin(turn), 0, (long ? 14 : 40) * cos(turn))
+    const peak = vec3(stone + vec3(sin(k * 4), (long ? 5 + k * k * 1.5 : 20) + 4 * sin(k * 5 + p.x * 0.05), 0))
+    const point = vec3(both ? abs(p.x) : p.x, stones ? vec2(p.y + 0.35 * p.z - 10, abs(p.z)) : p.yz)
+    const near = bone(point, stones ? stone : vec3(a.xy, b.x), stones ? peak : vec3(a.zw, b.z), stones ? 4 : b.y, stones ? 3 : b.w)
     tone = near < d ? (k < 3 ? 0.85 : k < 5 ? 0.2 : 0.5) : tone
     d = min(d, near)
   }
 
   // The grain of the wood.
-  return vec2(d * 0.9, tone + 0.3 * (noise2(vec2(p.x * 0.7, p.y * 0.08)) - 0.5))
+  return vec2(d * 0.9, tone + 0.15 * sin(p.x + 2 * sin(p.y * 0.1)))
 }
 
 /** Which of the four builds a kind has, and whether it is the fox. */
-const buildOf = (row: number) => vec4(row < 1 ? 1 : 0, row > 0 && row < 2 ? 1 : 0, row > 1 && row < 4 ? 1 : 0, row > 3 && row < 5 ? 1 : 0)
-const foxOf = (row: number) => (row > 2 && row < 4 ? 1 : 0)
+const buildOf = (row: number) => vec4(row < 1 ? 1 : 0, row === 1 ? 1 : 0, row > 1 && row < 4 ? 1 : 0, row === 4 ? 1 : 0)
+const foxOf = (row: number) => (row === 3 ? 1 : 0)
 /** The beasts, whose pictures step, and those of them that graze. */
-export const furred = (row: number) => row < 5 || (row > 9 && row < 11)
-const grazes = (row: number) => row < 1 || (row > 9 && row < 11)
+export const furred = (row: number) => row < 5 || row === 10
+const grazes = (row: number) => row < 1 || row === 10
 /** The body of kind `row` in its picture `frame` at `p`: x the distance to it, y its tone there, but for the beasts, whose coat is `coatOf`. */
 export const bodyAt = (p: vec3, row: number, frame: number) => {
   // The last two pictures of the ram and the horse graze.
@@ -371,7 +326,7 @@ export const bodyAt = (p: vec3, row: number, frame: number) => {
     return eagleBody(p, frame > 6 ? 0.15 : sin(a), frame > 6 ? 0.12 : sin(a - 0.9))
   }
 
-  return vec2(row < 7 ? personBody(p, frame) : boatBody(p, (frame - 3.5) * 0.28, row > 7 && row < 9 ? 1 : 0, row > 8 ? 1 : 0))
+  return vec2(row < 7 ? personBody(p, frame) : boatBody(p, (frame - 3.5) * 0.28, row === 8 ? 1 : 0, row > 8 ? 1 : 0))
 }
 /** The tone of a beast's coat where the ray met it. */
 export const coatOf = (p: vec3, row: number, frame: number) => coat(p, buildOf(row), foxOf(row), grazes(row) && frame > 5 ? 1 : 0)

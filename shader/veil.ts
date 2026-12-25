@@ -2,8 +2,9 @@
 // `backVeil` holds the high clouds, the cirrus and the storm deck behind the land, `capVeil` the clouds on the summits.
 import { buffer, floor, max, mix, normalize, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
-import { halo, skyColor } from './atmosphere'
+import { halo } from './atmosphere'
 import { lens } from './flight'
+import { banks } from './fog'
 import { godRays, RAY_LIGHT } from './godrays'
 import { land } from './land'
 import { cirrus, LIGHT } from './highclouds'
@@ -13,7 +14,6 @@ import { heaps } from './summitclouds'
 /** The high clouds are the softest, so they are drawn the smallest. The heaps on the summits keep more detail. */
 const WISPS = { scale: 0.27, float: 16, filter: 'linear' } as const
 const HEAPS = { scale: 0.25, float: 16, filter: 'linear' } as const
-const hazeAt = (rd: vec3) => vec3(skyColor(rd) + halo(rd) * 0.5)
 
 /** Color times cover in rgb, cover in a. */
 export const backVeil: Buffer = buffer(WISPS, p => {
@@ -23,7 +23,7 @@ export const backVeil: Buffer = buffer(WISPS, p => {
   }
   const rd = vec3(normalize(lens(p.point)))
 
-  return vec4(stormDeck(rd, vec4(cirrus(rd, vec4(0))), hazeAt(rd)))
+  return vec4(stormDeck(rd, vec4(cirrus(rd, vec4(0))), vec3(banks.sample(p.uv).yzw + halo(rd) * 0.5)))
 })
 
 /** The day's clouds (`heaps`): light times cover, how far ahead times cover, the god rays, the cover in a. */

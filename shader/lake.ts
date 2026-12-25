@@ -22,9 +22,12 @@ export const toned = (lit: vec3) => vec3(pow(vec3(1 - exp(vec3(lit * -1.5))), ve
 /** The water at a point `far` away along the ray `rd`. `depth` is 0 at the shore and 1 out on the lake, `across` the place across the view. */
 export const lakeAt = (pos: vec3, far: number, rd: vec3, haze: vec3, depth: number, across: number) => {
   const flow = T * 0.12
-  const wave = vec3(noised(vec2(pos.x * 5 - flow * 2 + 3, pos.z * 11 + 3)))
-  const chop = vec3(noised(vec2(pos.x * 13 - flow * 3.5 + 7, pos.z * 23 + 7)))
-  const ripple = vec2((wave.yz * 0.035 + chop.yz * 0.02) * (1 - 0.6 * smoothstep(4, 16, far)))
+  let waves = vec2(0)
+  for (let i = 0; i < 2; i += 1) {
+    const q = i < 1 ? vec2(pos.x * 5 - flow * 2 + 3, pos.z * 11 + 3) : vec2(pos.x * 13 - flow * 3.5 + 7, pos.z * 23 + 7)
+    waves = vec2(waves + noised(q).yz * (i < 1 ? 0.035 : 0.02))
+  }
+  const ripple = vec2(waves * (1 - 0.6 * smoothstep(4, 16, far)))
   const n = vec3(normalize(vec3(ripple.x, 1, ripple.y)))
   const back = vec3(rd - n * (2 * dot(rd, n)))
   const up = vec3(back.x, abs(back.y), back.z)
@@ -32,7 +35,8 @@ export const lakeAt = (pos: vec3, far: number, rd: vec3, haze: vec3, depth: numb
   const mirrors = 0.03 + 0.97 * pow(1 - max(-dot(rd, n), 0), 5)
   const day = smoothstep(-0.1, 0.15, ELEV)
   // Low in the mirror stands the land across the water: forest at its foot, rock above, under a ragged skyline.
-  const ridge = 0.06 + 0.13 * noise1(across * 2.3 + 4) + 0.04 * noise1(across * 7 + 1)
+  const line = vec2(noise1(vec2(across * 2.3 + 4, across * 7 + 1)))
+  const ridge = 0.06 + 0.13 * line.x + 0.04 * line.y
   const slope = vec3(mix(vec3(0.04, 0.07, 0.045), vec3(0.17, 0.17, 0.18), smoothstep(0.35, 0.8, up.y / ridge)))
   const shore = vec3(mix(slope, haze, 0.3) * (0.12 + 0.88 * day))
   const glitter = vec3(SUN_COLOR * 2 * pow(max(dot(up, SUN), 0), 600) * smoothstep(-0.02, 0.05, ELEV))

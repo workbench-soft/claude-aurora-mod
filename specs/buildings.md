@@ -2,7 +2,7 @@
 
 ## One-pager
 
-- **What** the village houses, the town hall, the smithy, the stables, the pier, the climbers' hut and the stave church are real solids: they turn with the camera, each face takes its own light, and each throws a shadow away from the sun.
+- **What** the buildings turn with the camera. Each face takes its own light. Buildings cast shadows unless the window is narrower than 1.1 times its height.
 - **Where** 2D, Parked and Flight, from the same files in `shader/`.
 - **How** a building is a few boxes with pitched roofs. Each pixel follows its line of sight to the first box it meets.
 - **Style** the wooden houses look like those of Lofoten: red, ochre and white boards, narrow white trim, slate or turf roofs, a stone footing.
@@ -23,7 +23,7 @@ long in the morning and evening and short at noon. At night the windows glow, an
 - **Ground** the land's own depth hides the foot, so a building sinks into its slope.
 - **Cards** `shader/placed.ts` gives the corners of each card in the world: first one shadow per building and per beast, then every figure upright. A building's card is as wide as its boxes look from there, and no wider.
 - **Shadow** the shadow is a card that lies on the ground, each corner on the land's height there. A spot on it is dark where the line toward the sun meets the building. Its edge is sharp by the wall and soft far from it, and the ground close round the foot is dark even with no sun. `shader/sunlight.ts` holds the way the shadows fall.
-- **Shadow by the hour** its length is 0.9 to 1.9 building heights. It fades out as the sun sets. In the 2D view it also fades where a peak shades the ground.
+- **Shadow by the hour** daylight shadows reach at most 1.5 building heights. Narrow windows cap this length at the width to height ratio. Below 1.1 the renderer skips figure shadows. In 2D a shadow also fades where a peak shades the ground.
 - **Light** `shader/figurelight.ts` lights a figure by the hour, with the haze and the fog, for both views. The film grade isn't applied to figures in Parked and Flight, to keep the shader under the packed size.
 - **Onto the picture** `crowd` in each view runs after `sky` and paints onto the finished picture. Nearer land and nearer trees hide a figure.
 
@@ -40,10 +40,10 @@ In app captures of 2D, Parked and Flight by day:
 ## Limits
 
 - **Order** falling snow, rain and fireflies in the flight are drawn before the figures, so they pass behind them. The 2D view lays its veil of weather over the figures.
-- **Cover** the app drops a whole draw once its cards fill more than its `cover`. It likely counts only the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. This isn't proven. In Parked over 130 seconds each capture with figures is at 0.152 or less and each without at 0.153 or more, but whole cards fit almost as well, and `specs/panorama.md` says off-screen parts count. `cover` is 0.1 in 2D and 0.22 in Parked and Flight. A figure's card ends at the window's edge, so both ways of counting stay under it.
+- **Cover** the app can drop the entire draw if the figure cards fill too much of the window. `cover` is 0.2 in 2D and 0.25 in Parked and Flight. The [offline checks](./hidden-finds.md#limits) count whole cards before viewport clipping.
 - **Close by** a card that would fill the window fades out and is then left out. The fade is short: with a long one, two houses near the parked camera stayed half see-through. Cards off to the side are left out too. `CLOSEST` in `shader/sketch.ts` sets how near a card may come: nearer in Parked and 2D, where the camera stands still. Beasts have wide cards, so they go sooner.
 - **Packed size** the flight sits just under 65,536 bytes. A new part needs an old one to go.
-- **Sharpness** 0.70 in 2D and 0.50 in Parked and Flight. The app refuses a shader under 0.50.
+- **Sharpness** the compiler estimates 0.62 in 2D and 0.50 in Parked and Flight on a fast GPU. The app refuses a shader under 0.50.
 - **Left out** smoke from the houses, the smithy has it, and the cross on the spire, to fit the packed size and the frame time.
 - **Sun only** the moon throws no building shadow.
 

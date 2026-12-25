@@ -4,7 +4,7 @@ A mod for Claude Code and the Code tab of the Claude desktop app. It draws a
 living mountain scene behind the chat and adds a session dashboard.
 
 - **Backdrop** an aurora and the Milky Way over snowy mountains, drawn on the GPU.
-  The night sky shows the 84 brightest real stars, so Scorpius and Sagittarius stand by the
+  Parked and Flight show the 84 brightest real stars, so Scorpius and Sagittarius stand by the
   Milky Way's core. The 2D view's sharp scene holds 177 (`specs/real-stars.md`). A day lasts
   5 minutes and a season lasts 5 days. Each day has its own weather: clouds
   with volume (`specs/clouds.md`), god rays (`specs/god-rays.md`),
@@ -29,6 +29,8 @@ living mountain scene behind the chat and adds a session dashboard.
   pictures of 3D bodies. By day they throw soft shadows away from the sun
   (`specs/buildings.md`). Three climbers leave their hut, climb the left summit over six
   days and plant a flag, and the drone then rounds it. The plan is in `specs/flight-life.md`.
+- **Hidden finds** old Norse shrines and small surprises appear across the landscape.
+  Some only appear on certain days. Try a different flight route to see more.
 - **Mouse drift** the camera wanders slowly by itself and leans toward the
   mouse, with the weight of a real camera.
 - **Film look** haze by distance, a thin mist in the valleys, a soft glow
@@ -195,9 +197,14 @@ clone: each commit and merge on `main` then copies `main` there through
 1. Edit an engine in `shader/` (drone flight) or `shader-fixed/` (fixed
    view). The 2D build reads the land, the noise and the figures from `shader/`
    too (`scripts/build-shader.mts`), so a change there shows in both views. One engine per file, 100 lines at most.
-2. Build the two shader files: `node scripts/build-shader.mts` (Node 24).
-3. Check: `claude plugin validate .` and `claude plugin test .`.
-4. Type `/reload-plugins` in an open session.
+2. Use Node 24. Only run `node scripts/pack-stars.mts <path-to-stars.6.json>` to
+   [refresh the external catalogue](./specs/real-stars.md#refresh-the-catalogue).
+   Ordinary builds use the stars in the repo.
+3. Run `node scripts/pack-parts.mts` after a catalogue refresh or an edit to the scene data in that script.
+   Then run `node scripts/build-shader.mts` after any shader change.
+4. Check both tables and hooks with `node scripts/pack-parts.mts --check` and `node scripts/build-shader.mts --check`.
+   Run `claude plugin validate .` and `claude plugin test .`.
+5. After updating the installed copy, type `/reload-plugins` in an open session.
 
 `hooks/sky.ts` and `hooks/fixed.ts` are generated, without the comments, to stay under the engine's 128 KB a shader. Edit the engines instead.
 

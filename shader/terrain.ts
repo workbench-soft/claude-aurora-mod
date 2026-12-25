@@ -3,8 +3,8 @@
 // reads this same file, so both views stand on one land.
 // A river valley is carved across it and flooded to a level lake. Mountains stand all round home, and behind it,
 // to the south, a gentle valley runs between forested slopes, with a river and a village on its floor.
-import { abs, clamp, dot, exp, length, max, mix, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
-import { eroded, ridged } from './noise'
+import { abs, clamp, dot, exp, length, max, min, mix, sin, smoothstep, vec2, vec4 } from 'claude-code/shader'
+import { rangeNoise } from './noise'
 
 /** Low near the camera, full height in the middle distance, gone past it: the far ranges are `ranges`. */
 const shape = (z: number) => mix(0.1, 1, smoothstep(1, 16, z)) * (1 - smoothstep(25, 31, z))
@@ -28,11 +28,12 @@ const gorge = (p: vec2, rough: number) => {
 const dry = (p: vec2, detail: number) => {
   // One more massif on the right, so the range runs the width of the view.
   const c = vec2((p - vec2(11, 24)) / vec2(7, 5))
-  const mask = max(smoothstep(-0.75, 0.2, eroded(vec2(p * 0.075 + vec2(1.3, 2.9)), 4)), 0.9 * exp(-dot(c, c)))
+  const layers = rangeNoise(vec2(p * 0.075 + vec2(1.3, 2.9)), vec2(p * 0.16 + vec2(3.1, 7.7)), vec2(p * 0.13 + vec2(5.2, 1.7)), detail)
+  const mask = max(smoothstep(-0.75, 0.2, layers.x), 0.9 * exp(-dot(c, c)))
   // The leftmost summit is held down, so the range does not lean on its left end.
   const left = (p.x / max(p.y, 1) + 0.42) / 0.14
-  const peak = ridged(vec2(p * 0.13 + vec2(5.2, 1.7)), detail) * mask * (1 - 0.12 * clamp(1 - left * left, 0, 1))
-  const hills = eroded(vec2(p * 0.16 + vec2(3.1, 7.7)), 4)
+  const peak = layers.z * mask * (1 - 0.12 * clamp(1 - left * left, 0, 1))
+  const hills = layers.y
   // The fourth power pulls only the highest crests up, into sharp summits.
   const height = 0.35 + 0.36 * hills + 3 * peak + 2.6 * peak * peak * peak * peak
 
@@ -63,23 +64,34 @@ export const HEADLAND = vec4(-1.75, 10.92, 1.32, 0.74)
 /** How far out on the headland a spot is: 0 in its middle, about 1 at the water, with a ragged edge of small coves. */
 export const outOnHeadland = (p: vec2) =>
   length(vec2((p - HEADLAND.xy) / HEADLAND.zw)) + 0.05 * sin(p.x * 7 + p.y * 5)
-/** The land with the valleys carved in it, under the water too. The headland rises gently from its pier to the slope behind. */
-export const bed = (p: vec2, detail: number) =>
-  mix(mix(dry(p, detail), WATER - 0.06, valley(p)), 0.31 + 0.27 * smoothstep(10.35, 11.75, p.y), smoothstep(1.2, 0.8, outOnHeadland(p)))
-/** The water's level along the valleys, and far under the land elsewhere. */
-export const flood = (p: vec2) => WATER - 1 + smoothstep(0, 0.2, valley(p))
-/** The land as it is seen: the bed, flooded to the water's level along the valleys. */
-export const ground = (p: vec2, detail: number) => max(bed(p, detail), flood(p))
-/** The ground's fall round `p`: x and y how much lower it is `e` to the east and `e` ahead than on the other side, z the bed's height at `p`.
- * One loop, since the app writes the land out at each call and caps the code's size. */
+/** The visible height and water depth share one sample of the valley. */
+const terrainAt = (p: vec2, detail: number) => {
+  const cut = valley(p)
+  const land = mix(mix(dry(p, detail), WATER - 0.06, cut), 0.31 + 0.27 * smoothstep(10.35, 11.75, p.y), smoothstep(1.2, 0.8, outOnHeadland(p)))
+  // A round barrow under the post. A curled spine, tapering tail and resting head below the eastern ridge.
+  const mound = smoothstep(0.35, 0, length(vec2(p - vec2(-1.05, 12.2))))
+  const q = vec2(p - vec2(5, 13))
+  const spine = abs(length(vec2(q.x, q.y * 1.5)) - 0.65)
+  const neck = smoothstep(-0.82, 0.2, q.x + 1.6 * q.y)
+  const curl = smoothstep(0.32, 0, spine) * neck
+  const jaw = q.x + 0.54
+  const head = smoothstep(0.19, 0, length(vec2(jaw * 0.45, abs(q.y - 0.12) + min(jaw, 0) * 0.75)))
+
+  const bed = land + 0.16 * mound + 0.25 * max(head, curl * (0.85 + 0.15 * sin(20 * q.x)))
+  const top = max(bed, WATER - 1 + smoothstep(0, 0.2, cut))
+
+  return vec2(top, top - bed)
+}
+export const ground = (p: vec2, detail: number) => terrainAt(p, detail).x
+/** The fall east and north in xy, the height and water depth at the centre in zw. */
 export const fallAt = (p: vec2, e: number) => {
-  let sum = vec3(0)
+  let sum = vec4(0)
   for (let k = 0; k < 5; k += 1) {
     const sign = k < 1.5 ? 1 : -1
     const lane = vec2(k > 3.5 ? 0 : k % 2 < 0.5 ? sign : 0, k > 3.5 || k % 2 < 0.5 ? 0 : sign)
     const q = vec2(p - lane * e)
-    const low = bed(q, k > 3.5 ? 0 : 1)
-    sum = vec3(sum + vec3(lane * max(low, flood(q)), k > 3.5 ? low : 0))
+    const at = terrainAt(q, k > 3.5 ? 0 : 1)
+    sum = vec4(sum + vec4(lane * at.x, k > 3.5 ? at : vec2(0)))
   }
 
   return sum

@@ -2,7 +2,7 @@
 // some under a pitched roof, and a pixel shows the first one its line of sight meets. So a building turns with the camera,
 // each face takes the sun by the way it looks, and the same solids throw the shadow. All sizes are in the building's own length.
 // The pose's x picks one: 0 a red house, 1 a white one, 2 an ochre one, 3 a shed of bare boards, 4 the smithy, 5 the stables, 6 the town hall,
-// 7 the stave church, 8 a length of the pier, 9 the paddock's fence and -1 a red cabin on posts. Its w is how much smoke the chimney gives.
+// 7 the stave church, 8 a length of the pier, 9 the paddock's fence, 10 the temple and -1 a red cabin on posts. Its w is how much smoke the chimney gives.
 import { abs, floor, fract, length, max, min, mix, normalize, sign, sin, smoothstep, step, vec2, vec3, vec4 } from 'claude-code/shader'
 import { box, DRIFTWOOD, FALU, fill, LAMP, LIME, OCHRE, oneOf, SLATE, STONE, TURF, WOOD } from './figure'
 import { SOLID_ROW, SOLIDS } from './pines'
@@ -24,15 +24,15 @@ const own = (v: vec3, turn: vec2) => vec3(v.x * turn.x + v.z * turn.y, v.y, v.z 
 /** The building along the line `way` through `from`: its color before any light, its cover, how far along it stands and the way the wall there faces. `e` is a pixel's size.
  * With `flat` the line runs from a spot on the ground to the sun, and the cover is how much of the sun the building keeps from it. */
 export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) => {
-  const church = pose.x > 6.5 && pose.x < 7.5
-  const quay = pose.x > 7.5 && pose.x < 8.5
-  const smithy = pose.x > 3.5 && pose.x < 4.5
-  const stables = pose.x > 4.5 && pose.x < 5.5
-  const hall = pose.x > 5.5 && pose.x < 6.5
-  const fence = pose.x > 8.5 && pose.x < 9.5
+  const style = floor(pose.x + 0.5)
+  const church = style === 7
+  const quay = style === 8
+  const smithy = style === 4
+  const stables = style === 5
+  const hall = style === 6
+  const fence = style === 9
   const posts = quay || pose.x < -0.5
-  const shape = vec4(shapeOf(pose.x))
-  const walled = vec4(spreadOf(pose.x)).z
+  const shape = shapeOf(pose.x)
   const line = vec3(own(way, pose.yz) + vec3(0.0001))
   const start = vec3(own(from, pose.yz))
   // Where the line meets the building: `met.x` how far along, `met.y` how thick the building is there, and the part it meets first.
@@ -41,14 +41,11 @@ export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: num
   let up = vec4(0)
   const per = vec3(1 / line)
   const thin = vec3(abs(per))
-  for (let k = 0; k < MOST; k += 1) {
-    // The first solids count twice: once as the walls and once as the wider roof over them. A rail or a gable's head has no width of its own, so each gets a little.
-    const part = min(k, shape.y - 1)
-    const lid = part < 2 * walled ? part % 2 : -0.1
-    const cell = 2 * (shape.x + (lid < 0 ? part - walled : floor(part / 2)))
-    const a = vec4(vec4(SOLIDS.at(vec2(cell, SOLID_ROW))) + vec4(0, 0, 0.04, 0.04) * abs(lid))
-    const raw = vec4(SOLIDS.at(vec2(cell + 1, SOLID_ROW)))
-    const b = vec4(lid < 0 ? raw : lid > 0.5 ? vec4(raw.y - 0.02, raw.yzw) : vec4(raw.x, raw.y + 0.04 * max(raw.z, raw.w), 0, 0))
+  for (let part = 0; part < MOST; part += 1) {
+    if (part >= shape.y) break
+    const cell = 2 * (shape.x + part)
+    const a = SOLIDS.at(vec2(cell, SOLID_ROW))
+    const b = SOLIDS.at(vec2(cell + 1, SOLID_ROW))
     const roofed = b.z + b.w > 0
     const foot = b.x
     const mid = ((roofed ? 2 : b.y) + foot) * 0.5
@@ -60,9 +57,9 @@ export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: num
     const over = vec4(o.xxzz * s + start.y - b.y - vec4(vec2(b.w > 0 ? b.w * a.z : 9), vec2(b.z > 0 ? b.z * a.w : 9)))
     const fall = vec4(line.xxzz * s + line.y)
     const goes = vec4(step(0, fall))
-    const t = vec4(over / fall)
-    const into = vec4(vec4(-9) * goes + t * (goes - 1))
-    const out = vec4(vec4(9) * (1 - goes) - t * goes)
+    const t = vec4(-over / fall)
+    const into = vec4(mix(t, vec4(-9), goes))
+    const out = vec4(mix(vec4(9), t, goes))
     const lo = vec3(max(vec3(vec3(0) - middle - reach), vec3(max(into.x, into.y), max(into.z, into.w), 9 * flat - 9)))
     const hi = vec3(min(vec3(reach - middle), vec3(min(out.x, out.y), min(out.z, out.w), 9)))
     const near = max(max(lo.x, lo.y), lo.z)
@@ -89,7 +86,7 @@ export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: num
   const wall = vec2(abs(q) - at.zw)
   const slope = vec2(up.y + up.wz * (at.zw - abs(q)) - p.y)
   const roofed = up.z + up.w > 0 ? 1 : 0
-  const high = roofed * min(up.w > 0 ? slope.x : 9, up.z > 0 ? slope.y : 9) + 9 * (1 - roofed)
+  const high = min(up.w > 0 ? slope.x : 9, up.z > 0 ? slope.y : 9)
   const deck = quay && p.y > 0.099
   const tiled = high < 0.004 || deck ? 1 : 0
   const alongX = tiled > 0.5 ? (up.w > 0 && (up.z < 0.01 || slope.x < slope.y) ? 1 : 0) : wall.x > wall.y ? 1 : 0
@@ -100,8 +97,8 @@ export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: num
   const fine = smoothstep(0.02, 0.006, e)
   // The front is the side the annex, the porch or the steps stand on.
   const front = alongX < 0.5 && q.y < 0
-  const bare = pose.x > 2.5 && pose.x < 3.5 || quay || fence
-  const timber = church || stables
+  const bare = style === 3 || quay || fence
+  const timber = church || stables || pose.x > 9.5
   const paint = vec3(mix(mix(hall ? vec3(0.56, 0.44, 0.2) : oneOf(pose.x, FALU, LIME, OCHRE), DRIFTWOOD, bare ? 1 : 0), WOOD * 0.95, timber ? 1 : 0))
   const trim = vec3(mix(mix(LIME, DRIFTWOOD * 1.2, bare || smithy ? 1 : 0), WOOD * 1.7, timber ? 1 : 0))
   const worn = fract(sin(floor((tiled > 0.5 ? p.y : u) * 30) * 7.1 + pose.x) * 43758.5453) * 0.25 + 0.8
@@ -149,7 +146,7 @@ export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: num
   // Dark close under the eaves and at the ground.
   const deep = mix(1, 0.55, smoothstep(0.09, 0, up.y - p.y) * (quay || fence ? 0 : 1 - roofed)) * mix(0.7, 1, smoothstep(0, 0.12, p.y))
   // The roof: rows of slate or shingle, turf on some houses and the smithy, snow in the cold.
-  const laid = vec3(mix(mix(SLATE, TURF, (pose.x > 1.5 && pose.x < 2.5) || (smithy && at.x > 0) ? 1 : 0), WOOD * 0.55, timber ? 1 : 0))
+  const laid = vec3(mix(mix(SLATE, TURF, style === 2 || (smithy && at.x > 0) ? 1 : 0), WOOD * 0.55, timber ? 1 : 0))
   const roof = vec3(COLD > 0.6 ? vec3(0.72, 0.75, 0.8) : laid * (worn - 0.25 * fine * fract(p.y * 30)))
   col = vec3(tiled > 0.5 && !deck ? roof : col * deep)
   // Between a fence's posts and its two rails the meadow shows.

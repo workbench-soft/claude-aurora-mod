@@ -1,7 +1,8 @@
 // Fog: it pools in the valleys on some days, thickest at dawn and dusk, and
 // drifts with the wind in banks. The land, the pines and the far ranges all sink into it.
-import { buffer, clamp, exp, max, mix, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { buffer, clamp, exp, max, mix, normalize, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
+import { skyColor } from './atmosphere'
 import { EYE, lens } from './flight'
 import { land } from './land'
 import { NIGHT, SUN_COLOR, T, TWILIGHT } from './daylight'
@@ -14,14 +15,19 @@ const AMOUNT = FOG * (0.55 + 0.45 * TWILIGHT + 0.2 * NIGHT)
 /** The fog's color: the horizon's haze, warmed by a low sun. */
 export const fogTint = (haze: vec3) => vec3(haze * 1.1 + SUN_COLOR * TWILIGHT * 0.06 + vec3(0.012, 0.016, 0.03) * NIGHT)
 
-/** The fog banks where each pixel's ray meets the land, drawn small: they are broad and soft. */
+/** Fog in x. The other lanes share the sky's haze between water, clouds and figures. */
 export const banks: Buffer = buffer({ scale: 0.3, filter: 'linear' }, p => {
-  const xz = vec2(EYE.xz + lens(p.point).xz * (land.sample(p.uv, 0).x / 1.5))
+  const ray = lens(p.point)
+  const haze = skyColor(vec3(normalize(ray)))
+  const xz = vec2(EYE.xz + ray.xz * (land.sample(p.uv, 0).x / 1.5))
   // The wind carries the banks along, and a second, faster layer curls their edges.
   const wind = vec2(T * 0.022, T * 0.008)
-  const curl = fbm2(vec2(xz * 0.45 - wind * 1.7))
+  let curl = 0
+  for (let k = 0; k < 2; k += 1) {
+    curl = fbm2(vec2(k < 1 ? xz * 0.45 - wind * 1.7 : xz * 0.16 + wind + curl * 0.9))
+  }
 
-  return vec4(fbm2(vec2(xz * 0.16 + wind + vec2(curl * 0.9, curl * 0.9))), 0, 0, 1)
+  return vec4(curl, haze)
 })
 
 /** A thin haze lies in the valleys on clear days too. */
@@ -37,11 +43,11 @@ export const fogAt = (y: number, far: number, bank: number) => {
 
 /** A thin mist that always lies along the bottom of the view, over the near ground. Its thick and thin parts come
  * from `banks`, so they lie on the land and drift with the wind, not with the camera. */
-export const groundMist = (under: vec3, tint: vec3, uv: vec2, Y: number) => {
+export const groundMist = (under: vec3, tint: vec3, fogDensity: number, Y: number) => {
   if (Y > 0.2) {
     return under
   }
-  const drift = smoothstep(0.25, 0.75, banks.sample(uv).x)
+  const drift = smoothstep(0.25, 0.75, fogDensity)
 
   return vec3(mix(under, tint, 0.25 * smoothstep(0.2, 0, Y) * (0.55 + 0.45 * drift)))
 }

@@ -3,5 +3,5 @@
 // The sky stands still, with the celestial pole 52.5 degrees over the horizon.
 // The rows themselves sit after the routes in the `WAY` table of shader/ways.ts, since the flight view has no pass for a table of its own.
 
-export const STAR_FROM = 95
+export const STAR_FROM = 35
 export const STAR_ROWS = 21

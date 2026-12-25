@@ -8,6 +8,7 @@
 // It answers the color before any light, how much it covers, and the way the spot faces in the world.
 import { abs, clamp, dot, floor, length, max, min, mix, sin, size, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Spot } from 'claude-code/shader'
+import { furred } from './bodies'
 import { T } from './daylight'
 import { PARKED } from './drift'
 import { dyed } from './dyes'
@@ -47,14 +48,16 @@ export const sketch = (spot: Spot, behind: vec4, look: vec3) => {
     ground = flat > 0.5 ? ground : depth + solid.far * scale - 0.01
   } else {
     const row = kind - 20 * flat
-    const beast = row < 4.5 || (row > 9.5 && row < 10.5) ? 1 : 0
-    const boat = row > 6.5 && row < 9.5 ? 1 : 0
+    const beast = furred(row) ? 1 : 0
+    const boat = row > 6 && row < 10 ? 1 : 0
     const wet = p.y < 0 ? boat : 0
     // A rowing boat is seen a little from above, so its picture reaches below the waterline of its middle and it has no mirror image.
-    const rowed = row > 8.5 ? boat : 0
+    const rowed = row === 9 ? 1 : 0
     const afloat = wet * (1 - rowed)
     // A beast tips with the slope. Under its waterline a boat stands on its head, squashed and wavering.
-    const tip = b.w * beast * (1 - flat)
+    // The stranded hull lists to one side. Cut away its broken bow in the picture and shadow.
+    const wreck = rowed > 0.5 && b.w < 0
+    const tip = wreck ? 0.4 : b.w * beast * (1 - flat)
     const at = vec2(afloat > 0.5 ? vec2(p.x + 0.02 * sin(p.y * 70 + T * 3), p.y * -1.4) : vec2(p.x + p.y * tip, p.y - p.x * tip))
     const seen = vec4(plate(at, row, abs(b.x) - 1, b.y, b.z, e + flat * (0.03 + 0.12 * max(p.y, 0)) + 0.03 * afloat))
     const w = max(seen.w, 0.001)
@@ -65,6 +68,9 @@ export const sketch = (spot: Spot, behind: vec4, look: vec3) => {
     facing = vec3(RIGHT * n.x * (b.x < 0 ? -1 : 1) + vec3(0, n.y, 0) - AHEAD * sqrt(max(1 - dot(n, n), 0)))
     // In a shadow, a dark contact lies under the feet too, and on the water round a rowing boat.
     cover = flat + rowed > 0.5 ? max(seen.w * mix(1, CAST_SHADE, flat), 0.4 * smoothstep(1, 0, length(vec2(p.x / 0.5, p.y / 0.14)))) : seen.w * (1 - afloat * (1 - 0.5 * smoothstep(0.7, 0, at.y) * (1 - COLD)))
+    if (wreck && at.x > 0.25 + 0.08 * sin(70 * at.y)) {
+      cover = 0
+    }
     ground = depth - (boat > 0.5 ? 0.2 + 0.12 * depth * wet : 0.5)
   }
   // A figure that comes close to the camera fades out before its card is left out (`placed`). The fade is short, or a house near the parked camera stays half drawn.

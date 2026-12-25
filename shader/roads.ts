@@ -15,7 +15,13 @@ const path = (p: vec2, a: vec2, b: vec2) => {
 }
 /** x 1 on a road and 0 off it, y how much of the spot is village ground, where no tree stands. */
 export const roads = (p: vec2) => {
-  const off = min(min(abs(p.y - roadZ(p.x)), 0.012 + min(path(p, vec2(-1.95, 11.2), vec2(-1.8, 10.2)), min(path(p, vec2(-2.6, 10.68), vec2(-1.05, 10.5)), path(p, vec2(-1.3, 10.92), vec2(-1.2, 11.42))))), length(vec2(p.x * 0.3 + 0.6, p.y * 0.5 - 5.32)))
+  const main = abs(p.y - roadZ(p.x))
+  let nearest = 9
+  for (let j = 0; j < 3; j += 1) {
+    const lane = j < 1 ? vec4(-1.95, 11.2, -1.8, 10.2) : j < 2 ? vec4(-2.6, 10.68, -1.05, 10.5) : vec4(-1.3, 10.92, -1.2, 11.42)
+    nearest = min(nearest, path(p, lane.xy, lane.zw))
+  }
+  const off = min(main, min(0.012 + nearest, length(vec2(p.x * 0.3 + 0.6, p.y * 0.5 - 5.32))))
 
   return vec2(smoothstep(0.045, 0.025, off) * smoothstep(-6.5, -5.5, p.x), max(smoothstep(1.12, 0.985, outOnHeadland(p)), smoothstep(0.14, 0.08, off)))
 }

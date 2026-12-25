@@ -2,13 +2,10 @@
 
 ## One-pager
 
-- **What** the fixed view's night sky shows the 177 brightest real stars, so the constellations a person knows show up.
-- **Look** each star has its true place, brightness and colour: blue-white Vega, orange Arcturus and Antares. No lines join them, as in a real sky.
-- **Sky** it is the summer sky from 52.5 degrees north, turned to line up with the Milky Way band: Scorpius and Sagittarius sit low beside its core.
-- **Filler** the random stars stay as a dim field of stars too faint to list, so they no longer hide the real patterns.
-- **Flight view** and the 2D view, which draws the parked flight, show the 84 brightest, down to magnitude 3.0: the flight's shader
-  has room for no more under the engine's caps.
-- **Cost** one more bake into the Milky Way's texture at start, and one texel read a pixel. Sharpness 0.96 before, 0.94 after.
+- **Night sky** 2D shows 177 catalogue stars. Parked and Flight show the brightest 84.
+- **Constellations** Scorpius and Sagittarius sit beside the Milky Way's core. The dim field of random stars stays in the background.
+- **Drawing** both shaders build the star map once in the Milky Way texture.
+- **Updates** use the checked-in tables for ordinary builds. After a [catalogue refresh](#refresh-the-catalogue) repack the scene before rebuilding both hooks.
 
 ## What it does for the person
 
@@ -26,30 +23,32 @@ are the real ones, held soft as the eye sees them.
 
 ## How it works: modules, files, data
 
-- **Catalogue** the Yale Bright Star Catalogue as d3-celestial ships it, `data/stars.6.json`. The repo keeps only what
-  `scripts/pack-stars.mts` makes from it. To repack, download the file and run
-  `node scripts/pack-stars.mts <stars.6.json>`.
+- **Catalogue** the repo keeps the packed stars from the Yale Bright Star Catalogue. The source is `data/stars.6.json` from d3-celestial.
 - **Turn** the script turns each star from right ascension and declination into the world. The galactic centre goes to
   `MW_CORE` and the galactic plane to `MW_ALONG`, so the band and the stars agree. The world is x right, y up, z ahead,
   a left-handed frame, so the galactic north goes to `-MW_POLE` and the sky is not mirrored.
-- **Pack** `shader-fixed/stars.ts`, generated: 45 rows of 4 numbers, 4 stars a row. A star takes 20 bits: bearing 10
-  and height 8, both in 0.352 degrees, and colour 2, B-V in 0.64 from -0.4. The brightest come first, so a star's
-  magnitude comes from its place in the list, right to about 0.2. The flight's 84 stars are rows of `WAY` in
-  `shader/ways.ts`, after its routes.
-- **Star map** `starTexel` in `shader-fixed/night.ts` bakes a map of 416 by 104 texels, 0.865 degrees each, over the
-  whole bearing and up to the zenith. Each texel holds the star nearest its middle, in 8 bits a lane: its offset,
-  magnitude and colour. It sits in the rows under the band in `galaxy` (`shader-fixed/milkyway.ts`), so no pass is added.
+- **Rows** `shader-fixed/stars.ts` holds 177 stars in 45 rows. `shader/ways.ts` holds 84 in 21 rows after 35 route rows. Each route row holds 2 stops. Each star row holds 4 stars with padding at the end.
+- **Pack** a star uses 10 bits for bearing and 8 for height in steps of 0.352 degrees. The last 2 bits hold colour. The generator divides the packed integer by 100,000 to save numeric space. Both `night.ts` files multiply by 100,000 and round to recover the integer. Brightness follows the star's rank.
+- **Star map** both views draw 416 by 104 texels from the horizon to the zenith. Each texel holds the nearest star's offset and colour along with its magnitude. The 416 by 364 sky texture has 256 rows of Milky Way and 4 empty rows before the stars.
 - **Drawing** `stars(rd)` in `milkyway.ts` finds the texel for a ray (`starCell`) and reads it. `starLight` draws the
   star's spot, wider and brighter for a brighter star, tinted by B-V, with a slow twinkle of 12 %, over `faint`,
   the old random grid held dim.
 - **Compose** `shader-fixed/main.ts` adds `stars(view(back))` to the sky where the land and the clouds let it through.
 
+### Refresh the catalogue
+
+An ordinary shader build uses the checked-in tables. Only a catalogue refresh needs the external file.
+
+1. Run `node scripts/pack-stars.mts <path-to-stars.6.json>` with Node 24.
+2. Run `node scripts/pack-parts.mts` to restore the scene rows after the stars.
+3. Rebuild both hooks with `node scripts/build-shader.mts`.
+4. Run both [consistency checks and plugin validation](../README.md#change-it).
+
 ## Limits
 
-- The flight view holds 84 stars, since its shader is near the engine's caps on packed bytes and on bits of numbers.
+- The 2D catalogue reaches magnitude 3.80. Parked and Flight reach 3.01. Fainter stars come from a random field.
 - A star stands within about 0.25 degrees of its true place.
 - The sky stands still through the night, as the Milky Way does. It does not turn with the hour or the season.
-- Stars dimmer than magnitude 3.8 are random. The data cap leaves little room for more.
 - Two stars within one texel, such as Mizar and Alcor, show as the one nearer its middle.
 - The two `night.ts` differ only in where the star table comes from.
 - The still Svg sky under the shader (`hooks/night-svg.ts`) keeps its random stars.

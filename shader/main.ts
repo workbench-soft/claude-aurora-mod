@@ -43,6 +43,7 @@ const sky = picture(p => {
   const Y = H + DIP
   const ray = lens(p.point)
   const rd = vec3(normalize(ray))
+  const bank = vec4(banks.sample(p.uv))
   const base = skyColor(rd)
   const ring = halo(rd)
   const haze = vec3(base + ring * 0.5)
@@ -67,13 +68,13 @@ const sky = picture(p => {
   }
 
   const above = vec3(OVERHEAD)
-  const ground = vec4(shadeLand(p.uv, ray, haze, above))
+  const ground = vec4(shadeLand(p.uv, ray, haze, above, bank.x))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
   col = vec3(clouded(vec3(mix(col, lit, ground.a)), haze, p.uv, mix(1, smoothstep(0.3 + LIFT, 0.45 + LIFT, H), TILTING)))
-  col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
+  col = vec3(shadePines(col, p.uv, ray, haze, tint, above, bank.x))
   if (H <= 0.2 + LIFT) {
-    col = vec3(groundMist(col, tint, p.uv, Y))
+    col = vec3(groundMist(col, tint, bank.x, Y))
   }
   col = vec3(snowfall(vec3(rainfall(col, haze, X, Y)), haze, X, Y))
   if (H <= 0.36 + LIFT) {

@@ -9,31 +9,50 @@ import { abs, buffer, clamp, cos, dot, floor, fract, max, min, mix, sin, size, s
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
 import { HORIZON, LEAN, PARKED, SPIN, ZOOM } from './drift'
+import { hash1 } from './noise'
 import { flagUpAt } from './places'
-import { homeOf, HOMES } from './roster'
-import { WAY } from './ways'
+import { homeOf, HOMES, partsAt } from './roster'
 import { struck, travelled } from './travel'
 
 /** Seconds a lap takes. */
 const LAP = 210
 const STOPS = 19
 /** The route a lap flies: a draw from its number, moved on by one when the lap before drew the same. The first lap is the figure of eight. */
-const draw = (lap: number) => floor(fract(sin(lap * 127.1) * 43758.5453) * 4)
 const LAP_NO = floor(time / LAP)
-const DRAWN = draw(LAP_NO) === draw(LAP_NO - 1) ? (draw(LAP_NO) + 1) % 4 : draw(LAP_NO)
+const DRAW = vec2(floor(hash1(vec2(LAP_NO, LAP_NO - 1)) * 4))
+const DRAWN = DRAW.x === DRAW.y ? (DRAW.x + 1) % 4 : DRAW.x
 // While the flag stands every other lap rounds it; else every third lap flies down the valley behind home, as well as its draws.
 const ROUTE = flagUpAt(LAP_NO * LAP) && LAP_NO % 2 < 0.5 ? 4 : LAP_NO % 3 > 1.5 ? 3 : DRAWN
-const way = (k: number) => vec4(WAY.at(ROUTE * STOPS + (k % STOPS)))
+// The first two stops and the last are the same in every route, so the table holds them once.
+const way = (k: number) => {
+  const stop = k % STOPS
+
+  // The two return trips retrace parts of the figure of eight in reverse.
+  const row = ROUTE < 1 ? stop + 1 : ROUTE < 2 ? (stop < 8 ? 21 - stop : stop + 12)
+    : ROUTE < 3 ? (stop < 10 ? 13 - stop : stop + 20) : stop + 16 * ROUTE - 12
+
+  const index = stop < 2 ? stop : stop > 17 ? 2 : row
+  const { a, b } = partsAt(floor(index / 2))
+
+  return vec4((index % 2 < 1 ? vec4(a.x, b.x, a.y, b.y) : vec4(a.z, b.z, a.w, b.w)) / 10)
+}
 
 // A smooth curve through the waypoints. With reduced motion, and in the 2D view (`PARKED`), the camera stays home.
 const flown = () => {
   const at = fract(time / LAP) * (1 - max(still, PARKED)) * STOPS
   const leg = floor(at)
   const s = at - leg
-  const a = way(leg + STOPS - 1)
-  const b = way(leg)
-  const c = way(leg + 1)
-  const d = way(leg + 2)
+  // Shift the four stops through one copy of the route lookup.
+  let a = vec4(0)
+  let b = vec4(0)
+  let c = vec4(0)
+  let d = vec4(0)
+  for (let k = 0; k < 4; k += 1) {
+    a = b
+    b = c
+    c = d
+    d = way(leg + STOPS - 1 + k)
+  }
 
   return vec4(0.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - 3 * c + d - a) * s * s * s))
 }
@@ -53,7 +72,7 @@ const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-
 export const pose: Buffer = buffer(ONE, () => {
   // Parked stands low over the lake's east end, on the flight's own low run, and looks back west along the water: the
   // village on the far shore is 4.5 away, and the left summit behind it still fits under the top of the view.
-  const f = vec4(mix(flown(), vec4(2.4, 0.8, 9.6, -1.35), PARKED))
+  const f = mix(flown(), vec4(2.4, 0.8, 9.6, -1.35), PARKED)
 
   const w = f.w + SPIN
 
@@ -70,7 +89,7 @@ const sorted = (k: number, ahead: vec2) => {
       count = abs(vec4(heading.at(vec2(5 + HOMES + n, 0))).x - k + HOMES) < 0.5 && j > -1 ? j + 22 : count
     } else {
       // What a paddock or a pier holds is drawn over it.
-      const far = dot(vec4(heading.at(vec2(5 + n, 0))).xy, ahead) + ((n > 28 && n < 30) || (n > 34 && n < 37) ? 0.25 : 0) + n * 0.0001
+      const far = dot(vec4(heading.at(vec2(5 + n, 0))).xy, ahead) + (n === 29 || (n > 34 && n < 37) ? 0.25 : 0) + n * 0.0001
       mine = j < 0 ? far : mine
       count += far > mine ? 1 : 0
     }
@@ -99,6 +118,8 @@ export const OVERHEAD = vec3(HEADING.yzw)
 /** Where the camera is, and its heading. */
 export const EYE = vec3(CAMERA.xyz)
 export const YAW = CAMERA.w
+/** The flight draws just the window. The fixed view needs a wider frame for panning. */
+export const MARGIN = 1
 /** The camera's right and forward, both level: it turns but does not roll or tip. */
 export const RIGHT = vec3(TURN.x, 0, -TURN.y)
 export const AHEAD = vec3(TURN.y, 0, TURN.x)

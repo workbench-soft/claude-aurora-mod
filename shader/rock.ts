@@ -12,7 +12,7 @@ import { noise2 } from './noise'
 import { rockTile, TILE } from './rocktile'
 import { SNOWLINE } from './seasons'
 
-const SCALE = 0.4
+const SCALE = 0.36
 /** One read of the tile, `span` world units to a tile. The smaller copy is picked by how many of the tile's texels one texel of this buffer covers at the distance `t`. */
 const tileAt = (q: vec2, span: number, t: number) =>
   vec4(rockTile.sample(vec2(q / span), log(max((t * TILE) / (span * 1.5 * size.y * SCALE), 0.001)) * 1.44 - 0.5))

@@ -5,7 +5,7 @@ import { buffer, clamp, floor, max, mix, size, vec2, vec4 } from 'claude-code/sh
 import type { Buffer } from 'claude-code/shader'
 import { HORIZON } from './drift'
 import { EYE } from './flight'
-import { COLUMNS, depthOf, PLANES, RUNS, skyline, strata } from './strata'
+import { COLUMNS, PLANES, RUNS, skyline, strata } from './strata'
 
 export const land: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 }, p => {
   const slope = (p.uv.y - HORIZON) / 1.5
@@ -27,7 +27,7 @@ export const land: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 }, 
     const crest = skyline.at(vec2(floor(p.uv.x * COLUMNS), RUNS - 1)).y
     const width = 2 / (1.5 * size.y)
 
-    return vec4(depthOf(crest), clamp(1 - (slope - last) / width, 0, 1), 0, 0)
+    return vec4(crest, clamp(1 - (slope - last) / width, 0, 1), 0, 0)
   }
   let above = vec4(strata.sample(vec2(p.uv.x, (max(hi * 8 - 1, 0) + 0.5) / PLANES), 0))
   let below = vec4(above)
@@ -45,12 +45,12 @@ export const land: Buffer = buffer({ scale: 0.6, filter: 'linear', float: 16 }, 
       }
     }
   }
-  const from = depthOf(above.z)
-  const to = depthOf(below.z)
+  const from = above.z
+  const to = below.z
   const gapAbove = EYE.y + slope * from - above.x
   const gapBelow = EYE.y + slope * to - below.x
   // Between two columns the search can land on a run its blend never dips under: take the run's crest.
-  const depth = found > 0.5 ? mix(from, to, clamp(gapAbove / max(gapAbove - gapBelow, 0.000001), 0, 1)) : depthOf(top.z)
+  const depth = found > 0.5 ? mix(from, to, clamp(gapAbove / max(gapAbove - gapBelow, 0.000001), 0, 1)) : top.z
 
   return vec4(depth, 1, 0, 0)
 })

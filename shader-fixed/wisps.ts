@@ -31,8 +31,10 @@ const WISP = step01(0.6 - hash1(WISP_SLOT * 7.7)) * WANDERERS * NIGHT * (1 - STO
 export const wisps = (X: number, Y: number, W: number) => {
   let col = vec3(0)
   if (BALL > 0) {
-    const x = W * (0.2 + 0.6 * hash1(BALL_SLOT * 2.7)) + (hash1(BALL_SLOT * 4.1) - 0.5) * 0.24 * BALL_AGE + 0.01 * (noise1(T * 1.7) - 0.5)
-    const y = 0.12 + 0.12 * hash1(BALL_SLOT * 3.9) + 0.012 * sin(T * 2.3) + 0.015 * (noise1(T * 1.3 + 9) - 0.5)
+    const seed = vec3(hash1(BALL_SLOT * vec3(2.7, 4.1, 3.9)))
+    const drift = vec2(noise1(vec2(T * 1.7, T * 1.3 + 9)))
+    const x = W * (0.2 + 0.6 * seed.x) + (seed.y - 0.5) * 0.24 * BALL_AGE + 0.01 * (drift.x - 0.5)
+    const y = 0.12 + 0.12 * seed.z + 0.012 * sin(T * 2.3) + 0.015 * (drift.y - 0.5)
     col = vec3(col + vec3(1, 0.78, 0.5) * BALL * orb(X, Y, vec2(x, y), 0.005))
   }
   if (WISP > 0) {

@@ -3,19 +3,19 @@
 import { clamp, dot, exp, length, max, min, mix, normalize, pow, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { ELEV, MOON, NIGHT, SUN, SUN_COLOR } from './daylight'
 import { litAt, veilAt } from './figurelight'
-import { banks, fogAt, fogTint } from './fog'
+import { fogAt, fogTint } from './fog'
 import { EYE } from './flight'
-import { canopy, forestFloor } from './forest'
+import { forestFloor } from './forest'
 import { land } from './land'
 import { noise2 } from './noise'
-import { meadowOn, patchAt, rockmap, roughly } from './rock'
+import { meadowOn, rockmap, roughly } from './rock'
 import { settled } from './roads'
 import { AURORA_SEASON, AUTUMN_GOLD, GREEN, SNOWLINE } from './seasons'
 import { wetted } from './water'
 import { AURORA_POWER } from './weather'
 
 /** rgb the lit land, a how much of the pixel it covers. `ray` is the lens ray, `sky` the sky behind, for the haze. */
-export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
+export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3, fogDensity: number) => {
   const found = vec4(land.sample(uv))
   if (found.y <= 0) {
     return vec4(0)
@@ -29,9 +29,14 @@ export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   const snow = smoothstep(1.4, 1.8, surface.z)
   const tone = min(surface.z, 1.3)
   const steep = smoothstep(0.8, 0.45, n.y)
-  const patch = patchAt(vec2(pos.xz))
+  // Keep a single copy of the sampler for the meadow, grain and two scales of canopy.
+  let field = vec4(0)
+  for (let i = 0; i < 4; i += 1) {
+    field = vec4(field.yzw, noise2(vec2(pos.xz * (i < 1 ? 0.55 : i < 2 ? 9 : i < 3 ? 28 : 75))))
+  }
+  const patch = field.x
   const mead = meadowOn(n.y, height, patch)
-  const grain = noise2(vec2(pos.xz * 9))
+  const grain = field.y
   // Bare rock, warm in one place and cool in the next.
   const rock = vec3(vec3(0.17, 0.16, 0.14) * tone * mix(vec3(1.2, 1, 0.82), vec3(0.93, 0.98, 1), smoothstep(0.35, 0.65, patch)))
   let meadow = vec3(mix(vec3(0.06, 0.05, 0.035), vec3(0.05, 0.1, 0.025), GREEN))
@@ -40,7 +45,7 @@ export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   albedo = vec3(forestFloor(albedo, height, n.y, grain))
   // The forest, its crowns fading to an even dark green with distance; larches turn gold in autumn.
   const far = smoothstep(10, 30, t)
-  const crown = canopy(pos.xz)
+  const crown = smoothstep(0.3, 0.75, field.z * 0.55 + field.w * 0.45)
   const forest = max(surface.w, 0)
   const tree = forest * mix(crown, 0.75, far)
   const pine = vec3(mix(vec3(0.008, 0.022, 0.014), vec3(0.17, 0.08, 0.02), AUTUMN_GOLD * smoothstep(0.55, 0.65, grain)))
@@ -68,7 +73,7 @@ export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   col = vec3(mix(col, sky, 1 - exp(-0.04 * t)))
   // A thin veil of mist on the lower slopes of the range softens it.
   col = vec3(mix(col, sky, 0.42 * veilAt(height, t)))
-  col = vec3(mix(col, fogTint(sky), fogAt(height, t, banks.sample(uv).x)))
+  col = vec3(mix(col, fogTint(sky), fogAt(height, t, fogDensity)))
 
   // The land ends behind the front range, its low ground first: past it the far ranges show.
   const low = smoothstep(21, 29, t) * smoothstep(1.5, 0.7, height)

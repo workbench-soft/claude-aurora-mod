@@ -3,7 +3,7 @@
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
 // The state sits here, in six texels, stepped each frame. Texel 3 counts the seconds since the first frame, for the opening tilt. Texel 4 eases the zoom: the band's wheel (`zoom` in `values`) plus drags on the bare backdrop, kept in texel 5.
-import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sign, sin, smoothstep, still, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
@@ -12,9 +12,9 @@ const EDGE = 0.7
 const GRAB = 2.4
 const SPEED = 0.12
 
-/** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
-const push = (m: number, at: number) => {
-  const way = m > 0 ? 1 : -1
+/** The pan along each axis: full speed at the window's edge, none at the scene's limit. */
+const push = (m: vec2, at: vec2) => {
+  const way = sign(m)
 
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
@@ -42,7 +42,7 @@ export const lean: Buffer = buffer({ size: [6, 1], float: 32, filter: 'nearest' 
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
   // A held press turns the edge push off. Across, the pan follows the drag the way the land does, and a fling coasts on, slowing over about a second.
-  const want = vec2(vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - sweep.z))
+  const want = vec2(push(m, pan.xy) * (1 - sweep.z))
   const flung = clamp((-sweep.x * GRAB) / max(step, 0.001), -3, 3)
   const coast = vec2(pan.zw + vec2(want - pan.zw) * vec2(1 - exp(-step / 1.1), 1 - exp(-step / 0.5)))
   // While held, the speed follows the drag over a few frames, so the fling on release is the hand's last speed, not one frame's jitter.

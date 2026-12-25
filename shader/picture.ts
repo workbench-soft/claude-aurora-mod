@@ -5,7 +5,7 @@ import { SHEET, SHEET_FROM, SHEET_TALL } from './sheet'
 
 /** The picture `frame` of `row` at `p` on the body, mixed with the picture `other` by `blend`, and softened over `soft`. */
 export const plate = (p: vec2, row: number, frame: number, other: number, blend: number, soft: number) => {
-  const at = vec2((p - cornerOf(row) - vec2(row > 5 && row < 7 ? 0.77 : 0, 0)) * DOTS)
+  const at = vec2((p - cornerOf(row) - vec2(row === 6 ? 0.77 : 0, 0)) * DOTS)
   let sum = vec4(0)
   // Four reads round the spot. Between two pictures some of them read the one and the rest the other.
   for (let k = 0; k < 4; k += 1) {

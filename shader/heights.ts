@@ -2,11 +2,11 @@
 // camera, so a knife edge falls between their samples differently each frame and a summit would bob. Here each
 // point holds the highest ground within a small reach, so some sample always stands on a crest's full height.
 //   heights: x and z the highest ground in 2 by 2 points, as eighths and the rest, so 16 bits hold it finely near
-//   the camera; y the highest in 3 by 3 points, w in 4 by 4
+//   the camera; y the highest in 3 by 3 points at every distance
 // The rows past the map hold the figures' pictures (`plates`, `sheet`).
-import { buffer, floor, max, mix, vec2, vec3, vec4 } from 'claude-code/shader'
+import { buffer, floor, max, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
-import { ATLAS_CORNER, ATLAS_SPAN, mapped, PLAIN } from './atlas'
+import { ATLAS_CORNER, ATLAS_SPAN } from './atlas'
 import { plateAt } from './plates'
 import { ground } from './terrain'
 
@@ -21,28 +21,24 @@ export const heights: Buffer = buffer({ once: true, size: [1200, 2048], float: 1
   const at = vec2(ATLAS_CORNER + ((p.cell + 0.5) / HEIGHTS_SIZE) * ATLAS_SPAN)
   let two = -1000
   let three = -1000
-  let four = -1000
-  for (let k = 0; k < 16; k += 1) {
-    const i = k - 4 * floor(k / 4) - 1
-    const j = floor(k / 4) - 1
+  for (let k = 0; k < 9; k += 1) {
+    const j = floor(k / 3)
+    const i = k - 3 * j
     const g = ground(vec2(at + (vec2(i, j) * ATLAS_SPAN) / HEIGHTS_SIZE), 0)
-    four = max(four, g)
-    if (i > -0.5 && j > -0.5) {
-      three = max(three, g)
-      if (i < 1.5 && j < 1.5) {
-        two = max(two, g)
-      }
+    three = max(three, g)
+    if (i < 1.5 && j < 1.5) {
+      two = max(two, g)
     }
   }
 
   const eighths = floor(two * 8) / 8
 
-  return vec4(eighths, three, two - eighths, four)
+  return vec4(eighths, three, two - eighths, 0)
 })
 
-/** The reaches are centred half a point past their own point: read them there. Past the map, the level plain. */
+/** Figures and trees stay inside the map. Only the planes in `strata` need its edge fade. */
 export const heightsAt = (xz: vec2) => {
-  const wide = vec4(heights.sample(vec2(((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE) * vec2(1, 1184 / 2048)), 0))
+  const wide = vec4(heights.sample(vec2(((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE) * vec2(1, HEIGHTS_SIZE.y / 2048)), 0))
 
-  return vec4(mix(vec3(PLAIN), vec3(wide.x + wide.z, wide.yw), mapped(xz)), 0)
+  return vec4(wide.x + wide.z, wide.y, 0, 0)
 }

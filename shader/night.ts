@@ -21,9 +21,9 @@ export const starTexel = (c: vec2) => {
   let near = 0.4
   // A row holds four stars, each its place times 4 plus its colour. They come brightest first, so a star's place in the list gives its magnitude.
   for (let i = 0; i < STAR_ROWS; i += 1) {
-    const row = vec4(STARS.at(STAR_FROM + i))
+    const row = vec4(floor(STARS.at(STAR_FROM + i) * 100000 + 0.5))
     for (let k = 0; k < 4; k += 1) {
-      const v = k < 1 ? row.x : k < 2 ? row.y : k < 3 ? row.z : row.w
+      const v = row[k]!
       const p = floor(v / 4)
       const a = floor(p / 256)
       let dx = a * 0.352 - here.x

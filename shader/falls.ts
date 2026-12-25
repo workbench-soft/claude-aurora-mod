@@ -18,12 +18,13 @@ export const fallsOver = (under: vec4, pos: vec3, n: vec3, grain: number) => {
   const from = vec2(pos.xz - head)
   const along = dot(from, down) / run
   // It winds down the face, and its width swells and thins from ledge to ledge.
-  const wander = 0.09 * (noise1(along * 5 + seed) - 0.5) + 0.025 * (noise1(along * 19 + seed) - 0.5)
+  const bends = vec3(noise1(vec3(along * 5 + seed, along * 19 + seed, along * 8 + seed + 3)))
+  const wander = 0.09 * (bends.x - 0.5) + 0.025 * (bends.y - 0.5)
   const off = from.x * down.y - from.y * down.x + wander * smoothstep(0, 0.25, along)
   const flow = mix(FALLS, 0.55, COLD)
   const steep = smoothstep(0.93, 0.6, n.y)
   // A drop fans out into a veil, and a ledge gathers it back into a stream.
-  const wide = (0.01 + 0.022 * along) * (0.5 + 0.5 * flow) * (0.6 + 0.8 * noise1(along * 8 + seed + 3)) * (1 + 1.5 * steep)
+  const wide = (0.01 + 0.022 * along) * (0.5 + 0.5 * flow) * (0.6 + 0.8 * bends.z) * (1 + 1.5 * steep)
   const ends = smoothstep(0, 0.12, along) * smoothstep(1, 0.96, along) * smoothstep(0, 0.15, flow)
   // Long streaks that run down with the water, and strands that part round the rock.
   const speed = T * (0.5 + 1.6 * steep) * (1 - COLD)

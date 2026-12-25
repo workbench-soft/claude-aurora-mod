@@ -1,4 +1,4 @@
-// Packs the brightest real stars into shader-fixed/stars.ts for the fixed view and shader/stars.ts for the flight view.
+// Packs stars into shader-fixed/stars.ts and shader/ways.ts. Flight reads the row numbers from shader/stars.ts.
 // Its input is the Yale Bright Star Catalogue as d3-celestial ships it (data/stars.6.json), kept out of the repo:
 //   node scripts/pack-stars.mts <stars.6.json>
 // The sky is turned so the Milky Way band of shader-fixed/milkyway.ts runs where it really runs among the stars.
@@ -17,8 +17,8 @@ if (!input) {
 const FIXED = 177
 /** Stars the flight view holds, in the rows after its routes: what its data cap leaves room for. */
 const FLIGHT = 84
-/** The routes' rows in the flight view's table (`WAY` in shader/ways.ts): 5 routes of 19 stops. */
-const ROUTE_ROWS = 95
+/** `pack-parts.mts` stores 2 of the 70 stops per row before the stars. */
+const ROUTE_ROWS = 35
 const rad = Math.PI / 180
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
@@ -49,7 +49,7 @@ const stars = features
   .sort((a, b) => a.mag - b.mag)
 
 // A star in 20 bits: its place in 18 (bearing 10, height 8, both in 0.352 degrees) and its colour in 2 (B-V from -0.4 in steps of 0.64).
-// Four stars go in a row, the brightest first: `starTexel` works out a star's magnitude from its place in the list, right to about 0.2.
+// A fraction costs fewer bits than an integer. `starTexel` recovers the integer and estimates magnitude from rank.
 type Star = (typeof stars)[number]
 const place = (s: Star) => (Math.round(((s.az / (2 * Math.PI) + 1) % 1) * 1024) % 1024) * 256 + Math.min(255, Math.round((s.alt / (Math.PI / 2)) * 256))
 const colour = (s: Star) => Math.min(3, Math.max(0, Math.floor(Math.round((s.bv + 0.4) / 0.16) / 4)))
@@ -57,7 +57,7 @@ const pack = (list: Star[]) => {
   const numbers = list.map(s => place(s) * 4 + colour(s))
   const rows: string[] = []
   for (let i = 0; i < numbers.length; i += 4) {
-    rows.push(`[${[0, 1, 2, 3].map(k => numbers[i + k] ?? numbers[i]).join(', ')}]`)
+    rows.push(`[${[0, 1, 2, 3].map(k => (numbers[i + k] ?? numbers[i]) / 100000).join(', ')}]`)
   }
   return rows
 }

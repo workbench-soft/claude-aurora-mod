@@ -26,7 +26,7 @@ const blocker = (at: vec2, ahead: number) => {
 }
 
 export const crowd = shapes(
-  { count: 4, instances: PLACED, cover: 0.1, draw: 'strip', blend: 'over' },
+  { count: 4, instances: PLACED, cover: 0.2, draw: 'strip', blend: 'over' },
   (vertex, instance) => {
     const who = placed(vertex, instance)
     // The flight's lens with the horizon at 0.29, on the baked frame, which is `MARGIN` wider and `MARGIN_Y` taller; then back through `landUV` to the screen.

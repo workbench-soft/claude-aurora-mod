@@ -2,7 +2,7 @@
 //   rockTile: x and y the slope of the rock's height across the tile, z the height, w a soft noise
 import { abs, buffer, clamp, dot, floor, fract, length, max, mod, pow, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
-import { blended, corners, hash2 } from './noise'
+import { blended, corners, hashOffsets } from './noise'
 
 /** Value noise whose lattice wraps every `period` cells, so the tile's edges meet. */
 const wrapped = (v: vec2, period: number) => {
@@ -10,7 +10,7 @@ const wrapped = (v: vec2, period: number) => {
   const f = vec2(fract(v))
   const u = vec2(f * f * (3 - 2 * f))
 
-  return blended(corners(vec2(mod(vec2(i.x + vec2(0, 1)), vec2(period)) + period), vec2(mod(vec2(i.y + vec2(0, 1)), vec2(period)) + period)), u)
+  return blended(corners(vec4(mod(i.xyxy + vec4(0, 0, 1, 1), period) + period)), u)
 }
 /** Two soft noises, at `uv` and half a tile off. The loops here stand for a row of calls: an engine copies a function's code at every call. */
 const softTiles = (uv: vec2) => {
@@ -34,12 +34,14 @@ const blocks = (v: vec2, period: number) => {
   for (let k = 0; k < 9; k += 1) {
     const cell = vec2(k - 3 * floor(k / 3) - 1, floor(k / 3) - 1)
     const id = vec2(mod(vec2(i + cell), vec2(period)) + period)
-    const c = vec2(cell + vec2(hash2(id), hash2(vec2(id + 17.3))) * 0.8 + 0.1 - f)
+    const shifts = vec4(0, 17.3, 5.1, 9.7)
+    const draws = vec4(hashOffsets(id, shifts, shifts))
+    const c = vec2(cell + draws.xy * 0.8 + 0.1 - f)
     const d = length(c)
     if (d < d1) {
       d2 = d1
       d1 = d
-      top = 0.7 + 0.6 * dot(vec2(vec2(hash2(vec2(id + 5.1)), hash2(vec2(id + 9.7))) - 0.5), c)
+      top = 0.7 + 0.6 * dot(vec2(draws.zw - 0.5), c)
     } else if (d < d2) {
       d2 = d
     }

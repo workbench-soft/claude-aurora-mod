@@ -1,12 +1,40 @@
-// Writes the buildings' solids, each shape's row and the village's plots into the rows after the stars, in shader/ways.ts and
-// shader-fixed/stars.ts. Each view has room for one table, so shader/solids.ts reads them from the stars' table. Run it again after
-// a change here, and after scripts/pack-stars.mts. It prints the numbers that shader/solids.ts names:
-//   node scripts/pack-parts.mts
+// Packs the flight routes before the stars, then the buildings, limbs, plots and finds in both views.
+// Run after editing this file or running scripts/pack-stars.mts. The counts are in shader/roster.ts and shader/solids.ts.
+//   node scripts/pack-parts.mts          writes both tables
+//   node scripts/pack-parts.mts --check  fails if the routes or parts are out of date
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { STAR_FROM } from '../shader/stars.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+/** The 5 laps share their ends and some return legs. `way` in shader/flight.ts retraces those stops. */
+const STOPS: [x: number, height: number, z: number, heading: number][] = [
+  // Each lap starts at the first 2 stops and ends at the third.
+  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-2.5, 1.7, 1.2, 0.3],
+  // Figure of eight.
+  [-0.8, 2.3, 9, 0], [-1, 3, 13.4, 0.1], [-1.3, 2.4, 16.6, 0.5], [0.8, 3, 17.7, 0.5], [3, 3.6, 17.8, -0.2],
+  [6.1, 2.5, 15.2, -0.9], [7.9, 1.9, 11, -1.4], [6.2, 1.6, 7, -0.9], [2.6, 1.6, 5, -0.4], [-0.6, 1.9, 7.5, -0.1],
+  [-1, 3, 13, 0], [-1.9, 2.8, 15.9, -0.6], [-4.9, 3.5, 15, -1.2], [-7.6, 2.3, 12.6, -0.3], [-8.4, 1.9, 8.6, 0.8],
+  [-6, 1.7, 4.6, 0.6],
+  // Left summit, saddle and river.
+  [-3.2, 1.8, 4.4, 0.4], [-1, 3, 13.2, 0], [-1.4, 1.5, 10.9, 0.2], [-2.2, 0.8, 9.4, 0.3], [-0.2, 0.8, 9.5, 1],
+  [2.4, 0.8, 9.6, 1.2], [4.8, 1.3, 9.4, 0.6], [6, 1.8, 7.4, -0.4], [3.6, 1.7, 5, -0.6], [0.8, 2.3, 3.6, -0.2],
+  [-1.2, 2.3, 2.4, 0.1],
+  // Right summit and lake.
+  [-2.4, 2, 11.6, 0.6], [-3.6, 0.9, 9.9, 0.9], [-1.6, 0.7, 9.5, 0.6], [0.2, 1, 8.9, -0.1],
+  [0.4, 1.9, 7, -0.4], [-0.6, 2.5, 5, -0.2], [-1.6, 2.4, 3.4, 0], [-2.2, 2, 2.2, 0.2],
+  // Valley behind home.
+  [1, 2, 5, 2], [1, 2, 2, 3], [0, 2, -2, 3], [0, 1, -6, 3], [-0.5, 1, -9, 3],
+  [-0.5, 1, -12, 3], [-1, 1, -14, 3], [-1, 1, -17, 3], [-1, 1, -19, 2], [0, 2, -17, 1],
+  [0, 2, -14, 0], [0, 2, -9, 0], [0, 2, -6, 0], [0, 2, -3, 0], [-1, 2, 0, 0], [-2, 2, 1, 0],
+  // Over the climbers' flag.
+  [-0.8, 2.4, 8, -0.1], [-1.2, 3.1, 10.6, -0.3], [-1.4, 3.8, 11.9, -0.8], [-2.2, 4.2, 12.2, -0.6], [-3.1, 4.4, 12.3, -0.1],
+  [-4, 4.3, 12.5, 0.5], [-4.7, 4.2, 13.3, 1.2], [-4.9, 4.4, 14.3, 1.5], [-4.3, 4.8, 15.4, 0.9], [-2.6, 4.6, 15.6, 0.2],
+  [-1.6, 4.3, 14.6, -0.6], [-1, 3.5, 12.6, -1], [-0.6, 2.8, 10, -0.5], [-1, 2.4, 7, -0.2], [-1.6, 2.1, 4.6, 0],
+  [-2.1, 1.9, 2.8, 0.2],
+]
 
 /** A box with a roof, in fiftieths of the building's length: its middle along and across (below 0 is the front), half its length and half its width,
  * its foot, its eaves, and how steeply the roof falls to its long sides and to its ends, in quarters. The app counts a number by its digits, and 0 to 8 are free. */
@@ -68,6 +96,13 @@ const SHAPES: Shape[] = [
     [24, 0, 0, 14, -8, 6, 0, 0],
     [0, -14, 24, 0, -8, 6, 0, 0],
   ] },
+  { name: 'the old temple', scale: 22, long: 26, deep: 18, top: 60, walled: 2, solids: [
+    [0, 0, 18, 13, -8, 9, 5, 0], // the hall under its steep roof
+    [0, 0, 11, 6, 9, 30, 8, 0], // the raised roof on it
+    [18, 0, 5, 5, -8, 10, 6, 0], // the porch
+    [18, 0, 2, 0, 20, 26, 0, 12], // carved heads on the gables' ends
+    [-12, 0, 2, 0, 42, 48, 0, 12],
+  ] },
 ]
 /** The village's plots, numbers 46 and up of `roster`: east and north of the headland's middle in twentieths of a unit, the turn of the long side in
  * tenths of a radian, and the building's kind (`houses`). */
@@ -95,25 +130,114 @@ const PLOTS: [east: number, north: number, turn: number, kind: number, what: str
   [-10, -4, 0, 0, 'the flag before the hall'],
 ]
 
-const solids = SHAPES.flatMap(s => s.solids)
-let first = 0
-const shapes = SHAPES.flatMap(s => {
-  const row = [`  // ${s.name}\n  [${first}, ${s.solids.length + s.walled}, ${s.scale}, ${s.top}],\n`, `  [${s.long}, ${s.deep}, ${s.walled}, 0],\n`]
-  first += s.solids.length
+/** Start and end of each carved limb in hundredths of the figure. Each god has 8 limbs. */
+const LIMBS: [x: number, y: number, z: number, radius: number, endX: number, endY: number, endZ: number, tip: number][] = [
+  // Odin: beard, spear and its head, a raven on each shoulder, the hat's crown, the arm with the spear and the other on his breast.
+  [3, 75, 8, 5, 6, 54, 10, 1],
+  [20, 3, 8, 1, 20, 90, 8, 1],
+  [20, 90, 8, 4, 20, 101, 8, 0],
+  [14, 75, 2, 4, 20, 69, 2, 1],
+  [14, 80, 2, 3, 19, 80, 2, 0],
+  [2, 88, 3, 7, -1, 97, 3, 2],
+  [9, 63, 5, 5, 20, 54, 8, 4],
+  [-9, 63, 5, 5, -2, 45, 12, 4],
+  // Thor: beard, the hammer's head over his own and its shaft, legs apart, an iron cap, both upper arms, the lifted forearm and the hand at the belt.
+  [0, 75, 7, 6, 0, 60, 10, 2],
+  [9, 95, 4, 6, 26, 95, 4, 6],
+  [18, 72, 5, 2, 18, 95, 4, 2],
+  [6, 30, 2, 7, 8, 6, 2, 6],
+  [0, 83, 3, 7, 0, 86, 2, 6],
+  [10, 65, 2, 6, 20, 60, 4, 5],
+  [20, 60, 4, 5, 18, 80, 5, 4],
+  [-20, 60, 4, 5, -7, 43, 10, 4],
+  // Freyja: braids, a band round her hair, her necklace, a cat sitting on each side, folded arms and the cats' ears.
+  [5, 80, 6, 3, 6, 45, 10, 2],
+  [0, 84, 2, 7, 0, 86, 2, 7],
+  [0, 65, 8, 3, 3, 66, 8, 2],
+  [22, 7, 5, 7, 20, 20, 5, 4],
+  [19, 26, 7, 5, 18, 26, 9, 4],
+  [9, 62, 3, 4, 1, 45, 12, 3],
+  [22, 28, 7, 2, 22, 34, 7, 0],
+  [16, 28, 7, 2, 15, 34, 7, 0],
+]
+/** The app's cap on numbers charges 3.8 less than 38, so sizes go into the table in tenths. */
+const tenth = (n: number) => {
+  const hundredths = Math.round(n * 100)
+  if (!Number.isSafeInteger(hundredths) || hundredths / 100 !== n) throw Error(`Cannot store ${n} in hundredths`)
+  return hundredths / 1000
+}
+/** Rounding the tenths recovers a. The signed remainder in thousandths gives b. */
+const paired = (a: number, b: number) => {
+  if (!Number.isInteger(a) || !Number.isInteger(b) || Math.abs(b) >= 50) throw Error(`Cannot pack ${a} and ${b}`)
+  return (100 * a + b) / 1000
+}
+if (STOPS.length !== 2 * STAR_FROM) throw Error(`${STOPS.length} stops do not fit the ${STAR_FROM} route rows before the stars`)
+const routes: string[] = []
+for (let i = 0; i < STOPS.length; i += 2) {
+  const [x, y, z, w] = STOPS[i]
+  const [u, v, s, t] = STOPS[i + 1]
+  routes.push(`  [${paired(x * 10, y * 10)}, ${paired(z * 10, w * 10)}, ${paired(u * 10, v * 10)}, ${paired(s * 10, t * 10)}],\n`)
+}
+/** The shrines and the hidden finds, number 71 and up of `roster`: x and z in the world, what it is (`cast`) and its size, below 0 for one that comes
+ * only now and then. Where each shows is in specs/hidden-finds.md. */
+const FINDS: [x: number, z: number, kind: number, size: number][] = [
+  [-7.1, 13.95, 3, 0.3],
+  [6.65, 13.75, 4, 0.3],
+  [-3, 9, 5, -0.26],
+  [-4.2, 9, 6, 0.16],
+  [-3, 13, 7, 0.07],
+  [-3, 13, 7, 0.07],
+  [-5.25, 13.45, 10, 0.26],
+  [-1.05, 12.2, 0, 0.1],
+  [1.3, 12.3, 8, 0.16],
+  [-2, 8.6, 9, -0.24],
+]
 
-  return row
+const solids: string[] = []
+const shapes = SHAPES.map(s => {
+  const first = solids.length
+  for (const [i, [x, z, long, wide, foot, eaves, falls, ends]] of s.solids.entries()) {
+    if (long + (i < s.walled ? 2 : 0) >= 30) throw Error(`${s.name}: half length overlaps the rail marker`)
+    // Eaves use hundredths so a wall meets the slope of its overhanging roof exactly.
+    if (i < s.walled) {
+      solids.push(`  [${paired(long, x)}, ${paired(wide, z)}, ${paired(foot, 0)}, ${paired(2 * eaves + Math.max(falls, ends), 0)}],\n`)
+      solids.push(`  [${paired(long + 2, x)}, ${paired(wide + 2, z)}, ${paired(eaves - 1, falls)}, ${paired(2 * eaves, ends)}],\n`)
+    } else {
+      // 30 marks a part without a separate roof. Even a rail with zero width needs a thin edge.
+      solids.push(`  [${paired(long + 30, x)}, ${paired(wide, z)}, ${paired(foot, falls)}, ${paired(2 * eaves, ends)}],\n`)
+    }
+  }
+  return `  // ${s.name}\n  [${paired(first, solids.length - first)}, ${tenth(s.scale)}, ${tenth(s.top)}, ${paired(s.long, s.deep)}],\n`
 })
 const rows = [
-  ...solids.flatMap(s => [`  [${s.slice(0, 4).join(', ')}],\n`, `  [${s.slice(4).join(', ')}],\n`]),
+  ...solids,
   ...shapes,
-  ...PLOTS.map(([a, b, c, d, what]) => `${what && `  // ${what}\n`}  [${a}, ${b}, ${c}, ${d}],\n`),
+  // Centre the small fields on 4. Only the end depth needs the third decimal place.
+  ...LIMBS.map(([a, b, c, d, e, f, g, h]) => `  [${paired(a, (c - 4) * 10)}, ${paired(b, (d - 4) * 10)}, ${paired(e, g - 4)}, ${paired(f, (h - 4) * 10)}],\n`),
+  ...PLOTS.map(([a, b, c, d, what]) => `${what && `  // ${what}\n`}  [${tenth(a)}, ${tenth(b)}, ${tenth(c)}, ${d}],\n`),
+  ...FINDS.map(([x, z, what, size]) => `  [${tenth(x)}, ${tenth(z)}, ${what}, ${size}],\n`),
 ]
 const START = "  // The buildings' solids, written by scripts/pack-parts.mts.\n"
 for (const file of ['shader/ways.ts', 'shader-fixed/stars.ts']) {
   const path = join(root, file)
-  const code = readFileSync(path, 'utf8')
+  const current = readFileSync(path, 'utf8')
+  let code = current
+  if (file === 'shader/ways.ts') {
+    const marker = 'export const WAY = table([\n'
+    const start = code.indexOf(marker)
+    const stars = code.indexOf('  // The real stars, written by scripts/pack-stars.mts.')
+    if (start < 0 || stars <= start) throw Error(`${file}: cannot find the flight routes`)
+    code = code.slice(0, start + marker.length) + routes.join('') + code.slice(stars)
+  }
   const end = code.indexOf('\n])\n') + 1
   const from = code.indexOf(START)
-  writeFileSync(path, code.slice(0, from < 0 ? end : from) + START + rows.join('') + code.slice(end))
+  if (!end || from >= end) throw Error(`${file}: cannot find the end of the star table`)
+  const out = code.slice(0, from < 0 ? end : from) + START + rows.join('') + code.slice(end)
+  if (!process.argv.includes('--check')) {
+    writeFileSync(path, out)
+  } else if (current !== out) {
+    console.error(`${file} is out of date: run node scripts/pack-parts.mts`)
+    process.exit(1)
+  }
 }
-console.log(`SOLID_COUNT ${solids.length}, SHAPE_COUNT ${SHAPES.length}, ${PLOTS.length} plots, ${rows.length} rows, the largest shape with its roofs ${Math.max(...SHAPES.map(s => s.solids.length + s.walled))}`)
+console.log(`SOLID_COUNT ${solids.length}, SHAPE_COUNT ${SHAPES.length}, ${PLOTS.length} plots, ${FINDS.length} finds, ${rows.length} rows, the largest shape with its roofs ${Math.max(...SHAPES.map(s => s.solids.length + s.walled))}`)

@@ -15,7 +15,11 @@ export const cirrus = (rd: vec3, under: vec4) => {
   }
   const at = vec2(rd.xz / (rd.y + 0.15))
   const along = vec2(at.x * 0.8 + at.y * 0.6, at.y * 0.8 - at.x * 0.6)
-  const streak = fbm2(vec2(along.x * 0.35 + T * 0.002, along.y * 2.6)) * 0.7 + fbm2(vec2(along.x * 1.2, along.y * 7)) * 0.3
+  let streak = 0
+  for (let k = 0; k < 2; k += 1) {
+    const at = k < 1 ? vec2(along.x * 0.35 + T * 0.002, along.y * 2.6) : vec2(along.x * 1.2, along.y * 7)
+    streak += fbm2(at) * (k < 1 ? 0.7 : 0.3)
+  }
   const cover = smoothstep(0.78 - 0.3 * CIRRUS, 1 - 0.3 * CIRRUS, streak) * smoothstep(0.02, 0.25, rd.y)
 
   return vec4(mix(under, vec4(LIGHT, 1), cover * 0.5))
