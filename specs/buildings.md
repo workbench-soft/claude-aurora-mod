@@ -40,7 +40,7 @@ In app captures of 2D, Parked and Flight by day:
 
 - **Order** falling snow, rain and fireflies in the flight are drawn before the figures, so they pass behind them. The 2D view lays its veil of weather over the figures.
 - **Cover** the app drops a whole draw once its cards fill more than its `cover`. The cards now count at the picture's sharpness, so `cover` is 0.25 in 2D and 0.15 in Parked and Flight. At a sharpness of 0.51 that allows about 0.58 of the window.
-- **Close by** a card that would fill the window fades out and is then left out. The fade is short: with a long one, two houses near the parked camera stayed half see-through. Cards off to the side are left out too. A sweep of the 21 minute flight peaks at 0.573 of the window, at 958 seconds, so the limit holds with little to spare.
+- **Close by** a card that would fill the window fades out and is then left out. The fade is short: with a long one, two houses near the parked camera stayed half see-through. Cards off to the side are left out too. A sweep of the 21 minute flight peaks at 0.51 of the window, at 959 seconds. `CLOSEST` in `shader/sketch.ts` sets how near a card may come: nearer in Parked and 2D, where the camera stands still. Beasts have wide cards, so they go sooner.
 - **Packed size** the flight sits just under 65,536 bytes. A new part needs an old one to go.
 - **Sharpness** 0.70 in 2D, from 0.76. 0.51 in Parked and Flight, from 0.54. The app refuses a shader under 0.50.
 - **Sun only** the moon throws no building shadow.

@@ -8,7 +8,7 @@ import { ELEV, SUN } from './daylight'
 import { AHEAD, EYE, RIGHT } from './flight'
 import { heightsAt } from './heights'
 import { cardOf, CAST } from './roster'
-import { narrowest } from './sketch'
+import { narrowest, CLOSEST } from './sketch'
 
 /** The buildings of `roster`: 22 to 37, 42 to 53 and the hut, 9. */
 const BUILDINGS = 29
@@ -39,5 +39,5 @@ export const placed = (vertex: number, instance: number) => {
   const far = dot(mid, AHEAD)
   const depth = dot(from, AHEAD)
 
-  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(x, y, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale > (flat ? 0.14 : 0.21) * far || abs(dot(mid, RIGHT)) > (size.x / (3 * size.y)) * far + (flat ? 3 : 1.3) * who.scale || (flat && ELEV < 0) }
+  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(x, y, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale * (flat ? 1.5 : (who.kind > 7.5 || (who.kind > 1.5 && who.kind < 3.5)) ? 1.35 : 1) > CLOSEST * far || abs(dot(mid, RIGHT)) > (size.x / (3 * size.y)) * far + (flat ? 3 : 1.3) * who.scale || (flat && ELEV < 0) }
 }

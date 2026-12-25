@@ -218,6 +218,7 @@ const SPENT = clamp(vec4(lean.at(vec2(3, 0))).x, 0, 60)
 const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
 const TILTING = smoothstep(0, 0.25, DIP)
 const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
+const PARKED = 1
 
 // ---- shader-fixed/pan.ts
 const PAN = 0.02 * sin(T * 0.05)
@@ -1882,6 +1883,7 @@ const cast = (i: number) => {
 
 // ---- shader/sketch.ts
 const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
+const CLOSEST = 0.18 + 0.03 * PARKED
 const sketch = (spot: Spot, behind: vec4) => {
   const depth = spot.a.z
   const kind = floor(spot.a.w + 0.0001)
@@ -1931,7 +1933,7 @@ const sketch = (spot: Spot, behind: vec4) => {
   } else {
     fig = vec4(fisher(p, e, b.x, oneOf(b.y, RED, BLUE, RUST)))
   }
-  const clear = smoothstep(0.21, 0.2, (scale / depth) * (1 + 0.5 * flat)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
+  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * (1 + 0.5 * flat + 0.35 * beast)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
   const shade = kind > 1.5 && flat < 0.5 ? shadow(spot.a.xy, 0.5) : 0
   return vec4((fig + vec4(0, 0, 0, shade * (1 - fig.w))) * clear)
 }
@@ -1957,7 +1959,7 @@ const placed = (vertex: number, instance: number) => {
   const mid = vec3(who.at - EYE)
   const far = dot(mid, AHEAD)
   const depth = dot(from, AHEAD)
-  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(x, y, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale > (flat ? 0.14 : 0.21) * far || abs(dot(mid, RIGHT)) > (size.x / (3 * size.y)) * far + (flat ? 3 : 1.3) * who.scale || (flat && ELEV < 0) }
+  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(x, y, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale * (flat ? 1.5 : (who.kind > 7.5 || (who.kind > 1.5 && who.kind < 3.5)) ? 1.35 : 1) > CLOSEST * far || abs(dot(mid, RIGHT)) > (size.x / (3 * size.y)) * far + (flat ? 3 : 1.3) * who.scale || (flat && ELEV < 0) }
 }
 
 // ---- shader/figurelight.ts

@@ -7,6 +7,7 @@ import type { Spot } from 'claude-code/shader'
 import { bearBody, bearHead, beastLegs, leopardBody, leopardHead, ramBody, ramHead } from './beasts'
 import { paintBoat } from './boats'
 import { canidBody, canidHead, foxed, legOf } from './canids'
+import { PARKED } from './drift'
 import { eagle } from './eagle'
 import { BLUE, oneOf, RED, RUST, shadow, STONE, turned, WOOD } from './figure'
 import { climber, fisher, flag } from './folk'
@@ -14,6 +15,9 @@ import { building } from './houses'
 
 /** How narrow each kind may get seen end on: boats and beasts most, people and buildings less. */
 export const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
+
+/** The largest a card may be, its size over its depth, before it is left out: less in the flight, where many stand close at once. */
+export const CLOSEST = 0.18 + 0.03 * PARKED
 
 export const sketch = (spot: Spot, behind: vec4) => {
   const depth = spot.a.z
@@ -68,7 +72,7 @@ export const sketch = (spot: Spot, behind: vec4) => {
   }
   // A figure that comes close to the camera fades out before its card is left out (`placed`). The fade is short, or a house near the parked camera stays half drawn.
   // Land as near as the figure is the ground it stands on.
-  const clear = smoothstep(0.21, 0.2, (scale / depth) * (1 + 0.5 * flat)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
+  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * (1 + 0.5 * flat + 0.35 * beast)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
   // The soft dark at its foot lies under the figure.
   const shade = kind > 1.5 && flat < 0.5 ? shadow(spot.a.xy, 0.5) : 0
 

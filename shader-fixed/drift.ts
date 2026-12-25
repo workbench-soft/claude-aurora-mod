@@ -78,3 +78,5 @@ export const DIP = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - 
 export const TILTING = smoothstep(0, 0.25, DIP)
 /** The picture fades in over the still scene's sky, so the swap shows no jump. */
 export const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
+/** The 2D view's camera stands still, as Parked's does. */
+export const PARKED = 1
