@@ -96,6 +96,10 @@ The table is the state after the work of 2026-12-25. "On a turn" means a sideway
 - **Cost** 2D: sharpness 0.76, was 0.81, 14,907 steps, 15,858 bits, 139.8 MB. Flight: sharpness 0.54 as before, 16,102 steps, was 16,115.
 - **Checked** build, `--check`, `claude plugin validate` and the 8 tests pass. In the app the new 2D build runs through
   night, dawn and day with its summits, clouds and trees.
-- **Not checked** the window captures were taken behind a full chat, which hides the lake, the river and the figures.
-  A look at each row in each view, and at the stave church's detail, needs a chat with no messages.
+- **Seen in the 2D view by day** window captures show the lake, the river, a lake boat, a river boat, an eagle, both villages, both stave
+  churches, houses on the near shore, birch, spruce and broadleaf trees, and the clouds round the left summit.
+- **Faults seen in 2D** near houses are garbled, far houses and both churches are faint, and buildings throw no clear shadow.
+  Thin birch trunks throw a dotted shadow. The buildings and shadows get their own work.
+- **Not checked** in 2D: the beasts, the climbers, the hut, the fishers, the waterfalls and the storm. The prompt hid the
+  middle of the far shore. Parked and Flight: every row.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/river.md`.
