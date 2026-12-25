@@ -12,7 +12,7 @@ import { CAPS, CLOUDS, LENS, WIND } from './weather'
 const FLOOR = 3.5
 const CEILING = 6.3
 const FARTHEST = 40
-const HOPS = 9
+const HOPS = 8
 const DRIFT = vec2(vec2(cos(WIND), sin(WIND)) * T * 0.012)
 /** Over the ground, the way the light comes from. It keeps some height, so a low sun still lights the tops. */
 const TO_LIGHT = vec3(normalize(vec3(SUN.x, max(SUN.y, 0) + 0.3, SUN.z)) * 0.45)
@@ -20,14 +20,14 @@ const TO_LIGHT = vec3(normalize(vec3(SUN.x, max(SUN.y, 0) + 0.3, SUN.z)) * 0.45)
 const PEAK_LEFT = vec3(-3.31, 3.93, 13.69)
 const PEAK_RIGHT = vec3(1.31, 3.63, 12.31)
 
-/** How deep inside a cloud a point is, before its bulges: above zero inside. */
-const heap = (at: vec3) => {
+/** How deep inside a cloud a point is, before its bulges: above zero inside. `fine` adds the smaller of its two waves. */
+const heap = (at: vec3, fine: number) => {
   const xz = vec2(at.xz + DRIFT)
   const left = vec2(at.xz - PEAK_LEFT.xz)
   const right = vec2(at.xz - PEAK_RIGHT.xz)
   const held = CAPS * exp(-0.9 * min(dot(left, left), dot(right, right)))
   const up = at.y - 4.6 + held
-  const wide = noise2(vec2(xz * 0.3)) * 0.6 + noise2(vec2(xz * 0.77 + 3.7)) * 0.4
+  const wide = noise2(vec2(xz * 0.3)) * 0.6 + fine * 0.4
 
   return min(2 * (wide - 0.9 + 0.5 * CLOUDS + 0.35 * held) - 0.4 * max(up, 0), up * 0.8 - 0.12)
 }
@@ -66,9 +66,10 @@ export const heaps = (ray: vec3, shift: number) => {
     for (let i = 0; i < HOPS; i += 1) {
       const s = from + hop * (i + 0.25 + shift)
       const at = vec3(EYE + ray * s)
-      const thick = heap(at) + bulges(at)
+      const fine = noise2(vec2((at.xz + DRIFT) * 0.77 + 3.7))
+      const thick = heap(at, fine) + bulges(at)
       if (thick > 0 && sum.z < 0.98) {
-        const lit = exp(-5 * max(heap(vec3(at + TO_LIGHT)) + 0.12, 0)) * (0.4 + 0.6 * smoothstep(4.5, 5.5, at.y + CAPS))
+        const lit = exp(-5 * max(heap(vec3(at + TO_LIGHT), fine) + 0.12, 0)) * (0.4 + 0.6 * smoothstep(4.5, 5.5, at.y + CAPS))
         const more = (1 - sum.z) * (1 - exp(-16 * thick * hop)) * smoothstep(FARTHEST, FARTHEST * 0.5, 1.5 * s) * smoothstep(0.7, 2.5, 1.5 * s)
         sum = vec3(sum + vec3(lit, 1.5 * s, 1) * more)
       }

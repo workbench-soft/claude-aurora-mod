@@ -2,7 +2,7 @@
 
 ## One-pager
 
-- **What** the houses by the lake form one village: a main road, lanes, a wooden pier with rowing boats, a church on its own plot, and hay fields.
+- **What** the houses by the lake form one village: a main road, lanes, a square with a town hall, a smithy, stables with a paddock, a wooden pier with rowing boats, a church on its own plot, and hay fields.
 - **Where** a low headland on the lake's far shore, seen from 2D, Parked and Flight.
 - **How** the headland is part of the land (`shader/terrain.ts`), the roads are painted into the ground, and `shader/roster.ts` lines the houses up along them.
 - **Model** Reine and Hamnøy in Lofoten: red cabins on posts at the water, larger houses along the road behind, steep rock above.
@@ -12,7 +12,7 @@
 
 The person sees a place where people live. The coast road comes along the shore, crosses the headland and goes on west.
 Houses stand along it with their long side to the road. Lanes lead down to the pier, where two rowing boats and a fishing boat lie, and up to the
-stave church. Mown hay fields lie between them. A small farm stands east along the same road.
+stave church. The town hall stands on a gravel square with a flagpole and a carved Odin. A smithy smokes by the lane, and two horses graze in a paddock beside the stables. Mown hay fields lie between them. A small farm stands east along the same road.
 
 ## User flows
 
@@ -27,11 +27,16 @@ stave church. Mown hay fields lie between them. A small farm stands east along t
 - **Rowing boats** kind 9 in `shader/bodies.ts`, seen a little from above so the seats and oars show. `shader/cast.ts` moors one beside each length of the pier.
 - **Roads** `shader/roads.ts` gives, for a spot on the ground, how much of it is road and how much is field. Both views' `landlight` paint it, and light a road as level ground, or a steep slope's creases show through the gravel.
 - **Houses** `shader/roster.ts` places each house along a road, turned to it.
+- **Hall, smithy, stables, paddock** each is a row of solids in `scripts/pack-parts.mts`, drawn by the same `building` as the houses.
+- **Horses and gods** `build` and `carvedBody` in `shader/bodies.ts`, two more rows in the sheet of pictures. Three gods have a picture each.
+- **Order** a row of texels sorts the buildings, the far ones first. Flight and Parked sort them each frame (`shader/flight.ts`). 2D sorts them once (`shader-fixed/order.ts`).
 - **Trees** `clearing` in `shader/places.ts` keeps them off the village, the roads and the fields.
 
 ## Limits
 
-- **No fences** a fence is thinner than a pixel from each camera.
+- **One fence** the paddock has one. Round the plots a fence is thinner than a pixel from each camera.
+- **Close passes** when Flight comes very near, the hall, the stables and the church fade out before the houses, since their cards are larger.
+- **Small gods** they are a few pixels tall from home. Their carving shows on a close pass or zoomed in.
 - **One headland** the shelf is one ellipse, to keep the packed size.
 
 ## Changes
@@ -71,3 +76,9 @@ stave church. Mown hay fields lie between them. A small farm stands east along t
 - **Files** `shader/roster.ts`, `shader/cast.ts`, `shader/houses.ts`, `shader/solids.ts`, `scripts/pack-parts.mts`, `shader/bodies.ts`, `shader/plates.ts`, `shader/dyes.ts`, `shader/placed.ts`, `shader/roads.ts`, `shader/pines.ts`, and both views' tables.
 - **Steps** this entry, then the room, then the buildings, then the beasts and the statue.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/buildings.md`, `specs/flight-life.md`.
+- **Room found** each star takes 20 bits in place of 32, 4 a row. The aurora is drawn at 0.14 of the window, from 0.17, in 22 steps. The clouds round the summits take 8 steps, from 9. The grove reads its ground from the height map.
+- **Cards** a building's card is tighter and its shadow at most 1.5 heights long. `cover` is 0.22 in Parked and Flight. `CLOSEST` is 0.085 in Flight and 0.16 in Parked.
+- **Measured** in the render, the largest share of the window: Flight 0.167 over the whole route, Parked 0.124, zoomed in 0.151, zoomed in at 1100 by 945 points 0.195, 2D 0.067 of its 0.1. Sharpness is 0.50 in Flight and 0.70 in 2D.
+- **What stopped more houses** the flight shader's packed size, then the card area when zoomed in.
+- **Left out** other workshops, for the same reason.
+- **Checked** in renders by day, dusk, night and winter, by eye against known features of such buildings. No photo was laid beside them, and the app was not opened.

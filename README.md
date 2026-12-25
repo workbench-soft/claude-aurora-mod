@@ -20,7 +20,8 @@ living mountain scene behind the chat and adds a session dashboard.
 - **Life in every view** boats sail round the lake. An eagle sometimes sweeps
   past close to the camera. On the lake's far shore a fishing village stands on a low
   headland: red, ochre and white houses along a gravel road, red cabins on posts at the
-  water, a wooden pier with rowing boats, hay fields and a stave church like Borgund's
+  water, a town hall on a square, a smithy, stables with a paddock, carved wooden gods, a
+  wooden pier with rowing boats, hay fields and a stave church like Borgund's
   (`specs/village.md`). A farm stands east on the same road. Three rams graze over the
   road, a bear walks the water's edge, a snow leopard prowls the slope at the lake's east
   end, a wolf pack trots by the farm and two foxes hunt mice. Fishers cast from the pier.

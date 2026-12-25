@@ -31,9 +31,9 @@ export const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: ve
   const foot = vec2(uv.x, uv.y - kept.w / 4.5 / MARGIN_Y)
   const sunny = sunOn(foot)
   const lit = sunny * smoothstep(-0.035, 0.01, ELEV)
-  const sun = vec3(SUN_COLOR * 1.65 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
+  const sun = vec3(SUN_COLOR * 1.6 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 1.1 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
-  col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.25, DAYLIGHT)))), vec3(0.4545)))
+  col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.2, DAYLIGHT)))), vec3(0.45)))
   // The same air as the ground at its foot, by the rules of `landlight`: haze by distance, the veil on the lower slopes, the valley fog.
   col = vec3(mix(haze, col, exp(-mix(0.04, 0.03, DAYLIGHT) * t) * (1 - mix(0.42, 0.3, DAYLIGHT) * smoothstep(2.8, 0.9, y) * smoothstep(6, 16, t))))
   col = vec3(mix(col, tint, fogAt(y, t, at)))

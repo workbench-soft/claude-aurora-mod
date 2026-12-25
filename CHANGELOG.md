@@ -4,6 +4,12 @@
 
 - The houses by the lake form a real fishing village, after Reine and Hamnøy in Lofoten. A gravel road follows the shore, and lanes lead to the pier and the church. Red cabins stand on posts at the water, boats lie at the pier and hay fields fill the rest. The stave church stands on a plot of its own. It replaces the painted village and the second church on the river.
 - A wooden pier on posts runs from the village lane out over the lake. Two open rowing boats lie moored at it, with seats across and oars laid inside, beside a fishing boat.
+- The village has a town hall on a gravel square: two storeys of yellow boards, a clock turret and a flagpole.
+- A smithy of stone with a turf roof stands by the lane. Its wide chimney smokes and its forge glows at the open door.
+- Stables of dark timber with half doors stand by the hay fields, with two fjord horses in a fenced paddock.
+- Five more houses stand along the lanes, each its own size and paint.
+- Three carved wooden gods stand in the village: Odin on the square, Thor by the shore and Freyja by the stables.
+- A near house is drawn in front of a far one from each side. Before, a far house could cover a near one in Flight.
 - In Flight the figures no longer drop out for a moment as the drone passes close over the village. They fade out a little sooner up close.
 - A sailing boat that passes in front of the village is drawn in front of it.
 - The snow leopard, the rams, the wolves, the foxes, the bear, the eagles, the people and the boats have real 3D bodies with their own coats. They take the sun on one side and the sky's blue on the other. They are much smaller beside the houses than before.
@@ -11,7 +17,7 @@
 - Shadows are soft far from what throws them and dark close to its foot. Beasts throw one too.
 - In 2D a tree's long shadow is dark at the trunk, then blurs and thins out to its tip. Before, it was an even dark bar.
 - Houses have quieter paint, thinner trim and smaller windows, and the same haze as the land round them.
-- Sharpness is 0.70 in 2D, from 0.69, and 0.51 in Parked and Flight, from 0.50.
+- Sharpness is 0.70 in 2D, from 0.69, and 0.50 in Parked and Flight. The aurora there is slightly softer.
 - The clouds in Parked and Flight have volume. They are heaps with a flat dark base and a lit round top, they drift on the wind, and their other sides show as the drone flies past. Mountains hide them. On some days a heap or a stack of lens clouds sits on the two summits.
 - On about one day in three god rays fan out from the sun over the land, in 2D, Parked and Flight.
 - The stave churches are modelled on the one at Borgund: an open gallery, aisles, a raised nave, a turret in two stages with a spire, a chancel, an apse with its own turret, two porches and dragon heads on the ridge.
@@ -25,7 +31,7 @@
 - The houses, the climbers' hut and both stave churches are real solids in place of flat paintings. They turn as the camera moves, the sun lights each face by its angle, and the foot follows the slope. Houses stand at different angles, each with an annex, small windows and a stone footing.
 - The houses are painted like those of Lofoten: red, ochre and white boards, narrow white trim, slate or turf roofs. They show across the lake through the haze.
 - The stave churches are dark tarred timber with a gallery, a steep nave, a turret and a spire. They are smaller, about four times as tall as a house.
-- The chimneys no longer smoke.
+- The house chimneys no longer smoke. The smithy's does.
 - In the 2D view a thin birch trunk throws a solid shadow. Before, it was a row of dark dots.
 - The houses, the climbers' hut and both stave churches are clean and sharp by day in 2D, Parked and Flight. Before, their colours broke up into red and yellow lines. The lake's houses are a little larger too.
 - Each building throws a shadow of its own shape on the ground, away from the sun. It is long in the morning and evening and short at noon.

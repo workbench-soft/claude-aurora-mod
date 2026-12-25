@@ -17,7 +17,7 @@ export const lightAt = (height: number, facing: number) => {
 }
 
 /** A lit color as the screen shows it. */
-export const toned = (lit: vec3) => vec3(pow(vec3(1 - exp(vec3(lit * -1.5))), vec3(0.4545)))
+export const toned = (lit: vec3) => vec3(pow(vec3(1 - exp(vec3(lit * -1.5))), vec3(0.45)))
 
 /** The water at a point `far` away along the ray `rd`. `depth` is 0 at the shore and 1 out on the lake, `across` the place across the view. */
 export const lakeAt = (pos: vec3, far: number, rd: vec3, haze: vec3, depth: number, across: number) => {

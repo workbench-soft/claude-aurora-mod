@@ -53,7 +53,7 @@ export const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   // Alpenglow: the pink on high snow just as the sun goes down or comes up.
   col = vec3(col + vec3(1, 0.45, 0.5) * snow * 0.6 * exp(-pow((ELEV + 0.01) / 0.05, 2)) * smoothstep(2, 3.4, height))
   col = vec3(col * mix(0.8, 1, smoothstep(2, 18, t)))
-  col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.25, DAYLIGHT)))), vec3(0.4545)))
+  col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.2, DAYLIGHT)))), vec3(0.45)))
   // The lake, the rivers and the waterfalls, as `waters` drew them.
   col = vec3(wetted(col, uv))
   // Haze in the sky's own color, so far slopes melt into it; fog in the valleys on foggy days.

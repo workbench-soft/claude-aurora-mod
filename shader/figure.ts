@@ -4,12 +4,12 @@ import { NIGHT, TWILIGHT } from './daylight'
 
 /** The materials. They are as dark as fur, timber and cloth are beside the trees' needles: brighter ones stand out like stickers. */
 export const STONE = vec3(0.2, 0.2, 0.19)
-export const WOOD = vec3(0.105, 0.065, 0.036)
+export const WOOD = vec3(0.1, 0.065, 0.036)
 /** The paints of the Lofoten cabins, worn by the weather, the grey of bare boards, and the roofs of slate and turf. */
 export const FALU = vec3(0.37, 0.045, 0.025)
 export const LIME = vec3(0.62, 0.61, 0.56)
 export const OCHRE = vec3(0.5, 0.28, 0.07)
-export const DRIFTWOOD = vec3(0.17, 0.16, 0.137)
+export const DRIFTWOOD = vec3(0.17, 0.16, 0.14)
 export const SLATE = vec3(0.05, 0.052, 0.06)
 export const TURF = vec3(0.075, 0.1, 0.03)
 /** A window: a dark pane by day that glows from dusk to dawn, bright enough to show in the night's own light. */

@@ -9,12 +9,12 @@ import { fbm2, hash2, noise2, step01 } from '../shader/noise'
 import { CLOUDS, ECLIPSE, MOON_FULL, STORM } from './weather'
 
 /** The band's frame: toward its bright core, low on the right; along it, up and to the left; and its pole. */
-const MW_CORE = vec3(0.2158, 0.1494, 0.9649)
-const MW_ALONG = vec3(-0.5448, 0.8385, -0.008)
-const MW_POLE = vec3(-0.8103, -0.524, 0.2624)
+const MW_CORE = vec3(0.22, 0.15, 0.96)
+const MW_ALONG = vec3(-0.54, 0.84, -0.008)
+const MW_POLE = vec3(-0.81, -0.52, 0.26)
 /** The part of the band the texture holds, in radians along and across. The rest is under the horizon or above the screen. */
 const MW_FROM = vec2(-0.3, -0.33)
-const MW_SPAN = vec2(1.05, 0.66)
+const MW_SPAN = vec2(1, 0.66)
 
 /** One texel of the band, x along it from the core and y across: rgb the glow with the dust taken out, a how thick the stars are. */
 const galaxyAt = (uv: vec2) => {
@@ -77,11 +77,11 @@ const bandStars = (g: vec2, n: number, thick: number) => {
   const cell = vec2(floor(vec2(g * n)))
   const h = hash2(vec2(cell + n))
   const k = hash2(vec2(cell + 3.1))
-  const w = fract(h * 113.7)
+  const w = fract(h * 110)
   const spot = vec2(fract(vec2(g * n)) - 0.5 - (vec2(k, fract(k * 57.3)) - 0.5) * 0.7)
   const star = step01(h - 0.985 + 0.45 * thick) * exp(-dot(spot, spot) * 70) * (0.25 + 0.75 * w * w)
 
-  return vec3(mix(vec3(1, 0.85, 0.7), vec3(0.75, 0.85, 1), fract(k * 311.1)) * star)
+  return vec3(mix(vec3(1, 0.85, 0.7), vec3(0.75, 0.85, 1), fract(k * 310)) * star)
 }
 
 /** The Milky Way along a ray: out at night, dimmer under a bright moon, cloud or storm. */

@@ -36,7 +36,7 @@ const thickness = (x: number, Y: number, hold: number) => {
   const wx = x - T * 0.003
   const big = cloud2(vec2(wx * 1.5, Y * 3.5 + T * 0.001))
   const fine = billows(vec2(wx * 5 + big * 1.5, Y * 8 + T * 0.002))
-  const h = Y - 0.475 - 0.035 * noise1(wx * 2.5 + 3)
+  const h = Y - 0.47 - 0.035 * noise1(wx * 2.5 + 3)
 
   return (big * 0.6 + fine * 0.4) * (1 + 0.5 * hold) + 0.14 * hold - 0.56 - 2.5 * max(h, 0) - 2.6 * max(-h, 0)
 }
@@ -53,7 +53,7 @@ export const summitClouds = (under: vec3, haze: vec3, x: number, Y: number) => {
   }
   const sunward = vec2(normalize(vec2(SUN.x, max(ELEV, 0) + 0.3)))
   const lit = exp(-4 * max(thickness(x + sunward.x * 0.03, Y + sunward.y * 0.03, hold), 0))
-  const body = vec3(mix(mix(haze * 0.8, LIGHT * 0.6, 0.5), LIGHT * 1.15, lit))
+  const body = vec3(mix(mix(haze * 0.8, LIGHT * 0.6, 0.5), LIGHT * 1.2, lit))
 
   return vec3(mix(under, body, max(smoothstep(0, 0.08, d), 0.3 * smoothstep(-0.08, 0, d)) * 0.95 * CAPS))
 }

@@ -13,7 +13,7 @@ export const PAN = 0.02 * sin(T * 0.05)
 export const PAN_FAR = PAN * 0.5
 /** How much the land and the sky are enlarged: up to 1.35 close, 0.8 far, the sky half as much. */
 const LAND_ZOOM = 1 + ZOOM * (ZOOM > 0 ? 0.35 : 0.2)
-const SKY_ZOOM = 1 + ZOOM * (ZOOM > 0 ? 0.175 : 0.1)
+const SKY_ZOOM = 1 + ZOOM * (ZOOM > 0 ? 0.17 : 0.1)
 /** Far, the land shrinks toward the window's bottom, so its baked edge stays under the window; close, it grows about the middle. */
 const ANCHOR = ZOOM > 0 ? 0.5 : 0
 /** The lean in screen heights: 0.97 of the room the land's layer has, across after the slow turn takes its part. Far, the shrunk land leaves less. */

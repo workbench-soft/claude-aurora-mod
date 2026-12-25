@@ -3,7 +3,7 @@
 // reads this same file, so both views stand on one land.
 // A river valley is carved across it and flooded to a level lake. Mountains stand all round home, and behind it,
 // to the south, a gentle valley runs between forested slopes, with a river and a village on its floor.
-import { abs, clamp, dot, exp, length, max, mix, sin, smoothstep, vec2, vec4 } from 'claude-code/shader'
+import { abs, clamp, dot, exp, length, max, mix, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { eroded, ridged } from './noise'
 
 /** Low near the camera, full height in the middle distance, gone past it: the far ranges are `ranges`. */
@@ -70,3 +70,17 @@ export const bed = (p: vec2, detail: number) =>
 export const flood = (p: vec2) => WATER - 1 + smoothstep(0, 0.2, valley(p))
 /** The land as it is seen: the bed, flooded to the water's level along the valleys. */
 export const ground = (p: vec2, detail: number) => max(bed(p, detail), flood(p))
+/** The ground's fall round `p`: x and y how much lower it is `e` to the east and `e` ahead than on the other side, z the bed's height at `p`.
+ * One loop, since the app writes the land out at each call and caps the code's size. */
+export const fallAt = (p: vec2, e: number) => {
+  let sum = vec3(0)
+  for (let k = 0; k < 5; k += 1) {
+    const sign = k < 1.5 ? 1 : -1
+    const lane = vec2(k > 3.5 ? 0 : k % 2 < 0.5 ? sign : 0, k > 3.5 || k % 2 < 0.5 ? 0 : sign)
+    const q = vec2(p - lane * e)
+    const low = bed(q, k > 3.5 ? 0 : 1)
+    sum = vec3(sum + vec3(lane * max(low, flood(q)), k > 3.5 ? low : 0))
+  }
+
+  return sum
+}

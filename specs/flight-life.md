@@ -5,7 +5,7 @@
 - **What** the drone flight gets people, beasts and a village: boats that sail round the lake, an eagle that sweeps close past the drone and one that circles the left summit, three rams over the coast road, a snow leopard on the slope at the lake's east end, a wolf pack, two foxes and a bear on the meadows and the shore, two fishers on the pier, a fishing village with a stave church (`specs/village.md`), and a hut with three climbers who climb the left summit over six days and plant a flag on it.
 - **How** each figure is one upright card in one shapes pass, `crowd`, painted onto the finished picture. `cast` places each figure every frame. Beasts, people and boats are read from a sheet of small pictures of 3D bodies, drawn once (`shader/bodies.ts`, `shader/plates.ts`).
 - **Flag lap** while the flag stands, every other lap of the drone flies a fifth route that swings round it.
-- **Cost** the crowd pass costs about 0.27 ms a frame on a fast GPU. The validator's sharpness on a fast GPU is 0.51.
+- **Cost** the crowd pass costs about 0.27 ms a frame on a fast GPU. The validator's sharpness on a fast GPU is 0.50.
 - **Size** the whole flight shader sits just under the engine's packed limit of 65536 bytes. A new figure needs an old part to go.
 - **Not checked** the look inside the Claude app: the engine's shader language runs only there. The figures were checked in an off-screen preview that runs the same sums. The 2D view shows the same figures.
 
@@ -29,7 +29,7 @@
   - **Beasts** the legs swing in diagonal pairs, and each stride follows the ground covered, so the feet don't slide. The ram grazes, the fox leaps on mice every 9 seconds, the bear sleeps through the winter.
   - **Climbers** roped together, they climb by daylight over four days and camp at night. On the fourth evening the leader reaches the top and the flag goes up over 20 seconds. They wave from the top for a day, walk down on the sixth, and the next climb starts at the hut.
   - **Fishers** each casts every 16 seconds: the rod swings back and flicks the float out, then the float bobs.
-  - **Village** chimney smoke drifts, thicker in the cold. Windows glow from dusk to dawn. The roofs turn white in winter.
+  - **Village** the smithy's smoke drifts. Two horses walk and graze in the paddock. Windows glow from dusk to dawn. The roofs turn white in winter.
 - **Light** `pinelight` lights the figures like the trees, as slot 8. The shade packs one of ten materials and a tone (`figure.ts`). Lamp windows add a warm glow at night.
 - **Checked** `node scripts/build-shader.mts --check`, `claude plugin validate .` (no shader errors, the LICENSE warning was there before) and `claude plugin test .` pass.
 - **Left** a look in the Claude app with `/flight` on, at noon and at night: the sizes, the places and the colors are first guesses from the land's heights.

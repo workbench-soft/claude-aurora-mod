@@ -2,7 +2,7 @@
 
 ## One-pager
 
-- **What** the village houses, the pier, the climbers' hut and the stave church are real solids: they turn with the camera, each face takes its own light, and each throws a shadow away from the sun.
+- **What** the village houses, the town hall, the smithy, the stables, the pier, the climbers' hut and the stave church are real solids: they turn with the camera, each face takes its own light, and each throws a shadow away from the sun.
 - **Where** 2D, Parked and Flight, from the same files in `shader/`.
 - **How** a building is a few boxes with pitched roofs. Each pixel follows its line of sight to the first box it meets.
 - **Style** the wooden houses look like those of Lofoten: red, ochre and white boards, narrow white trim, slate or turf roofs, a stone footing.
@@ -40,11 +40,11 @@ In app captures of 2D, Parked and Flight by day:
 ## Limits
 
 - **Order** falling snow, rain and fireflies in the flight are drawn before the figures, so they pass behind them. The 2D view lays its veil of weather over the figures.
-- **Cover** the app drops a whole draw once its cards fill more than its `cover`. It likely counts only the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. This isn't proven. In Parked over 130 seconds each capture with figures is at 0.152 or less and each without at 0.153 or more, but whole cards fit almost as well, and `specs/panorama.md` says off-screen parts count. `cover` is 0.1 in 2D and 0.17 in Parked and Flight. A figure's card ends at the window's edge, so both ways of counting stay under it.
+- **Cover** the app drops a whole draw once its cards fill more than its `cover`. It likely counts only the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. This isn't proven. In Parked over 130 seconds each capture with figures is at 0.152 or less and each without at 0.153 or more, but whole cards fit almost as well, and `specs/panorama.md` says off-screen parts count. `cover` is 0.1 in 2D and 0.22 in Parked and Flight. A figure's card ends at the window's edge, so both ways of counting stay under it.
 - **Close by** a card that would fill the window fades out and is then left out. The fade is short: with a long one, two houses near the parked camera stayed half see-through. Cards off to the side are left out too. `CLOSEST` in `shader/sketch.ts` sets how near a card may come: nearer in Parked and 2D, where the camera stands still. Beasts have wide cards, so they go sooner.
 - **Packed size** the flight sits just under 65,536 bytes. A new part needs an old one to go.
-- **Sharpness** 0.71 in 2D and 0.51 in Parked and Flight. The app refuses a shader under 0.50.
-- **Left out** chimney smoke and the cross on the spire, to fit the packed size and the frame time.
+- **Sharpness** 0.70 in 2D and 0.50 in Parked and Flight. The app refuses a shader under 0.50.
+- **Left out** smoke from the houses, the smithy has it, and the cross on the spire, to fit the packed size and the frame time.
 - **Sun only** the moon throws no building shadow.
 
 ## Changes

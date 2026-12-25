@@ -17,8 +17,8 @@ export const drawTree = (a4: vec4, b4: vec4, cold: number) => {
   const b = b4.x
   const kind = floor(b4.w / 12000 + 0.1)
   const cell = b4.w - kind * 12000
-  const a = hash1(cell * 0.731 + 3.1)
-  const c = fract(a * 57.31 + cell * 0.137)
+  const a = hash1(cell * 0.73 + 3.1)
+  const c = fract(a * 57 + cell * 0.14)
   const pine = kind > 0.5 && kind < 1.5 ? 1 : 0
   const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
   const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
@@ -45,11 +45,11 @@ export const drawTree = (a4: vec4, b4: vec4, cold: number) => {
   let best = 9
   let lift = 0
   for (let i = 0; i < 4; i += 1) {
-    const h = fract(a * 23.17 + c * 3.1 + i * 0.618)
-    const k = fract(h * 37.7)
+    const h = fract(a * 23 + c * 3.1 + i * 0.62)
+    const k = fract(h * 38)
     const q = vec2(
       (dx - tall * reach * (k - 0.5) * (1.3 - 0.27 * i)) / (tall * (0.15 + 0.1 * h) * (1 - 0.15 * i) * (1 + 0.6 * broad - 0.35 * birch)),
-      (up - trunk0 - (1 - trunk0) * (mix(0.17, 0.3, broad) + mix(0.225, 0.15, broad) * i + 0.1 * (h - 0.5))) / ((1 - trunk0) * (0.15 + 0.06 * k) * (1 + 0.35 * birch + 0.7 * broad)),
+      (up - trunk0 - (1 - trunk0) * (mix(0.17, 0.3, broad) + mix(0.22, 0.15, broad) * i + 0.1 * (h - 0.5))) / ((1 - trunk0) * (0.15 + 0.06 * k) * (1 + 0.35 * birch + 0.7 * broad)),
     )
     if (dot(q, q) < best) {
       best = dot(q, q)
@@ -75,10 +75,10 @@ export const drawTree = (a4: vec4, b4: vec4, cold: number) => {
   const trunk = tall * (0.011 + 0.006 * pine + 0.004 * broad) * (1 - 0.5 * up) * (1 + 1.6 * smoothstep(0.08, 0, up))
   const stem = smoothstep(trunk + edge, trunk - edge, abs(dx)) * (1 - 0.45 * bare)
   const cover = clamp(crown + stem * (1 - crown), 0, 1) * step01(up) * step01(1 - up)
-  const shade = mix(mix(1.08, 0.62, tier), (0.8 + 0.3 * clamp(lift, -1, 1)) * mix(1, 0.55 + 0.9 * rag, leafy), pads) * mix(1, 0.5, stem * (1 - crown))
-  const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a) * mix(0.72, 1.08, clamp(rim, 0, 1))
+  const shade = mix(mix(1.1, 0.62, tier), (0.8 + 0.3 * clamp(lift, -1, 1)) * mix(1, 0.55 + 0.9 * rag, leafy), pads) * mix(1, 0.5, stem * (1 - crown))
+  const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a) * mix(0.72, 1.1, clamp(rim, 0, 1))
   // By day the side toward the sun is lighter. It goes into the shade, which blends cleanly where two trees overlap.
-  const sunny = min(needles * sideLight(clamp(dx / (half + 0.0001), -1, 1)), 1.35)
+  const sunny = min(needles * sideLight(clamp(dx / (half + 0.0001), -1, 1)), 1.4)
   // Snow lies on the top of each tier or pad in the cold months.
   const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pads) * (1 - 0.6 * bare)
   const snow = max(cold * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown

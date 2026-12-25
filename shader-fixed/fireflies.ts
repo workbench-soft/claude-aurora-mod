@@ -1,6 +1,6 @@
 // Fireflies: on some warm evenings small lights drift and blink over the forest,
 // from sunset into the first hours of the night.
-import { cos, dot, exp, floor, fract, max, pow, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
+import { cos, dot, exp, floor, fract, max, PI, pow, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { PHASE, T } from './daylight'
 import { hash2, step01 } from '../shader/noise'
 import { GREEN } from './seasons'
@@ -15,7 +15,7 @@ export const fireflies = (X: number, Y: number) => {
   for (let k = 0; k < 2; k += 1) {
     const grid = vec2(X * (9 + 7 * k) + k * 3.7, Y * (9 + 7 * k))
     const seed = hash2(vec2(floor(grid) + vec2(k * 17, 0)))
-    const turn = seed * 6.2832
+    const turn = seed * 2 * PI
     const centre = vec2(0.5 + 0.3 * sin(T * (0.3 + 0.4 * seed) + turn), 0.5 + 0.3 * cos(T * (0.23 + 0.3 * seed) + turn * 1.7))
     const d = vec2(fract(grid) - centre)
     const blink = pow(max(sin(T * (1.2 + 2 * seed) + turn * 3), 0), 3)

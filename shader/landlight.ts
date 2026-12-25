@@ -33,7 +33,7 @@ export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   const mead = meadowOn(n.y, height, patch)
   const grain = noise2(vec2(pos.xz * 9))
   // Bare rock, warm in one place and cool in the next.
-  const rock = vec3(vec3(0.175, 0.158, 0.137) * tone * mix(vec3(1.16, 1, 0.82), vec3(0.93, 0.98, 1.05), smoothstep(0.35, 0.65, patch)))
+  const rock = vec3(vec3(0.17, 0.16, 0.14) * tone * mix(vec3(1.2, 1, 0.82), vec3(0.93, 0.98, 1), smoothstep(0.35, 0.65, patch)))
   let meadow = vec3(mix(vec3(0.06, 0.05, 0.035), vec3(0.05, 0.1, 0.025), GREEN))
   meadow = vec3(mix(meadow, vec3(0.14, 0.085, 0.03), AUTUMN_GOLD))
   let albedo = vec3(mix(rock, meadow, mead))
@@ -63,7 +63,7 @@ export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   // Alpenglow: the pink on high snow just as the sun goes down or comes up.
   col = vec3(col + vec3(1, 0.45, 0.5) * snow * 0.6 * exp(-pow((ELEV + 0.01) / 0.05, 2)) * smoothstep(2, 3.4, height))
   col = vec3(col * mix(0.8, 1, smoothstep(2, 18, t)))
-  col = vec3(wetted(vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545))), uv))
+  col = vec3(wetted(vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.45))), uv))
   // Haze in the sky's own color, so far slopes melt into it; fog in the valleys on foggy days.
   col = vec3(mix(col, sky, 1 - exp(-0.04 * t)))
   // A thin veil of mist on the lower slopes of the range softens it.

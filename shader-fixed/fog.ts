@@ -10,7 +10,7 @@ import { FOG } from './weather'
 const AMOUNT = FOG * (0.55 + 0.45 * TWILIGHT + 0.2 * NIGHT)
 
 /** The fog's color: the horizon's haze, warmed by a low sun. */
-export const fogTint = (haze: vec3) => vec3(haze * 1.12 + SUN_COLOR * TWILIGHT * 0.06 + vec3(0.012, 0.016, 0.03) * NIGHT)
+export const fogTint = (haze: vec3) => vec3(haze * 1.1 + SUN_COLOR * TWILIGHT * 0.06 + vec3(0.012, 0.016, 0.03) * NIGHT)
 
 /** A thin haze lies in the valleys on clear days too. */
 const AIR = max(AMOUNT, 0.14 + 0.08 * TWILIGHT)

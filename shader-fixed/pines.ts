@@ -4,13 +4,14 @@
 // flight's outline (`drawTree`). Drawn once into a buffer, slice by slice from far to near, and lit every frame by `pinelight`.
 //   pines: x cover, y distance / 32, z twice the kind's slot plus the shade of the needles, 1.9 for a birch's white bark
 //          (off the trees: the shade at a tree's foot), w how far below on the screen the tree's foot is, in screen heights * 4.5
-import { abs, buffer, floor, length, max, min, mix, pow, smoothstep, vec2, vec4 } from 'claude-code/shader'
+import { abs, buffer, floor, length, max, mix, pow, smoothstep, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { kindAt, stand, treelineAt } from '../shader/forest'
 import { heightAt } from './heightmap'
 import { hash1, step01 } from '../shader/noise'
 import { clearing } from '../shader/places'
-import { CHURCH, solidAt } from '../shader/solids'
+import { homeOf, HOMES } from '../shader/roster'
+import { SOLID_CELLS, solidAt } from '../shader/solids'
 import { drawTree } from '../shader/treeshape'
 import { depthOf, relief } from './relief'
 import { bakedView, EYE } from './terrain'
@@ -67,6 +68,8 @@ export const pines: Buffer = buffer({ once: true, filter: 'linear', float: 16 },
   return vec4(out.xy, out.x > 0.02 ? out.z : shade, out.w)
 })
 
-/** The buildings' solids (`solids`), unpacked once. */
+/** The buildings' solids (`solids`), unpacked once, then a texel for where each home stands (`homeOf`). */
 export const SOLID_ROW = 0
-export const SOLIDS: Buffer = buffer({ once: true, size: [2 * CHURCH + 14, 1], float: 32, filter: 'nearest' }, p => solidAt(floor(p.cell.x)))
+export const SOLIDS: Buffer = buffer({ once: true, size: [SOLID_CELLS + HOMES, 1], float: 32, filter: 'nearest' }, p => (p.cell.x > SOLID_CELLS - 0.5 ? homeOf(floor(p.cell.x) - SOLID_CELLS + 22) : solidAt(floor(p.cell.x))))
+/** Where home `i` stands. */
+export const homeAt = (i: number) => vec4(SOLIDS.at(vec2(SOLID_CELLS + i - 22, SOLID_ROW)))

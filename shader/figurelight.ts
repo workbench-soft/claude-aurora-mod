@@ -20,5 +20,5 @@ export const lightOn = (own: vec3, share: vec2, y: number, t: number, above: vec
   // The same air as the ground at its foot, by the rules of `landlight`: haze by distance, the veil on the lower slopes, the valley fog.
   const veil = thick * veilAt(y, t)
 
-  return vec3(mix(mix(haze, pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545)), exp(-0.04 * t) * (1 - veil)), tint, fog))
+  return vec3(mix(mix(haze, pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.45)), exp(-0.04 * t) * (1 - veil)), tint, fog))
 }

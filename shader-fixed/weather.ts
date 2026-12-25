@@ -1,6 +1,6 @@
 // Each day draws its own weather, so no two days and nights look alike. Every
 // value is random per day and blends into the next day's before dawn.
-import { abs, fract, max, min, sin, mix, smoothstep } from 'claude-code/shader'
+import { abs, fract, max, min, mix, sin, smoothstep } from 'claude-code/shader'
 import { DAY_NO, PHASE } from './daylight'
 import { hash1, step01 } from '../shader/noise'
 

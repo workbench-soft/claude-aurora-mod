@@ -5,26 +5,31 @@
 import { abs, clamp, dot, floor, fract, length, max, min, mix, size, vec2, vec3, vec4 } from 'claude-code/shader'
 import { cast } from './cast'
 import { HORIZON } from './drift'
-import { AHEAD, EYE, RIGHT } from './flight'
+import { AHEAD, EYE, farthest, RIGHT } from './flight'
 import { heightsAt } from './heights'
-import { cardOf, CAST } from './roster'
+import { shapeOf, spreadOf } from './houses'
+import { cardOf, CAST, HOMES } from './roster'
 import { CLOSEST } from './sketch'
 import { THROWN } from './sunlight'
 
-/** The buildings of `roster` that stand on the ground: 22 to 47 and the hut, 9. Then the beasts: 16 to 21, 5 to 8 and 54. */
-const BUILDINGS = 27
-const SHADOWS = 38
+/** The buildings of `roster` that stand on the ground: 22 to 56 and the hut, 9. Then the beasts: 16 to 21, 5 to 8 and 70. Then the boat on land, the statues, the flag and the horses, 62 to 68. */
+const BUILDINGS = 36
+const SHADOWS = 54
 export const PLACED = CAST + SHADOWS
 
 /** A corner: `rel` its place right of, above and ahead of the camera, and what `sketch` reads: `a` the card's x and y, the depth, the kind plus the size
- * (11 a building's shadow, 20 and up a beast's), `b` the pose. */
+ * (13 a building's shadow, 20 and up a picture's), `b` the pose. */
 export const placed = (vertex: number, instance: number) => {
   const flat = instance < SHADOWS
   const n = instance - BUILDINGS
-  // The sailing boats and the eagles, 0 to 4, come last: they pass in front of the village. The half keeps 55 % 55 from rounding to 55.
-  const who = cast(!flat ? floor((instance - SHADOWS + 5.5) % CAST) : n < -1 ? instance + 22 : n < 0 ? 9 : n < 5.5 ? n + 16 : n < 9.5 ? n - 1 : 54)
-  const built = who.kind > 9.5
-  const boat = who.kind > 6.5 && !built
+  // The sailing boats and the eagles, 0 to 4, come last: they pass in front of the village. The half keeps 71 % 71 from rounding to 71.
+  // The homes between go from the farthest to the nearest, so a near house covers a far one.
+  const next = floor((instance - SHADOWS + 5.5) % CAST)
+  const who = cast(!flat ? (next > 21 && next < 22 + HOMES ? farthest(next - 22) : next) : n < -1 ? instance + 22 : n < 0 ? 9 : n < 5.5 ? n + 16 : n < 9.5 ? n - 1 : n < 11 ? 70 : n + 51)
+  const built = who.kind > 11
+  const shape = vec4(shapeOf(who.pose.x))
+  const spread = vec4(spreadOf(who.pose.x))
+  const boat = who.kind > 6.5 && who.kind < 9.5
   const church = built && abs(who.pose.x - 7) < 0.5 ? 1 : 0
   // A building's card is as wide as the building looks the way it is turned. A shadow's starts behind the building, so it takes in the ground under it.
   const thrown = vec2(vec2(THROWN.y, -THROWN.x) / length(THROWN))
@@ -32,11 +37,11 @@ export const placed = (vertex: number, instance: number) => {
   const across = vec2(flat ? vec2(built ? thrown : go) : RIGHT.xz)
   const long = dot(across, vec2(who.pose.yz))
   const deep = dot(across, vec2(-who.pose.z, who.pose.y))
-  const quay = abs(who.pose.x - 8) < 0.5 ? 1 : 0
   // Its walls with the roof, and the annex or the porch on one side.
-  const half = (0.5 + 0.14 * church + 0.07 * quay) * abs(long) + 0.34 * abs(deep)
+  const half = spread.x * abs(long) + spread.y * abs(deep)
   const annex = -0.2 * long - 0.3 * deep
-  const card = vec4(built ? vec4(min(-half, annex - 0.24), max(half, annex + 0.24), flat ? -0.25 : -0.17, (flat ? 0.5 : 0.58) + 0.92 * church - 0.44 * quay) : flat ? vec4(cardOf(who.kind).xy, -0.14, 0.95) : vec4(cardOf(who.kind)))
+  const own = vec4(cardOf(who.kind))
+  const card = vec4(built ? vec4(min(-half, annex - 0.21), max(half, annex + 0.21), (flat ? -0.12 : -0.07) - 0.3 * spread.y, shape.w + (flat ? -0.08 : 0) + who.pose.w * 0.5 * (flat ? 0 : 1)) : flat ? vec4(own.xy, -0.14, 0.95) : own)
   const side = dot(go, vec2(RIGHT.xz))
   const mid = vec3(who.at - EYE)
   const far = dot(mid, AHEAD)
@@ -50,7 +55,7 @@ export const placed = (vertex: number, instance: number) => {
   const x = (vertex % 2 < 0.5 ? card.x : card.y) * (1 - 0.6 * top * church)
   // A beast or a person seen end on looks shorter. A boat has a picture for each way it can lie.
   const mirrored = side < 0 ? -1 : 1
-  const narrow = built || flat ? 1 : mirrored * (who.kind > 4.5 ? 1 : mix(0.55, 1, abs(side)))
+  const narrow = built || flat ? 1 : mirrored * (who.kind > 4.5 && who.kind < 9.5 || who.kind > 10 ? 1 : mix(0.55, 1, abs(side)))
   const place = dot(mid, RIGHT)
   const reach = x * who.scale * narrow
   const aside = flat || church > 0.5 ? reach : clamp(reach, -edge - place, edge - place)
@@ -64,6 +69,7 @@ export const placed = (vertex: number, instance: number) => {
   const turned = vec3(boat ? vec3(floor(swing), floor(swing) + 1, fract(swing)) : who.pose.xyz)
   const pose = vec4(built ? who.pose : vec4((turned.x + 1) * mirrored, turned.yz, who.pose.w))
 
-  // On a steep slope a beast's shadow is seen edge on, as a thin dark line, so it is left out.
-  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(aside / (who.scale * narrow), up / who.scale, depth, (flat ? (built ? 11 : 20 + who.kind) : who.kind) + who.scale), b: vec4(pose), hide: who.hide || (flat && !built && abs(who.pose.w) > 0.35) || depth < 0.4 || who.scale > CLOSEST * far || abs(place) > edge + (flat ? 1.5 : built ? 0.67 : 1.2) * who.scale || mid.y + (flat ? 0.3 : card.w) * who.scale < -sill }
+  // On a steep slope a beast's shadow is seen edge on, as a thin dark line, so it is left out. A window about as
+  // wide as it is high goes without shadows: there they would take the draw past its `cover`, and the app would drop every figure.
+  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(aside / (who.scale * narrow), up / who.scale, depth, (flat ? (built ? 13 : 20 + who.kind) : who.kind) + who.scale), b: vec4(pose), hide: who.hide || (flat && (size.x < 1.1 * size.y || (!built && abs(who.pose.w) > 0.35))) || depth < 0.4 || who.scale > CLOSEST * far || abs(place) > edge + (flat ? 1.5 : built ? 0.67 : 1.2) * who.scale || mid.y + (flat ? 0.3 : card.w) * who.scale < -sill }
 }

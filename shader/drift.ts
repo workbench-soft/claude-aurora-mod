@@ -3,13 +3,13 @@
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
 // The state sits here, in seven texels, stepped each frame. Texel 4 eases the zoom: the band's wheel (`zoom` in `values`) plus drags on the bare backdrop, kept in texel 5.
-import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, buffer, clamp, dt, exp, first, max, min, PI, pointers, sin, smoothstep, still, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
 const EDGE = 0.7
 /** How far the camera turns for a drag over the whole window's width, in radians: a full turn. */
-const GRAB = 6.283
+const GRAB = 2 * PI
 const SPEED = 0.25
 
 /** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */

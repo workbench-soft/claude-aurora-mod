@@ -54,8 +54,8 @@ const sky = picture(p => {
   // While the camera tilts down, the sky under the line keeps its stars and the rest fades out toward it.
   // The line fades over a band, so where the ranges dip below it the glow thins out instead of stopping at an edge.
   if (H > 0.29 + LIFT) {
-    let full = vec3(col + lights.rgb * 1.15 * glow + meteors(X, Y, W) * NIGHT + milkyWay(rd))
-    full = vec3(veiled(vec3(moon(rd, full, vec3(base + lights.rgb * 1.15 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
+    let full = vec3(col + lights.rgb * 1.2 * glow + meteors(X, Y, W) * NIGHT + milkyWay(rd))
+    full = vec3(veiled(vec3(moon(rd, full, vec3(base + lights.rgb * 1.2 * glow), AHEAD) + sunDisc(rd) + ring), vec4(backVeil.sample(p.uv))))
     col = vec3(mix(col, vec3(rainbow(full, rd)), mix(1, smoothstep(0.36 + LIFT, 0.8 + LIFT, H), TILTING) * smoothstep(0.29 + LIFT, 0.37 + LIFT, H)))
   }
   // The lightning strikes far off: the ranges and the land in front hide it.

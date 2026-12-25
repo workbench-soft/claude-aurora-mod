@@ -3,7 +3,7 @@
 import { clamp, floor, fract, length, max, mix, sin, size, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { DAYLIGHT, NIGHT, T, TWILIGHT } from './daylight'
 import { EYE, PAN } from './flight'
-import { fbm2, hash2, step01 } from './noise'
+import { noise2, hash2, step01 } from './noise'
 import { COLD } from './seasons'
 import { FLOWN } from './storm'
 import { CELLS } from './travel'
@@ -34,11 +34,11 @@ export const snowfall = (under: vec3, haze: vec3, X: number, Y: number) => {
     const flutter = vec2(sin(T * (0.7 + big) + big * 40), 0) * 0.08
     const f = vec2(fract(g) - vec2(0.5, 0.5) - jitter * 0.7 - flutter)
     const here = step01(fract(luck * 370) - 0.75 + 0.55 * fall)
-    const shows = (1.09 - 0.18 * depth) * smoothstep(0, 0.5, depth) * smoothstep(4, 3.5, depth)
+    const shows = (1.1 - 0.18 * depth) * smoothstep(0, 0.5, depth) * smoothstep(4, 3.5, depth)
     flakes += here * smoothstep(0.035 + 0.06 * big * big, 0.01, length(f)) * (0.45 + 0.55 * big) * shows
   }
-  const gust = 0.75 + 0.25 * fbm2(vec2((X + PAN) * 2 + T * 0.4, Y * 3))
-  const veil = vec3(mix(under, haze * 1.05 + vec3(0.12, 0.12, 0.12), blizzard * 0.4 * gust))
+  const gust = 0.75 + 0.25 * noise2(vec2((X + PAN) * 4 + T * 0.8, Y * 6))
+  const veil = vec3(mix(under, haze * 1 + vec3(0.12, 0.12, 0.12), blizzard * 0.4 * gust))
   const white = vec3(vec3(0.9, 0.93, 1) * (DAYLIGHT + 0.6 * TWILIGHT + 0.3 * NIGHT))
 
   return vec3(mix(veil, white, clamp(flakes, 0, 1) * 0.7 * smoothstep(0, 0.05, fall)))

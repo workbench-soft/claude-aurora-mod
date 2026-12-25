@@ -45,7 +45,7 @@ export const clouded = (under: vec3, haze: vec3, uv: vec2, much: number) => {
   const cover = max(cloud.a, 0.001)
   const reach = cloud.y / cover
   const shows = mix(1, smoothstep(reach - 0.6, reach + 0.6, found.x), found.y)
-  const body = vec3(mix(mix(haze * 0.6, LIGHT * 0.5, 0.5), LIGHT * 1.15, cloud.x / cover))
+  const body = vec3(mix(mix(haze * 0.6, LIGHT * 0.5, 0.5), LIGHT * 1.2, cloud.x / cover))
 
   // Near land has little air before it, so the shafts are faint there.
   const air = mix(1, smoothstep(0, 16, found.x), found.y)

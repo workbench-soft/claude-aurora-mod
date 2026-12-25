@@ -27,7 +27,7 @@ export const snowfall = (under: vec3, haze: vec3, X: number, Y: number) => {
     flakes += here * smoothstep(0.035 + 0.06 * big * big, 0.01, length(f)) * (0.45 + 0.55 * big) * (1 - 0.18 * k)
   }
   const gust = 0.75 + 0.25 * cloud2(vec2(X * 2 + T * 0.4, Y * 3))
-  const veil = vec3(mix(under, haze * 1.05 + vec3(0.12, 0.12, 0.12), blizzard * 0.4 * gust))
+  const veil = vec3(mix(under, haze * 1 + vec3(0.12, 0.12, 0.12), blizzard * 0.4 * gust))
   const white = vec3(vec3(0.9, 0.93, 1) * (DAYLIGHT + 0.6 * TWILIGHT + 0.3 * NIGHT))
 
   return vec3(mix(veil, white, clamp(flakes, 0, 1) * 0.7 * smoothstep(0, 0.05, fall)))

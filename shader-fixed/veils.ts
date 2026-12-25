@@ -38,8 +38,13 @@ export const veils: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 },
   const Y = at.y / size.y
   const rd = view(at)
   const haze = vec3(skyColor(rd) + halo(rd) * 0.5)
-  const dark = veiled(vec3(0), haze, X, Y, W, p.uv.y)
-  const light = veiled(vec3(1), haze, X, Y, W, p.uv.y)
+  // Once over black and once over white, in a loop, so the app writes the veils out once: the code has a size cap.
+  let dark = vec3(0)
+  let light = vec3(0)
+  for (let k = 0; k < 2; k += 1) {
+    dark = vec3(light)
+    light = vec3(veiled(vec3(k), haze, X, Y, W, p.uv.y))
+  }
 
-  return vec4(dark + RAY_LIGHT * godRays(rd), dot(vec3(light - dark), vec3(0.3333)))
+  return vec4(dark + RAY_LIGHT * godRays(rd), dot(vec3(light - dark), vec3(0.33)))
 })

@@ -1,6 +1,6 @@
 // The sky by time of day: night, the burning bands of dawn and dusk, the blue of
 // day, the sun and its halo, the moon with its phase, and clouds the light colors.
-import { cos, dot, exp, max, mix, normalize, pow, sin, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
+import { cos, dot, exp, max, mix, PI, pow, sin, smoothstep, sqrt, vec2, vec3 } from 'claude-code/shader'
 import { DAYLIGHT, ELEV, MOON_SKY, NIGHT, SUN, SUN_COLOR, T, TWILIGHT } from './daylight'
 import { fbm2 } from './noise'
 import { ECLIPSE, FIRE, MOON_FULL, MOON_SIDE } from './weather'
@@ -33,7 +33,7 @@ export const sunDisc = (rd: vec3) => {
 }
 
 /** The moon's radius: in radians at the middle of the screen. */
-const MOON_RADIUS = 0.0245
+const MOON_RADIUS = 0.024
 
 /**
  * The moon: a ball of grey rock with dark seas, lit from the side by its phase, so it runs from
@@ -55,11 +55,11 @@ export const moon = (rd: vec3, under: vec3, sky: vec3, ahead: vec3) => {
     return vec3(under + halo)
   }
   const n = vec3(p.x, p.y, sqrt(max(1 - d, 0)))
-  const turn = 3.14159 * (1 - MOON_FULL)
+  const turn = PI * (1 - MOON_FULL)
   const lit = smoothstep(-0.12, 0.3, dot(n, vec3(sin(turn) * MOON_SIDE, 0, cos(turn))))
   const rock = mix(0.6, 1, smoothstep(0.34, 0.68, fbm2(vec2(p * 1.6 + vec2(3, 7))))) * (0.78 + 0.22 * n.z)
   const face = vec3(mix(sky + vec3(0.03, 0.035, 0.05) * rock * (1 - MOON_FULL), vec3(0.96, 0.95, 0.91) * rock, lit))
   const red = vec3(vec3(0.62, 0.2, 0.09) * rock * (0.5 + 0.22 * p.x))
 
-  return vec3(mix(under, mix(face, red, ECLIPSE), smoothstep(1.08, 0.74, d) * NIGHT) + halo)
+  return vec3(mix(under, mix(face, red, ECLIPSE), smoothstep(1.1, 0.74, d) * NIGHT) + halo)
 }

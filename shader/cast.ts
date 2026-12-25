@@ -1,22 +1,21 @@
 // Where each figure of `roster` is this frame, which way it goes, its size, its kind and its pose. `crowd` draws each as one card.
 // Each figure reads the ground under it once: the terrain is the costliest sum in the shader.
 // The beasts' strides follow the ground they cover, so their feet don't slide, and they tip with the slope under them.
-import { abs, clamp, cos, floor, fract, length, max, min, sin, smoothstep, step, still, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, clamp, cos, floor, fract, length, max, min, PI, sin, smoothstep, step, still, vec2, vec3, vec4 } from 'claude-code/shader'
 import { sail, sailing } from './boats'
 import { T } from './daylight'
-import { AHEAD, EYE, RIGHT } from './flight'
+import { AHEAD, EYE, homeAt, RIGHT } from './flight'
 import { CLIMBED, CLIMBING, climbAt, FLAG, HUT, SUMMIT } from './places'
 import { roadZ } from './roads'
-import { homeOf } from './roster'
+import { shapeOf } from './houses'
+import { kindAtPlot } from './roster'
 import { COLD } from './seasons'
 import { heightsAt } from './heights'
 import { riverZ, WATER } from './terrain'
 
 /** Figure `i`: where it stands, its heading over the ground, its size, its kind, four numbers for its pose, and whether it is out. */
 export const cast = (i: number) => {
-  // The rowing boats lie beside the pier's two lengths.
-  const rowed = i > 50 && i < 53 ? 1 : 0
-  const home = vec4(homeOf(i - 2 * rowed) + vec4(0.13, -0.08, 0, 0) * rowed)
+  const home = vec4(homeAt(i))
   // `xz` and `lift` for a figure on the ground; `air` for one that is not, as boats and eagles.
   let xz = vec2(0)
   let lift = 0
@@ -39,7 +38,7 @@ export const cast = (i: number) => {
     dir = vec2(sailing(i, s.w))
     scale = 0.19
     kind = 8
-    hide = COLD > 0.985
+    hide = COLD > 0.98
   } else if (i < 4) {
     // Now and then the eagle sweeps across close in front of the drone, beating its wings, then gliding.
     const n = floor((T + 20) / 75)
@@ -67,7 +66,7 @@ export const cast = (i: number) => {
     const k = i - 5
     const c = (T + k * 5) / 14
     const f = fract(c) * 14
-    const a = (floor(c) * 8 + min(f, 8)) * 0.05 + k * 2.15
+    const a = (floor(c) * 8 + min(f, 8)) * 0.05 + k * 2.1
     xz = vec2(-3.5 + (k - 1) * 0.3 + 0.3 * sin(a), 0)
     xz = vec2(xz.x, roadZ(xz.x) + 0.2 + 0.1 * k)
     dir = vec2(cos(a), 0)
@@ -77,7 +76,7 @@ export const cast = (i: number) => {
   } else if (i < 9) {
     // The snow leopard prowls the slope over the lake's east end, slantwise up and down again: from the parked camera it is close and seen from its side.
     const a = T * 0.1
-    xz = vec2(0.64 - 0.08 * sin(a), 10.92 + 0.16 * sin(a))
+    xz = vec2(0.64 - 0.08 * sin(a), 11 + 0.16 * sin(a))
     dir = vec2(-0.5 * cos(a), cos(a))
     scale = 0.07
     kind = 1
@@ -86,7 +85,7 @@ export const cast = (i: number) => {
   } else if (i < 10) {
     xz = vec2(HUT)
     scale = 0.13
-    kind = 10
+    kind = 12
     pose = vec4(0, 0.9, 0.44, 0)
   } else if (i < 13) {
     // The climbers, roped a little apart: waiting at the hut door, on the climb, or on the top waving round the flag.
@@ -97,7 +96,7 @@ export const cast = (i: number) => {
     scale = 0.042
     kind = 6
     // They walk, wave from the top, or stand.
-    pose = vec4(abs(CLIMBING) > 0.5 && u > 0.0001 && u < 0.99935 ? floor(fract(u * 190) * 4) : 0, 4, FLAG > 0.5 && CLIMBED > 0.985 ? step(0.5, fract(T / 6 + k * 0.3)) : 0, k)
+    pose = vec4(abs(CLIMBING) > 0.5 && u > 0.0001 && u < 0.99935 ? floor(fract(u * 190) * 4) : 0, 4, FLAG > 0.5 && CLIMBED > 0.98 ? step(0.5, fract(T / 6 + k * 0.3)) : 0, k)
   } else if (i < 14) {
     xz = vec2(SUMMIT + vec2(0.015, 0))
     scale = 0.075
@@ -106,7 +105,7 @@ export const cast = (i: number) => {
     hide = FLAG <= 0
   } else if (i < 16) {
     // Two fishers on the pier's head, each casting at its own time.
-    xz = vec2(4.8 - 0.45 * i, 9.75)
+    xz = vec2(4.8 - 0.45 * i, 9.8)
     floor0 = WATER + 0.045
     dir = vec2(29 - 2 * i, -0.3)
     scale = 0.042
@@ -125,10 +124,10 @@ export const cast = (i: number) => {
     kind = 2
     beast = 1
     stride = a * 32 + k * 0.37
-  } else if (i < 21 || i > 53) {
+  } else if (i < 21 || i > 69) {
     // Two foxes hunt mice in the meadow on the far shore past the wolves, apart on one loop: each trots, and both leap every 9 seconds.
     const f = fract(T / 9)
-    const leap = f > 0.82 && f < 0.97 ? sin(((f - 0.82) / 0.15) * 3.14159) : 0
+    const leap = f > 0.82 && f < 0.97 ? sin(((f - 0.82) / 0.15) * PI) : 0
     const a = T * 0.06 + i
     xz = vec2(4 + 0.7 * cos(a), 0)
     xz = vec2(xz.x, roadZ(xz.x) + 0.55 + 0.15 * sin(a))
@@ -149,25 +148,46 @@ export const cast = (i: number) => {
     beast = 1
     stride = (dir.x < 0 ? -1 : 1) * xz.x * 30
     hide = COLD > 0.9
-  } else if (i > 50 || (i > 47 && i < 49)) {
-    // A fishing boat and two rowing boats moored at the pier, and a fishing boat on its way up the river.
+  } else if (i > 66 && i < 69) {
+    // Two fjord horses in the paddock: each takes a few steps, then grazes for a while.
+    const c = (T + i * 9) / 24
+    const f = fract(c) * 24
+    const a = (floor(c) * 6 + min(f, 6)) * 0.07 + i * 3
+    dir = vec2(-sin(a), 0.4 * cos(a))
+    xz = vec2(home.xy + vec2(0.06 * cos(a) + (i > 67 ? 0.06 : -0.06), 0.03 * sin(a)))
+    scale = 0.065
+    kind = 10
+    beast = 1
+    pose = vec4(floor(fract(a * 0.9) * 6), 7, smoothstep(6, 7, f) * (1 - smoothstep(22, 23, f)), 0)
+  } else if (i > 62 && i < 67) {
+    // The carved gods, and the flag on its pole before the town hall.
+    xz = vec2(home.xy)
+    dir = vec2(RIGHT.xz)
+    kind = i > 65 ? 6 : 11
+    scale = i > 65 ? 0.19 : i > 63 ? 0.09 : 0.12
+    pose = vec4(i > 65 ? 7 : i - 63, 7, 0, 0)
+  } else if (i > 58) {
+    // A fishing boat and two rowing boats moored at the pier, one pulled up on land, and a fishing boat on its way up the river.
+    const rowed = i > 59 && i < 63 ? 1 : 0
     const way = T * 0.03
-    air = vec3(i > 52 ? vec2(2.4 + 1.5 * cos(way), riverZ(2.4 + 1.5 * cos(way)) + 0.2 * sin(way)) : home.xy, 0).xzy + vec3(0, WATER + 0.002 * sin(T * 1.7 + i * 2), 0)
-    flies = true
-    dir = vec2(i > 52 ? vec2(-sin(way), 0.2 * cos(way)) : home.zw)
+    xz = vec2(home.xy)
+    air = vec3(vec3(i > 68 ? vec2(2.4 + 1.5 * cos(way), riverZ(2.4 + 1.5 * cos(way)) + 0.2 * sin(way)) : home.xy, 0).xzy + vec3(0, WATER + 0.002 * sin(T * 1.7 + i * 2), 0))
+    flies = i < 62 || i > 62
+    dir = vec2(i > 68 ? vec2(-sin(way), 0.2 * cos(way)) : home.zw)
     scale = 0.16 - 0.04 * rowed
     kind = 7 + 2 * rowed
     pose = vec4(0, 0, 0, i % 3)
   } else {
-    // The buildings, each where `homeOf` puts it. The number in the pose picks the kind and the paint (`houses`).
+    // The buildings, each where `homeOf` puts it. The number in the pose picks the kind and the paint (`houses`), and its w how much smoke its chimney gives.
     const luck = fract(i * 0.37)
-    const cabin = i > 33 && i < 40
-    xz = vec2(home.xy)
-    kind = 10
-    scale = i > 46 ? (i > 48 ? 0.49 : 0.16) : i > 39 && i < 41 ? 0.26 : cabin ? 0.14 : 0.15 + 0.03 * luck
-    floor0 = i > 48 ? WATER - 0.004 : WATER + 0.02
+    const plot = i > 45 ? kindAtPlot(i) : 0
     // Red most of all, then white, a few ochre ones and grey sheds.
-    pose = vec4(i > 39 && i < 41 ? 7 : i > 46 ? (i > 48 ? 8 : 3) : cabin ? 10 : luck < 0.5 ? 0 : luck < 0.8 ? 1 : luck < 0.9 ? 2 : 3, home.zw, 0)
+    const look = i > 33 && i < 40 ? -1 : plot > 2.5 ? plot : luck < 0.5 ? 0 : luck < 0.8 ? 1 : luck < 0.9 ? 2 : 3
+    xz = vec2(home.xy)
+    kind = 12
+    scale = look < -0.5 ? 0.14 : look < 3.5 ? 0.15 + 0.03 * luck : shapeOf(look).z
+    floor0 = look > 7.5 && look < 8.5 ? WATER - 0.004 : WATER + 0.02
+    pose = vec4(look, home.zw, look > 3.5 && look < 4.5 ? 1 : 0)
   }
   // A beast stands on the mean of the ground under its chest and its rump, and tips with the slope between them.
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))

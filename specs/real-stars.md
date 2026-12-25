@@ -32,9 +32,10 @@ are the real ones, held soft as the eye sees them.
 - **Turn** the script turns each star from right ascension and declination into the world. The galactic centre goes to
   `MW_CORE` and the galactic plane to `MW_ALONG`, so the band and the stars agree. The world is x right, y up, z ahead,
   a left-handed frame, so the galactic north goes to `-MW_POLE` and the sky is not mirrored.
-- **Pack** `shader-fixed/stars.ts`, generated: 64 rows of 4 numbers, 3 stars a row. A star takes 32 bits: bearing 12
-  and height 10, both in 0.088 degrees, magnitude 6 in tenths from -1.5, and colour 4, B-V in 0.16 from -0.4.
-  A number holds 24 bits exactly as a 32-bit float, and the engine charges about 32 bits a number: 6144 bits in all.
+- **Pack** `shader-fixed/stars.ts`, generated: 45 rows of 4 numbers, 4 stars a row. A star takes 20 bits: bearing 10
+  and height 8, both in 0.352 degrees, and colour 2, B-V in 0.64 from -0.4. The brightest come first, so a star's
+  magnitude comes from its place in the list, right to about 0.2. The flight's 84 stars are rows of `WAY` in
+  `shader/ways.ts`, after its routes.
 - **Star map** `starTexel` in `shader-fixed/night.ts` bakes a map of 416 by 104 texels, 0.865 degrees each, over the
   whole bearing and up to the zenith. Each texel holds the star nearest its middle, in 8 bits a lane: its offset,
   magnitude and colour. It sits in the rows under the band in `galaxy` (`shader-fixed/milkyway.ts`), so no pass is added.
@@ -45,11 +46,10 @@ are the real ones, held soft as the eye sees them.
 
 ## Limits
 
-- The flight view holds 84 stars. Its shader packs to 65504 of the engine's 65536 bytes and uses 15972 of its 16384
-  bits, and each row of 3 stars costs 128 bits and about 20 bytes.
+- The flight view holds 84 stars, since its shader is near the engine's caps on packed bytes and on bits of numbers.
+- A star stands within about 0.25 degrees of its true place.
 - The sky stands still through the night, as the Milky Way does. It does not turn with the hour or the season.
-- Stars dimmer than magnitude 3.8 are random. 64 rows is the most turns a loop may take, and the data cap leaves room
-  for about 30 more rows.
+- Stars dimmer than magnitude 3.8 are random. The data cap leaves little room for more.
 - Two stars within one texel, such as Mizar and Alcor, show as the one nearer its middle.
 - The two `night.ts` differ only in where the star table comes from.
 - The still Svg sky under the shader (`hooks/night-svg.ts`) keeps its random stars.
@@ -88,3 +88,9 @@ are the real ones, held soft as the eye sees them.
   TypeScript warnings in `hooks/backdrop.tsx` and `hooks/sky.ts` were there before.
 - **Left** a look in the Claude app at night, in the flight and the 2D view, and at the beasts walking.
 - **Docs** `README.md` and `CHANGELOG.md` name the stars in the flight view; `specs/milky-way.md` and `specs/panorama.md`.
+
+### 2026-12-25 Shorter stars, to make room for the village
+
+- **Why** the town hall, the smithy, the stables and the houses need rows of numbers and packed bytes (`specs/village.md`).
+- **Changes** a star takes 20 bits in place of 32: a coarser place, 4 steps of colour, and its magnitude from its place in the list. `scripts/pack-stars.mts`, both `night.ts`, `shader-fixed/stars.ts`, `shader/ways.ts`.
+- **Not run** the script itself: the tables were converted from the old rows, since the catalogue isn't in the repo.

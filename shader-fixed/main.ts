@@ -19,6 +19,7 @@ import { step01 } from '../shader/noise'
 import { fbmTile } from './noisetex'
 import { shadePines } from './pinelight'
 import { crowd } from './crowd'
+import { order } from './order'
 import { pines, SOLIDS } from './pines'
 import { farRanges } from './ranges'
 import { rainbow } from './rainbow'
@@ -40,7 +41,7 @@ const heavens: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p =>
   const base = skyColor(rd)
   const ring = halo(rd)
   const haze = vec3(base + ring * 0.5)
-  const lights = vec3(vec4(aurora.sample(p.uv)).rgb * 1.15 * NIGHT * AURORA_POWER * AURORA_SEASON)
+  const lights = vec3(vec4(aurora.sample(p.uv)).rgb * 1.2 * NIGHT * AURORA_POWER * AURORA_SEASON)
   const open = vec3(base + lights + milkyWay(rd))
   let col = vec3(rainbow(vec3(overcast(rd, vec3(moon(rd, open, vec3(base + lights), vec3(0, 0, 1)) + sunDisc(rd) + ring), haze, p.uv.y)), rd))
   // The lightning strikes far off: the ranges and the land in front hide it.
@@ -96,4 +97,4 @@ const sky = picture(p => {
   return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, SOLIDS, SHEET, treeshade, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky, crowd] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, SOLIDS, order, SHEET, treeshade, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky, crowd] })

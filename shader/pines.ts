@@ -11,11 +11,11 @@ import { HORIZON } from './drift'
 import { AHEAD, EYE, heading, RIGHT } from './flight'
 import { atlasAt } from './atlas'
 import { kindAt, stand, treelineAt } from './forest'
+import { HEIGHTS_STEP, heightsAt } from './heights'
 import { land } from './land'
 import { hash2, noise2 } from './noise'
 import { clearing } from './places'
 import { COLD } from './seasons'
-import { ground } from './terrain'
 import { solidAt } from './solids'
 import { drawTree } from './treeshape'
 
@@ -40,17 +40,18 @@ export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 126], fl
   const a = hash2(vec2(w + vec2(1.37, 17.3)))
   const b = hash2(vec2(w + vec2(2.91, 5.1)))
   const at = vec2(GROVE_CORNER + (w + 0.5 + (vec2(a, b) - 0.5) * 0.7) * TREE_GAP)
-  const base = ground(at, 0)
-  const treeline = treelineAt(at)
   // The slope from the atlas's normal, not four more reads of the land: the shader's code has a size cap.
   const n = vec4(atlasAt(at))
   const slope = vec2(vec2(-n.x, -n.y) / max(n.z, 0.05))
+  // The height map holds the highest of 4 points close by, so on a slope it lies half a step of the map too high.
+  const base = vec4(heightsAt(at)).x - 0.5 * HEIGHTS_STEP * (abs(slope.x) + abs(slope.y))
+  const treeline = treelineAt(at)
 
   const c = hash2(vec2(w + vec2(4.73, 9.7)))
   const kind = kindAt(at, base, treeline, a, b, c)
   const grows = stand(at, base, length(slope), a) * clearing(at)
   // Three draws per tree: no two share a height, a width or a place. About one in five is a sapling.
-  const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
+  const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.2 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
 
   return vec4(base, (grows < 0.15 ? 0 : tall) + 2 * kind, slope)
 })
@@ -82,9 +83,9 @@ export const cards = shapes(
     const tall = tree.y - 2 * kind
     const wide = 0.5 * tall
     // A conifer's card narrows to its top, as the tree does: the smaller the cards, the more of them fit the draw's `cover`.
-    const reach = wide * (kind < 2.5 || kind > 4.5 ? (floor(vertex / 2) > 0.5 ? 0.3 : 0.9) : 1.05)
+    const reach = wide * (kind < 2.5 || kind > 4.5 ? (floor(vertex / 2) > 0.5 ? 0.3 : 0.9) : 1)
     const x = vertex % 2 < 0.5 ? -reach : reach
-    const y = mix(-0.02, tall * 1.04, floor(vertex / 2))
+    const y = mix(-0.02, tall * 1, floor(vertex / 2))
     const side = dot(vec2(at - EYE.xz), vec2(RIGHT.xz))
     // The foot of the tree up the picture, times its depth: -depth is the bottom edge, depth the top.
     const foot = ((tree.x - EYE.y) * 1.5 - (0.5 - HORIZON) * depth) * 2

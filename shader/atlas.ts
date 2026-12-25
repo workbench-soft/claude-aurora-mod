@@ -1,7 +1,7 @@
 // The whole world seen from above, drawn once: the fine normal of the land and where the forest grows.
 // The land pass finds where a pixel's ray lands; this says what the ground is like there.
 //   atlas: x and y the normal's x and z, z how level the ground is, w forest cover, or under water minus ten times the depth
-import { buffer, min, mix, normalize, sqrt, max, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { buffer, max, min, mix, normalize, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { forestCover } from './forest'
 import { bed, flood, ground } from './terrain'
@@ -10,7 +10,7 @@ import { bed, flood, ground } from './terrain'
 export const ATLAS_CORNER = vec2(-32, -32)
 export const ATLAS_SPAN = vec2(64, 68)
 
-export const atlas: Buffer = buffer({ once: true, size: [1640, 1820], filter: 'linear', float: 16 }, p => {
+export const atlas: Buffer = buffer({ once: true, size: [1620, 1800], filter: 'linear', float: 16 }, p => {
   const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
   const e = 0.02
   // The four neighbours in one loop, and the top from the bed: the land is written out at each call, and the code has a size cap.

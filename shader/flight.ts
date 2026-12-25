@@ -5,87 +5,18 @@
 // It leans toward the mouse (`drift`): a small turn, and a little up or down. The wheel over the band moves it along its heading (`ZOOM`), and a sideways drag turns it all the way round (`SPIN`).
 // The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
 // A shader holds 24 passes, so the texel with the heading also holds the sky's color overhead.
-import { buffer, clamp, cos, dot, floor, fract, max, min, mix, sin, size, sqrt, still, table, time, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, buffer, clamp, cos, dot, floor, fract, max, min, mix, sin, size, still, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
 import { HORIZON, LEAN, PARKED, SPIN, ZOOM } from './drift'
 import { flagUpAt } from './places'
+import { homeOf, HOMES } from './roster'
+import { WAY } from './ways'
 import { struck, travelled } from './travel'
 
 /** Seconds a lap takes. */
 const LAP = 210
 const STOPS = 19
-/** Five routes of 19 waypoints: x, height, z, and the heading in radians, 0 facing north along z. The real stars of `night`
- *  follow in the rows after them, since the shader has no pass for a table of its own. */
-const WAY = table([
-  // The figure of eight round both summits.
-  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-0.8, 2.3, 9, 0], [-1, 2.95, 13.4, 0.05], [-1.3, 2.4, 16.6, 0.45],
-  [0.8, 3, 17.7, 0.5], [3, 3.6, 17.8, -0.2], [6.1, 2.5, 15.2, -0.9], [7.9, 1.9, 11, -1.35], [6.2, 1.6, 7, -0.9],
-  [2.6, 1.6, 5, -0.35], [-0.6, 1.9, 7.5, -0.05], [-1, 2.95, 13, 0], [-1.9, 2.8, 15.9, -0.6], [-4.9, 3.5, 15, -1.2],
-  [-7.6, 2.3, 12.6, -0.3], [-8.4, 1.9, 8.6, 0.75], [-6, 1.7, 4.6, 0.55], [-2.5, 1.7, 1.2, 0.25],
-  // Round the left summit the other way, back through the saddle, a dive to the lake and a low run up the river.
-  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-3.2, 1.8, 4.4, 0.35], [-6, 1.7, 4.6, 0.55], [-8.4, 1.9, 8.6, 0.75],
-  [-7.6, 2.3, 12.6, -0.3], [-4.9, 3.5, 15, -1.2], [-1.9, 2.8, 15.9, -0.6], [-1, 2.95, 13.2, 0], [-1.4, 1.5, 10.9, 0.15],
-  [-2.2, 0.8, 9.4, 0.3], [-0.2, 0.75, 9.45, 0.95], [2.4, 0.8, 9.6, 1.2], [4.8, 1.3, 9.4, 0.6], [6, 1.8, 7.4, -0.4],
-  [3.6, 1.7, 5, -0.6], [0.8, 2.3, 3.6, -0.2], [-1.2, 2.3, 2.4, 0.1], [-2.5, 1.7, 1.2, 0.25],
-  // Round the right summit the other way, down through the saddle, then a skim over the lake.
-  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [2.6, 1.6, 5, -0.35], [6.2, 1.6, 7, -0.9], [7.9, 1.9, 11, -1.35],
-  [6.1, 2.5, 15.2, -0.9], [3, 3.6, 17.8, -0.2], [0.8, 3, 17.7, 0.5], [-1.3, 2.4, 16.6, 0.45], [-1, 2.95, 13.4, 0.05],
-  [-2.4, 2, 11.6, 0.6], [-3.6, 0.9, 9.9, 0.9], [-1.6, 0.7, 9.5, 0.6], [0.2, 1, 8.9, -0.1], [0.4, 1.9, 7, -0.4],
-  [-0.6, 2.5, 5, -0.2], [-1.6, 2.4, 3.4, 0], [-2.2, 2, 2.2, 0.15], [-2.5, 1.7, 1.2, 0.25],
-  // North, round to the south, down the valley behind home low over its river, a turn at its head, and back.
-  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [1, 2, 5, 2], [1, 2, 2, 3], [0, 2, -2, 3],
-  [0, 1, -6, 3], [-0.5, 1, -9, 3], [-0.5, 1, -12, 3], [-1, 1, -14, 3], [-1, 1, -17, 3],
-  [-1, 1, -19, 2], [0, 2, -17, 1], [0, 2, -14, 0], [0, 2, -9, 0], [0, 2, -6, 0],
-  [0, 2, -3, 0], [-1, 2, 0, 0], [-2, 2, 1, 0], [-2.5, 1.7, 1.2, 0.25],
-  // Up to the flag on the left summit, an arc round its south side and its west flank, back over the top and home.
-  [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [-0.8, 2.4, 8, -0.1], [-1.2, 3.1, 10.6, -0.25], [-1.4, 3.8, 11.9, -0.75],
-  [-2.2, 4.2, 12.2, -0.6], [-3.1, 4.35, 12.25, -0.12], [-4, 4.3, 12.5, 0.5], [-4.7, 4.2, 13.3, 1.2], [-4.9, 4.4, 14.3, 1.45],
-  [-4.3, 4.8, 15.4, 0.9], [-2.6, 4.6, 15.6, 0.2], [-1.6, 4.3, 14.6, -0.6], [-1, 3.5, 12.6, -1], [-0.6, 2.8, 10, -0.5],
-  [-1, 2.4, 7, -0.2], [-1.6, 2.1, 4.6, 0], [-2.1, 1.9, 2.8, 0.15], [-2.5, 1.7, 1.2, 0.25],
-  // The real stars, written by scripts/pack-stars.mts.
-  [3901128, 15523076, 9220489, 16445959],
-  [15406837, 3543321, 1388977, 7639470],
-  [13007533, 704533, 6437078, 12841234],
-  [10052330, 221306, 7247674, 1446425],
-  [5712278, 8868182, 9058622, 2237238],
-  [6123702, 16626102, 12116830, 3818050],
-  [11420378, 7924498, 751846, 5000259],
-  [10334626, 10818258, 5173822, 4344643],
-  [10655362, 3197382, 6232434, 5395283],
-  [13580978, 10913346, 14217102, 5724764],
-  [10958622, 1737238, 1122422, 6644330],
-  [7009942, 3881122, 14046346, 6519164],
-  [6604626, 1004498, 12690662, 7566205],
-  [11287222, 13719894, 13103906, 8685954],
-  [1451142, 5661222, 1716898, 8622994],
-  [16584970, 2425782, 2410182, 9671322],
-  [10528258, 4101670, 729098, 10790561],
-  [229706, 15423314, 1824126, 11250860],
-  [7081354, 4223338, 2576942, 11052467],
-  [604030, 2066938, 1124650, 12236986],
-  [4624302, 2202574, 1306990, 12105649],
-  [131594, 12489038, 4387766, 12169672],
-  [14717086, 13569074, 16417410, 12894917],
-  [5453602, 1708410, 9933038, 12763585],
-  [1483206, 14602898, 10122170, 12896455],
-  [12789178, 14123650, 6533250, 13162968],
-  [385342, 15952006, 10949014, 14275539],
-  [6481222, 7826330, 9945698, 14341074],
-  // The end of the real stars.
-  // The buildings' solids, written by scripts/pack-parts.mts.
-  [2557824, 25312, 2536717, 78688],
-  [2532124, 132160, 2507307, 217952],
-  [2498879, 254816, 5014157, 78912],
-  [2498889, 269920, 5416320, 25312],
-  [6312589, 62304, 6299927, 105056],
-  [21120, 41792, 2511488, 41779],
-  [794677, 206368, 4202549, 206368],
-  [3499648, 57792, 4198550, 118784],
-  [2130944, 41391, 3523072, 20480],
-  [1319053, 32770, 4993165, 28674],
-])
-export const STARS = WAY
 /** The route a lap flies: a draw from its number, moved on by one when the lap before drew the same. The first lap is the figure of eight. */
 const draw = (lap: number) => floor(fract(sin(lap * 127.1) * 43758.5453) * 4)
 const LAP_NO = floor(time / LAP)
@@ -128,12 +59,36 @@ export const pose: Buffer = buffer(ONE, () => {
 
   return vec4(f + vec4(sin(w) * DOLLY.x, LEAN.y * 0.07 + DOLLY.y, cos(w) * DOLLY.x, LEAN.x * 0.15 + SPIN))
 })
-/** Five texels in one pass: the heading's sine with the sky overhead, a free one, how far the camera has flown (`travel`), where it was with the trees' first row (`groveRow`), the lightning's place. */
-export const heading: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
+/** The homes sorted from the farthest to the nearest, seen along `ahead`, since the app draws cards in the order of their numbers. Each home counts how
+ * many stand farther. The next frame's texel `k` past those looks up which home counted `k`. */
+const sorted = (k: number, ahead: vec2) => {
+  let count = 0
+  let mine = 0
+  for (let j = -1; j < HOMES; j += 1) {
+    const n = j < 0 ? k : j
+    if (k > HOMES - 0.5) {
+      count = abs(vec4(heading.at(vec2(5 + HOMES + n, 0))).x - k + HOMES) < 0.5 && j > -1 ? j + 22 : count
+    } else {
+      // What a paddock or a pier holds is drawn over it.
+      const far = dot(vec4(heading.at(vec2(5 + n, 0))).xy, ahead) + ((n > 28 && n < 30) || (n > 34 && n < 37) ? 0.25 : 0) + n * 0.0001
+      mine = j < 0 ? far : mine
+      count += far > mine ? 1 : 0
+    }
+  }
+
+  return count
+}
+/** A row of texels in one pass. The first five: the heading's sine with the sky overhead, a free one, how far the camera has flown (`travel`), where it was with the trees' first row (`groveRow`), the lightning's place.
+ * Then where each home stands, and the order they are drawn in (`sorted`). */
+export const heading: Buffer = buffer({ size: [5 + 3 * HOMES, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
-  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, groveRow(cam.z, cos(cam.w)), 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, groveRow(cam.z, cos(cam.w)), 0) : p.cell.x < 4.5 ? struck(cam, vec4(heading.at(vec2(4, 0)))) : p.cell.x < 4.5 + HOMES ? homeOf(floor(p.cell.x) - 5 + 22) : vec4(sorted(floor(p.cell.x) - 5 - HOMES, vec2(sin(cam.w), cos(cam.w))), 0, 0, 0)
 })
+/** Where home `i` stands (`homeOf`). */
+export const homeAt = (i: number) => vec4(heading.at(vec2(i - 17, 0)))
+/** The home drawn as number `k`. */
+export const farthest = (k: number) => vec4(heading.at(vec2(5 + 2 * HOMES + k, 0))).x
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
 // The drag turns the camera all the way round, so the cosine comes from the heading itself.
