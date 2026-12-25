@@ -31,7 +31,7 @@ Measured in the flight demo at noon, in a close pass over spruces (flight slider
 - **Flight, strength** full where the sun's light reaches the ground, by the same line of light the land uses. A low sun gives 0.45 below that line.
 - **Flight, colour** `shader/pinelight.ts`. A pixel of the tree picture with no leaf shade is a shadow. There the land's colour is multiplied by a cool tint, scaled by how far the ground faces the light.
 - **Flight, card** `shader/pines.ts` stretches each tree's card to hold the shadow, up the screen too when the shadow falls away from the camera.
-- **Fixed, bake** `shader-fixed/treeshadow.ts`. The `treeshade` buffer is drawn once at half size. For each pixel it walks sideways and up through the `pines` buffer. A tree pixel whose height above its foot matches the walk casts on this pixel. x holds the long shadow thrown to the left and y the one thrown to the right, as nearness to the trunk. z and w hold the short noon shadows.
+- **Fixed, bake** `shader-fixed/treeshadow.ts`. The `treeshade` buffer is drawn once at half size. For each pixel it walks, in 96 steps, sideways and up through the `pines` buffer. A tree pixel whose height above its foot matches the walk casts on this pixel. x holds the long shadow thrown to the left and y the one thrown to the right, as nearness to the trunk. z and w hold the short noon shadows.
 - **Fixed, by the hour** `groundShade` picks the side away from the sun. At noon it shows the short shadow. As the sun sinks the long one grows out from the trunk and the short one fades. `sunOn` from `shadows.ts` removes it in a peak's shadow.
 - **Fixed, colour** `shader-fixed/pinelight.ts` multiplies the land under the trees by the same cool tint.
 - **Demo** `demo/drone/src/passes.glsl` and `demo/drone/build.mjs` hold the flight maths in GLSL.
@@ -39,6 +39,7 @@ Measured in the flight demo at noon, in a close pass over spruces (flight slider
 ## Limits
 
 - **Fixed view** the bake holds two lengths per side. Between them the long shadow is cut soft at the length the sun gives.
+- **Buildings** they cast their own shadows, see `specs/buildings.md`.
 - **Tree on tree** a shadow darkens ground. A tree standing in another tree's shadow keeps its light.
 - **Sunrise and Sunset buttons** the forest is below the line of light then, so only the faint low-sun shadow shows. The long shadows come once the sun reaches the trees, near 0.31 and 0.69 of the day.
 
@@ -58,3 +59,12 @@ Measured in the flight demo at noon, in a close pass over spruces (flight slider
 - **Steps** the spec, the flight view with its demo, the fixed view.
 - **Docs** this spec.
 - **After the merge** the fixed view fell to 0.99 with the newer `main`. `groundShade` now takes the sun lookup the tree light already made and blends the two shadow sides before the shadow rule, which brings it back to 1.00.
+
+## 2026-12-24, the flight has no tree shadows for now
+
+- **Removed** `shader/treeshadow.ts` and the stretch of each card that held the shadow: they took the tree draw past its `cover`, and the app dropped the whole draw. See "the flight's trees are back" in `specs/panorama.md`. The 2D view keeps its shadows.
+
+### 2026-12-25 No dots from thin trunks
+
+- **Why** a birch trunk in the 2D view threw a diagonal row of dark dots. The walk took 28 steps of about 8 pixels, and a trunk is 1 to 3 pixels wide, so most steps missed it.
+- **Changes** `shader-fixed/treeshadow.ts` takes 96 steps. The bake runs once, so only the first frame pays: about 7 ms on a fast GPU, from 2.4.

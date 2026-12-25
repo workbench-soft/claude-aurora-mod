@@ -4,29 +4,38 @@ A mod for Claude Code and the Code tab of the Claude desktop app. It draws a
 living mountain scene behind the chat and adds a session dashboard.
 
 - **Backdrop** an aurora and the Milky Way over snowy mountains, drawn on the GPU.
-  The night sky shows the 84 brightest real stars, so Scorpius and Sagittarius stand by the
-  Milky Way's core. The 2D view's sharp scene holds 192 (`specs/real-stars.md`). A day lasts
-  5 minutes and a season lasts 5 days. Each day has its own weather: clouds,
+  Parked and Flight show the 84 brightest real stars, so Scorpius and Sagittarius stand by the
+  Milky Way's core. The 2D view's sharp scene holds 177 (`specs/real-stars.md`). A day lasts
+  5 minutes and a season lasts 5 days. Each day has its own weather: clouds
+  with volume (`specs/clouds.md`), god rays (`specs/god-rays.md`),
   fog, storms with lightning, rainbows, snow and blizzards. Now and then a ball
   of lightning floats low through a storm, and on some nights a pale wandering
   light drifts over the forest (`specs/night-lights.md`).
-- **Two views** a drone flight over a lake with boats, waterfalls and three
-  kinds of trees, and a sharp 2D view of its own (`shader-fixed/`) that
-  pans, leans and zooms.
-- **Life in the flight** boats sail round the lake. An eagle sometimes sweeps
-  past close to the drone. Three rams graze the saddle between the summits and
-  a snow leopard prowls beside them. A wolf pack trots round a meadow, a fox
-  hunts mice, a bear walks the river bank, fishers cast from the shore, and a
-  village stands on the lake's far shore between the two waterfalls. Behind home a
-  Norwegian village of red and yellow houses stands round a stave church on the
-  valley floor. Three
-  climbers leave their hut, climb the
-  left summit over six days and plant a flag, and the drone then rounds it.
-  The plan is in `specs/flight-life.md`.
+- **Three views** picked from the View dropdown above the prompt: a sharp 2D
+  view (`shader-fixed/`) that pans, leans and zooms, on the flight's own land
+  with the flight's own figures (`shader/terrain.ts`, `shader/cast.ts`), the flight's
+  scene with the drone parked over the lake, and the drone flight (`specs/view-toggle.md`).
+  The three show the same lake, river, waterfalls, six kinds of trees, figures, seasons and weather,
+  each placed and painted by one file in `shader/`. The list by thing is in `specs/content-parity.md`.
+- **Life in every view** boats sail round the lake. An eagle sometimes sweeps
+  past close to the camera. On the lake's far shore a fishing village stands on a low
+  headland: red, ochre and white houses along a gravel road, red cabins on posts at the
+  water, a town hall on a square, a smithy, stables with a paddock, carved wooden gods, a
+  wooden pier with rowing boats, hay fields and a stave church like Borgund's
+  (`specs/village.md`). A farm stands east on the same road. Three rams graze over the
+  road, a bear walks the water's edge, a snow leopard prowls the slope at the lake's east
+  end, a wolf pack trots by the farm and two foxes hunt mice. Fishers cast from the pier.
+  The buildings are solids that turn with the camera, and the beasts, people and boats are
+  pictures of 3D bodies. By day they throw soft shadows away from the sun
+  (`specs/buildings.md`). Three climbers leave their hut, climb the left summit over six
+  days and plant a flag, and the drone then rounds it. The plan is in `specs/flight-life.md`.
+- **Hidden finds** old Norse shrines and small surprises appear across the landscape.
+  Some only appear on certain days. Try a different flight route to see more.
 - **Mouse drift** the camera wanders slowly by itself and leans toward the
   mouse, with the weight of a real camera.
 - **Film look** haze by distance, a thin mist in the valleys, a soft glow
   around the sun, eased whites and dark corners, so it reads as a film frame.
+- **Terminal scene** in the terminal's fullscreen layout, soft aurora curtains, stars, shooting stars and a moon with seas over pines and two ridges, with clouds by day, through the same 5 minute day as the desktop, drawn in the blank cells behind the chat (`specs/terminal-scene.md`).
 - **Theme** dusk colours and soft message cards.
 - **Band and pane** the last turn's numbers above the prompt, and a live
   session dashboard.
@@ -43,9 +52,9 @@ living mountain scene behind the chat and adds a session dashboard.
 2. Open a new session in Claude Code or in the Code tab of the Claude desktop
    app. In a session that is already open, type `/reload-plugins`.
 
-The backdrop then shows the 2D view behind the chat. The Fly button
-in the band above the prompt turns the drone flight on, and 2D view turns it
-off. `/flight` and the desktop right-click menu do the same
+The backdrop then shows the 2D view behind the chat. The View dropdown in the
+band above the prompt picks 2D, Parked or Flight, and the desktop right-click
+menu has a row for each other view. `/flight` goes to Flight, or back to 2D
 (`specs/view-toggle.md`). To turn
 it off, run `claude plugin disable aurora@aurora-local`, and `enable` to turn
 it back on.
@@ -54,7 +63,7 @@ it back on.
 
 | Command   | What it does                                          |
 | --------- | ----------------------------------------------------- |
-| `/flight` | Turn the drone flight on or off. Off shows the 2D view. The band's Fly and 2D view button does the same |
+| `/flight` | Turn the drone flight on or off. Off shows the 2D view. The band's View dropdown also picks Parked |
 | `/aurora` | Open the session dashboard pane                       |
 | `/band`   | Show or hide the last turn band                       |
 
@@ -78,12 +87,12 @@ The camera answers the mouse, with the weight of a real camera.
 ## Wheel zoom
 
 Press on the bare mountains, where no part of the app covers them, and drag
-up or down to tilt the view: down looks up at the sky, up brings the land
-back. To zoom, tap and press again at once, then drag: up flies forward,
-down flies back, in both views. Drag sideways to pan,
+up or down to tilt the view in Parked and Flight: down looks up at the sky, up brings the land
+back. To zoom there, tap and press again at once, then drag: up flies forward,
+down flies back. The 2D view keeps its older drag, with no tilt. Drag sideways to pan,
 and let go mid-drag to fling it: the pan coasts on and slows over about a
-second. The sideways drag turns the camera all the way round, in both views,
-past mountains all round home and a Yosemite-like valley behind it, with the far ranges round the whole horizon
+second. The sideways drag turns the camera all the way round in Parked and Flight,
+past mountains all round home and a gentle wooded valley behind it, with the far ranges round the whole horizon
 (`specs/panorama.md`). A drag over the whole
 window's height goes from home to the end. Scrolling the chat back also takes the camera back with it, to the farthest at the
 first message, and scrolling to the foot brings it home. The wheel over the
@@ -108,12 +117,10 @@ plan is in `specs/wheel-zoom.md`.
   toward the window's bottom, where its baked edge is.
 - **Lasts** with the conversation, like `/flight`.
 
-In the 2D view a sideways drag turns the camera all the way round, and a
-fling coasts on for about a second (`shader-fixed/drift.ts`). The land and
-its trees are baked once all round, by angle, in three strips of 120°
-(`bakedView` in `shader-fixed/terrain.ts`), and the picture reads them at
-the angle each pixel looks along (`shader-fixed/pan.ts`). The sky, the
-stars and the aurora turn with it. The mouse still leans the view a little. In the flight view the camera turns up to 0.15
+In the 2D view a sideways drag pans about a quarter of the width and the
+mouse leans the view a little (`shader-fixed/drift.ts`). Its land and trees
+are baked once, 50 % wider than the window, at full sharpness
+(`bakedView` in `shader-fixed/terrain.ts`). In the flight view the camera turns up to 0.15
 radians and rises or sinks up to 0.07 (`shader/flight.ts`).
 
 ## How the backdrop starts
@@ -168,9 +175,9 @@ claude plugin marketplace add ~/Development/claude-aurora-mod
 claude plugin install aurora@aurora-local --scope user
 ```
 
-- **Claude Code** each new `claude` session loads the mod. The backdrop needs
-  a surface that draws it, so a plain terminal gets the theme, the band and
-  the commands.
+- **Claude Code** each new `claude` session loads the mod. The GPU backdrop
+  draws on the desktop app alone. In a terminal, switch to the fullscreen
+  layout with `/tui`, and the terminal scene shows behind the chat instead.
 - **Claude desktop** each new session in the Code tab loads the mod, since
   the app reads the same user plugins. A session that is already open picks
   it up after `/reload-plugins` or a restart of the app.
@@ -197,6 +204,8 @@ See [the OpenCode spec](specs/opencode-desktop.md).
 
 ## Change it
 
+The terminal scene draws with fixed colours. After changing its colours in `hooks/day.ts`, `hooks/night.ts` or the other scene files, run `node scripts/terminal-palette.mts` (Node 24) to rebuild `hooks/terminal-palette.ts`.
+
 The install is a copy in `~/.claude/plugins/cache/aurora-local/`, so sessions
 load `main` as it was last copied. Run `sh scripts/install-hooks.sh` once per
 clone: each commit and merge on `main` then copies `main` there through
@@ -204,10 +213,16 @@ clone: each commit and merge on `main` then copies `main` there through
 `/reload-plugins`, loads the copy.
 
 1. Edit an engine in `shader/` (drone flight) or `shader-fixed/` (fixed
-   view). One engine per file, 100 lines at most.
-2. Build the two shader files: `node scripts/build-shader.mts` (Node 24).
-3. Check: `claude plugin validate .` and `claude plugin test .`.
-4. Type `/reload-plugins` in an open session.
+   view). The 2D build reads the land, the noise and the figures from `shader/`
+   too (`scripts/build-shader.mts`), so a change there shows in both views. One engine per file, 100 lines at most.
+2. Use Node 24. Only run `node scripts/pack-stars.mts <path-to-stars.6.json>` to
+   [refresh the external catalogue](./specs/real-stars.md#refresh-the-catalogue).
+   Ordinary builds use the stars in the repo.
+3. Run `node scripts/pack-parts.mts` after a catalogue refresh or an edit to the scene data in that script.
+   Then run `node scripts/build-shader.mts` after any shader change.
+4. Check both tables and hooks with `node scripts/pack-parts.mts --check` and `node scripts/build-shader.mts --check`.
+   Run `claude plugin validate .` and `claude plugin test .`.
+5. After updating the installed copy, type `/reload-plugins` in an open session.
 
 `hooks/sky.ts` and `hooks/fixed.ts` are generated, without the comments, to stay under the engine's 128 KB a shader. Edit the engines instead.
 

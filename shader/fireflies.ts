@@ -1,6 +1,6 @@
 // Fireflies: on some warm evenings small lights drift and blink over the forest,
 // from sunset into the first hours of the night.
-import { clamp, cos, dot, exp, floor, max, pow, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
+import { clamp, cos, dot, exp, floor, max, PI, pow, sin, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { PHASE, T } from './daylight'
 import { AHEAD, EYE, lens, RIGHT } from './flight'
 import { land } from './land'
@@ -25,7 +25,7 @@ export const fireflies = (uv: vec2, point: vec2) => {
     const cell = 0.5 - 0.2 * k
     const grid = vec2(hit.xz / cell + k * 3.7)
     const seed = hash2(vec2(floor(grid) + vec2(k * 17, 0)))
-    const turn = seed * 6.2832
+    const turn = seed * 2 * PI
     const centre = vec2(0.5 + 0.3 * sin(T * (0.3 + 0.4 * seed) + turn), 0.5 + 0.3 * cos(T * (0.23 + 0.3 * seed) + turn * 1.7))
     const at = vec2((floor(grid) + centre - k * 3.7) * cell)
     const rel = vec3(vec3(at.x, hit.y, at.y) - EYE)

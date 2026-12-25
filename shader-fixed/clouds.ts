@@ -39,7 +39,7 @@ export const clouds = (rd: vec3, under: vec3) => {
   const toward = vec2(mix(vec2(SUN.xz), vec2(MOON_SKY.xz), NIGHT))
   const facing = clamp(0.5 + (mid - bank(vec2(flat + vec2(0, 0.11) + drift + toward * 0.3))) * 3, 0, 1)
   const mu = max(dot(rd, SUN), 0)
-  let lit = vec3(vec3(1, 1, 1) * DAYLIGHT * 1.05 + mix(vec3(0.75, 0.35, 0.4), vec3(1, 0.55, 0.3), mu * mu) * TWILIGHT * 1.2 * FIRE)
+  let lit = vec3(vec3(1, 1, 1) * DAYLIGHT * 1 + mix(vec3(0.75, 0.35, 0.4), vec3(1, 0.55, 0.3), mu * mu) * TWILIGHT * 1.2 * FIRE)
   lit = vec3(lit + vec3(0.025, 0.035, 0.07) * NIGHT)
   // The crown and the side toward the light glow; the base and the far side turn grey-blue.
   const glow = clamp((bright / (seen + 0.001)) * 1.5 - 0.15, 0, 1) * (0.45 + 0.55 * facing)

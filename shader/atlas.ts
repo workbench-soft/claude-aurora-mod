@@ -1,34 +1,22 @@
 // The whole world seen from above, drawn once: the fine normal of the land and where the forest grows.
 // The land pass finds where a pixel's ray lands; this says what the ground is like there.
 //   atlas: x and y the normal's x and z, z how level the ground is, w forest cover, or under water minus ten times the depth
-import { buffer, min, mix, normalize, sqrt, max, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { buffer, max, min, mix, normalize, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { forestCover } from './forest'
-import { bed, flood, ground } from './terrain'
+import { fallAt } from './terrain'
 
 /** The corner of the mapped world and its size, in world units. */
 export const ATLAS_CORNER = vec2(-32, -32)
 export const ATLAS_SPAN = vec2(64, 68)
 
-export const atlas: Buffer = buffer({ once: true, size: [1792, 1920], filter: 'linear', float: 16 }, p => {
+export const atlas: Buffer = buffer({ once: true, size: [1620, 1800], filter: 'linear', float: 16 }, p => {
   const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
   const e = 0.02
-  // The four neighbours in one loop, and the top from the bed: the land is written out at each call, and the code has a size cap.
-  let dx = 0
-  let dz = 0
-  for (let k = 0; k < 4; k += 1) {
-    const sign = k < 1.5 ? 1 : -1
-    const g = ground(vec2(at + vec2(k % 2 < 0.5 ? -sign * e : 0, k % 2 < 0.5 ? 0 : -sign * e)), 1)
-    dx += k % 2 < 0.5 ? sign * g : 0
-    dz += k % 2 < 0.5 ? 0 : sign * g
-  }
-  const n = vec3(normalize(vec3(dx, 2 * e, dz)))
+  const fall = vec4(fallAt(at, e))
+  const n = vec3(normalize(vec3(fall.x, 2 * e, fall.y)))
 
-  const low = bed(at, 0)
-  const top = max(low, flood(at))
-  const under = top - low
-
-  return vec4(n.x, n.z, n.y, under > 0.0005 ? under * -10 : forestCover(at, top, n.y))
+  return vec4(n.x, n.z, n.y, fall.w > 0.0005 ? fall.w * -10 : forestCover(at, fall.z, n.y))
 })
 
 /** 1 inside the mapped world, falling to 0 over its last 3 units: past it the land is a level plain (`PLAIN`), so the camera can turn all the way round. The land has dropped to it by the map's edge, so no seam shows. */

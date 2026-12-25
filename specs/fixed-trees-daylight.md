@@ -5,6 +5,7 @@
 - **What** the fixed view's spruces, their shadows and the daytime colour look natural.
 - **Trees** wider crowns at the foot, more spread in height, and more room between trees, so the forest reads as single spruces and not as a wall of thin columns.
 - **Shadows** a tree's shadow on snow is a soft blue-grey, not a saturated blue blob, and it is weaker where it shows through gaps in the crowns.
+- **Long shadows** at low sun a shadow is dark at the trunk, then blurs and thins out to its tip.
 - **Daylight** by day the haze and the exposure come down, so the land keeps its colour and contrast and is no longer washed pale.
 - **Night and dusk** they stay as they were: each change fades in with the daylight.
 

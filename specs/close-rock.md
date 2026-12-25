@@ -7,7 +7,8 @@
 - **Rock** tilted, broken beds replace the level stripes. The rock has warm and cool tints, dark wet streaks, scree and summer grass.
 - **Snow** lies on ledges and gentle ground with a ragged edge, runs down the gullies and turns blue in shade.
 - **Light** cracks and gullies sit in shade, sunlit and shaded faces differ more, and edges catch a soft rim from the sky.
-- **Where** the mod's flight view in `shader/` and the browser demo in `demo/drone/` hold the same maths.
+- **Cost** Parked and Flight draw the rock map at 36% of each window dimension to stay within the frame budget.
+- **Where** `shader/` draws the mod's flight view. `demo/drone/` holds the browser demo.
 
 ## What it does for the person
 
@@ -18,7 +19,7 @@ scan lines. The far view keeps its look.
 
 - **Rock tile** `shader/rocktile.ts` draws a 512 by 512 texture once. It repeats at its edges and keeps smaller copies of itself for far reads.
   Lanes x and y hold the slope of a jointed height field, z its height, w a soft noise.
-- **Rock buffer** `shader/rock.ts` draws `rockmap` every frame at 0.42 of the window. It finds the ground in the `atlas` and reads the tile twice: once for ribs and joints, once along the beds.
+- **Rock buffer** `shader/rock.ts` draws `rockmap` every frame at 0.36 of each window dimension. It finds the ground in the `atlas` and reads the tile twice: once for ribs and joints, once along the beds.
   Each read picks a smaller copy by distance, so the detail fades with no shimmer.
 - **Beds** the bed read uses the height plus a tilt and a slow noise as one axis. Beds dip, bend and break in place of level lines.
 - **Normal** the slopes from the 2 reads tilt the normal from the `atlas`. Snow smooths it again.
@@ -42,13 +43,13 @@ scan lines. The far view keeps its look.
 
 - The skyline of a near ridge stays as smooth as the height field.
 - The view is at its cap of 24 passes. A new buffer needs another one merged away.
-- The rock detail is as fine as `rockmap`, 0.42 of the window against a picture at 0.61.
+- Parked and Flight use a 0.36 rock map for a picture at 0.50 sharpness. Higher scales exceeded the [frame budget](./hidden-finds.md#limits) with the hidden finds.
 - The trees keep their size. Their scale belongs to the forest work.
 
 ## Checks
 
 - Build, `--check`, `tsc`, `claude plugin validate .` and `claude plugin test .` pass.
-- The flight view keeps sharpness at 0.6 or above and memory under 160 MB.
+- The flight view keeps sharpness at 0.50 or above and memory under 160 MB.
 - The demo is compared before and after at the same flight positions, at noon and sunset, in summer and winter.
 - The look inside the Claude app is checked there by the owner.
 

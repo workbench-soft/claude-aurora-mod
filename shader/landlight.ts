@@ -2,18 +2,20 @@
 // the moon and the aurora by night, snow and meadows by the season, haze and fog by distance.
 import { clamp, dot, exp, length, max, min, mix, normalize, pow, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { ELEV, MOON, NIGHT, SUN, SUN_COLOR } from './daylight'
-import { banks, fogAt, fogTint } from './fog'
+import { litAt, veilAt } from './figurelight'
+import { fogAt, fogTint } from './fog'
 import { EYE } from './flight'
-import { canopy, forestFloor } from './forest'
+import { forestFloor } from './forest'
 import { land } from './land'
 import { noise2 } from './noise'
-import { meadowOn, patchAt, rockmap, roughly } from './rock'
+import { meadowOn, rockmap, roughly } from './rock'
+import { settled } from './roads'
 import { AURORA_SEASON, AUTUMN_GOLD, GREEN, SNOWLINE } from './seasons'
 import { wetted } from './water'
 import { AURORA_POWER } from './weather'
 
 /** rgb the lit land, a how much of the pixel it covers. `ray` is the lens ray, `sky` the sky behind, for the haze. */
-export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
+export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3, fogDensity: number) => {
   const found = vec4(land.sample(uv))
   if (found.y <= 0) {
     return vec4(0)
@@ -23,31 +25,37 @@ export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   const height = pos.y
   // Close to a rock face the atlas is too coarse, so `rockmap` gives the creased normal, the rock's tone and the snow.
   const surface = vec4(rockmap.sample(uv))
-  const n = vec3(roughly(surface))
+  let n = vec3(roughly(surface))
   const snow = smoothstep(1.4, 1.8, surface.z)
   const tone = min(surface.z, 1.3)
   const steep = smoothstep(0.8, 0.45, n.y)
-  const patch = patchAt(vec2(pos.xz))
+  // Keep a single copy of the sampler for the meadow, grain and two scales of canopy.
+  let field = vec4(0)
+  for (let i = 0; i < 4; i += 1) {
+    field = vec4(field.yzw, noise2(vec2(pos.xz * (i < 1 ? 0.55 : i < 2 ? 9 : i < 3 ? 28 : 75))))
+  }
+  const patch = field.x
   const mead = meadowOn(n.y, height, patch)
-  const grain = noise2(vec2(pos.xz * 9))
+  const grain = field.y
   // Bare rock, warm in one place and cool in the next.
-  const rock = vec3(vec3(0.175, 0.158, 0.137) * tone * mix(vec3(1.16, 1, 0.82), vec3(0.93, 0.98, 1.05), smoothstep(0.35, 0.65, patch)))
+  const rock = vec3(vec3(0.17, 0.16, 0.14) * tone * mix(vec3(1.2, 1, 0.82), vec3(0.93, 0.98, 1), smoothstep(0.35, 0.65, patch)))
   let meadow = vec3(mix(vec3(0.06, 0.05, 0.035), vec3(0.05, 0.1, 0.025), GREEN))
   meadow = vec3(mix(meadow, vec3(0.14, 0.085, 0.03), AUTUMN_GOLD))
   let albedo = vec3(mix(rock, meadow, mead))
   albedo = vec3(forestFloor(albedo, height, n.y, grain))
   // The forest, its crowns fading to an even dark green with distance; larches turn gold in autumn.
   const far = smoothstep(10, 30, t)
-  const crown = canopy(pos.xz)
+  const crown = smoothstep(0.3, 0.75, field.z * 0.55 + field.w * 0.45)
   const forest = max(surface.w, 0)
   const tree = forest * mix(crown, 0.75, far)
   const pine = vec3(mix(vec3(0.008, 0.022, 0.014), vec3(0.17, 0.08, 0.02), AUTUMN_GOLD * smoothstep(0.55, 0.65, grain)))
   albedo = vec3(mix(albedo, pine, tree) * (1 - 0.45 * forest * (1 - crown) * (1 - far) * (1 - snow)))
   albedo = vec3(mix(albedo, vec3(0.84, 0.89, 0.97), snow * (1 - 0.7 * tree * crown)))
-  // A low sun lights only the heights: the line of light climbs down as it rises.
-  const line = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
-  const lit = smoothstep(line, line + 0.9, height) * smoothstep(-0.035, 0.01, ELEV)
-  const sun = vec3(SUN_COLOR * clamp(dot(n, SUN), 0, 1) * lit * 3.4 * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
+  const laid = vec4(settled(albedo, vec2(pos.xz), grain))
+  albedo = vec3(laid.xyz)
+  n = vec3(normalize(mix(n, vec3(0, 1, 0), laid.w * 0.9)))
+  const lit = litAt(height)
+  const sun = vec3(SUN_COLOR * clamp(dot(n, SUN), 0, 1) * lit * 3.4)
   // Joints and steep faces see less of the sky. The sunlit ground bounces a little warm light back up,
   // and edges seen side on catch a rim of sky light.
   const open = mix(1, mix(0.55, 1, smoothstep(0.25, 0.7, tone)) * (1 - 0.25 * steep), (1 - mead) * (1 - snow))
@@ -60,12 +68,12 @@ export const shadeLand = (uv: vec2, ray: vec3, sky: vec3, skyAbove: vec3) => {
   // Alpenglow: the pink on high snow just as the sun goes down or comes up.
   col = vec3(col + vec3(1, 0.45, 0.5) * snow * 0.6 * exp(-pow((ELEV + 0.01) / 0.05, 2)) * smoothstep(2, 3.4, height))
   col = vec3(col * mix(0.8, 1, smoothstep(2, 18, t)))
-  col = vec3(wetted(vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.4545))), uv))
+  col = vec3(wetted(vec3(pow(vec3(1 - exp(vec3(col * -1.5))), vec3(0.45))), uv))
   // Haze in the sky's own color, so far slopes melt into it; fog in the valleys on foggy days.
   col = vec3(mix(col, sky, 1 - exp(-0.04 * t)))
   // A thin veil of mist on the lower slopes of the range softens it.
-  col = vec3(mix(col, sky, 0.42 * smoothstep(2.8, 0.9, height) * smoothstep(6, 16, t)))
-  col = vec3(mix(col, fogTint(sky), fogAt(height, t, banks.sample(uv).x)))
+  col = vec3(mix(col, sky, 0.42 * veilAt(height, t)))
+  col = vec3(mix(col, fogTint(sky), fogAt(height, t, fogDensity)))
 
   // The land ends behind the front range, its low ground first: past it the far ranges show.
   const low = smoothstep(21, 29, t) * smoothstep(1.5, 0.7, height)

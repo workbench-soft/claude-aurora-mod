@@ -2,7 +2,7 @@
 // engines that run every frame pay one read where the sum of octaves would cost sixteen hashes.
 import { buffer, floor, fract, mix, mod, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
-import { hash2 } from './noise'
+import { hash2 } from '../shader/noise'
 
 /** How many units of noise one tile holds before it repeats. */
 const TILE = 8

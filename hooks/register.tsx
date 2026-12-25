@@ -5,6 +5,8 @@ import { openBackdrop, registerBackdrop } from './backdrop'
 import { BACKDROP, STYLE, problems, theme } from './look'
 import { EMPTY } from './stats'
 import { registerViewSwitch } from './switch'
+import { registerTerminal } from './terminal'
+import { registerTerminalCards } from './terminal-cards'
 import { registerTracking } from './track'
 import { registerViews } from './views'
 
@@ -28,6 +30,7 @@ export const register: Register = on => {
 
     await $.command.register({ name: 'aurora', description: 'Open the session dashboard pane' })
     await $.command.register({ name: 'flight', description: 'Turn the drone flight backdrop on or off' })
+    await $.command.register({ name: 'day', description: 'Start the backdrop in daylight, or back at dusk' })
     await $.command.register({ name: 'band', description: 'Show or hide the last turn band' })
 
     await openBackdrop($)
@@ -42,4 +45,6 @@ export const register: Register = on => {
   registerTracking(on)
   registerViews(on)
   registerViewSwitch(on)
+  registerTerminal(on)
+  registerTerminalCards(on)
 }

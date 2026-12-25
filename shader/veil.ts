@@ -1,34 +1,19 @@
 // The soft clouds, drawn small and stretched over the picture: they have no hard edges, so they lose no detail.
 // `backVeil` holds the high clouds, the cirrus and the storm deck behind the land, `capVeil` the clouds on the summits.
-import { buffer, dot, mix, normalize, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { buffer, floor, max, mix, normalize, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
-import { clouds, halo, skyColor } from './atmosphere'
-import { EYE, lens } from './flight'
+import { halo } from './atmosphere'
+import { lens } from './flight'
+import { banks } from './fog'
+import { godRays, RAY_LIGHT } from './godrays'
 import { land } from './land'
-import { cirrus, lensClouds } from './highclouds'
+import { cirrus, LIGHT } from './highclouds'
 import { stormDeck } from './storm'
-import { summitClouds } from './summitclouds'
+import { heaps } from './summitclouds'
 
 /** The high clouds are the softest, so they are drawn the smallest. The heaps on the summits keep more detail. */
 const WISPS = { scale: 0.27, float: 16, filter: 'linear' } as const
-const HEAPS = { scale: 0.33, float: 16, filter: 'linear' } as const
-const hazeAt = (rd: vec3) => vec3(skyColor(rd) + halo(rd) * 0.5)
-
-/** The summit clouds hang on an upright sheet through both summits, fixed in the world, so they keep their place
- * and size on the summits as the camera flies. One unit of the sheet's frame is 8.6 world units, about one screen
- * height at the summits from home, so the clouds there look as they did when they were drawn on the screen. */
-const SHEET_FROM = vec2(-3.31, 13.69)
-const SHEET_ALONG = vec2(0.958, -0.286)
-const SHEET_FACING = vec2(0.286, 0.958)
-const SHEET_UNIT = 8.6
-/** Where a ray from `lens` meets the sheet: x along it and y up, in the frame of `CAP_LEFT` and `CAP_RIGHT`, z how far ahead. z is 99 when the ray misses it. */
-export const sheetAt = (ray: vec3) => {
-  const toward = dot(vec2(ray.xz), SHEET_FACING)
-  const s = dot(vec2(SHEET_FROM - EYE.xz), SHEET_FACING) / (toward > 0.001 ? toward : 0.001)
-  const at = vec3(EYE + ray * s)
-
-  return toward > 0.001 && s > 0.66 ? vec3(dot(vec2(at.xz - SHEET_FROM), SHEET_ALONG) / SHEET_UNIT - 0.363, (at.y - 1.7) / SHEET_UNIT + 0.305, 1.5 * s) : vec3(0, -9, 99)
-}
+const HEAPS = { scale: 0.25, float: 16, filter: 'linear' } as const
 
 /** Color times cover in rgb, cover in a. */
 export const backVeil: Buffer = buffer(WISPS, p => {
@@ -38,28 +23,32 @@ export const backVeil: Buffer = buffer(WISPS, p => {
   }
   const rd = vec3(normalize(lens(p.point)))
 
-  return vec4(stormDeck(rd, vec4(clouds(rd, vec4(cirrus(rd, vec4(0))))), hazeAt(rd)))
+  return vec4(stormDeck(rd, vec4(cirrus(rd, vec4(0))), vec3(banks.sample(p.uv).yzw + halo(rd) * 0.5)))
 })
 
+/** The day's clouds (`heaps`): light times cover, how far ahead times cover, the god rays, the cover in a. */
 export const capVeil: Buffer = buffer(HEAPS, p => {
   const ray = vec3(lens(p.point))
-  const sheet = vec3(sheetAt(ray))
-  if (sheet.z > 90) {
-    return vec4(0)
-  }
-  const haze = hazeAt(vec3(normalize(ray)))
 
-  // A camera that flies through the sheet passes the clouds by: they thin out as it comes close.
-  return vec4(lensClouds(vec4(summitClouds(vec4(0), haze, sheet.x, sheet.y)), haze, sheet.x, sheet.y) * smoothstep(1.5, 4, sheet.z))
+  return vec4(heaps(ray, 0.5 * ((floor(p.cell.x) + floor(p.cell.y)) % 2)) + vec4(0, 0, godRays(vec3(normalize(ray))), 0))
 })
 
 /** Lays a veil over a color. */
 export const veiled = (under: vec3, veil: vec4) => vec3(under * (1 - veil.a) + veil.rgb)
 
-/** How much of the summit clouds shows at a pixel. They hang on their sheet: land nearer than it hides them, and a summit stands half inside its own cloud. */
-export const capShows = (uv: vec2, ray: vec3) => {
+/** The day's clouds over a color, and the god rays in the air before both. Land nearer than a cloud hides it, and a summit stands half inside its own. */
+export const clouded = (under: vec3, haze: vec3, uv: vec2, much: number) => {
+  // Two reads a pixel of the veil apart: its pixels take turns at where they look (`heaps`), and this evens them out.
+  const apart = vec2(0.5 / (size.x * HEAPS.scale), 0)
+  const cloud = vec4((capVeil.sample(vec2(uv + apart)) + capVeil.sample(vec2(uv - apart))) * 0.5)
   const found = vec4(land.sample(uv))
-  const reach = sheetAt(ray).z
+  const cover = max(cloud.a, 0.001)
+  const reach = cloud.y / cover
+  const shows = mix(1, smoothstep(reach - 0.6, reach + 0.6, found.x), found.y)
+  const body = vec3(mix(mix(haze * 0.6, LIGHT * 0.5, 0.5), LIGHT * 1.2, cloud.x / cover))
 
-  return mix(1, smoothstep(reach - 0.6, reach + 0.6, found.x), found.y)
+  // Near land has little air before it, so the shafts are faint there.
+  const air = mix(1, smoothstep(0, 16, found.x), found.y)
+
+  return vec3(mix(under, mix(body, haze, smoothstep(12, 40, reach) * 0.6), cloud.a * shows * much) + RAY_LIGHT * cloud.z * air * much)
 }

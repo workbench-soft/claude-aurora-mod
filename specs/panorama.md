@@ -136,3 +136,76 @@ The Milky Way texture holds one patch of the band, and the star map's rows sit b
   - **Room** the code cap had no room for the rows' choice in the draw. The grove now keeps each tree's height, so the draw works it out no more, and `groveRow` in `shader/flight.ts` picks the rows once a frame, into the `heading` texel that keeps where the camera was.
   - **Cost** sharpness 0.51, was 0.52; memory 155.4 MB, was 154.5; the trees' draw 1.36 ms on a fast GPU, was 1.27.
 - **Later** the cumulus layer and the peak shadows don't fit the flight's code cap today, and wait for room.
+
+## 2026-12-23, a gentle valley in place of the Yosemite gorge
+
+- **Asked** the person found the granite gorge behind home too big and strange, and wants it gone, in Parked and Flight.
+- **Now** `gorge` in `shader/terrain.ts` lays a meadow floor at 0.5 along `midline`, about 3.6 wide, with forested slopes that rise smoothly over 6 units to the ring's mountains. A slope closes the head past z -18. The prow, spires, side canyons, hanging valleys and the dome go. Every slope stays under about 1 to 1, so the trees can stand on it.
+- **Kept** the river behind home, its four boats and the painted village with its stave church stay where they were, on the floor.
+- **2D view** it faces north, so it shows no change.
+
+## 2026-12-23, a sideways drag turns the view anywhere
+
+- **Seen** a sideways drag turned the view only sometimes: it counted only where no part of the app lay under the pointer, so a press on a message card did nothing.
+- **Asked** the person picked a drag that turns the view anywhere.
+- **Now** both `drift` engines sum every held press into `sweep`, over the app's parts too, and the spin in Parked and Flight and the pan in the 2D view follow it. The up or down tilt and the zoom still take only presses on the bare backdrop, so selecting lines of text doesn't tilt the view. Selecting text sideways turns it.
+
+## 2026-12-24, why the flight shows no trees
+
+- **Seen** Parked and Flight show no trees, though the validator accepts the tree draw.
+- **Found** in the desktop app (19.56994.1, macOS 27.2.1) a `shapes` draw shows only while it holds about 170 corners or fewer. Tests with tiny shaders: 30 and 42 cards draw, 64 and 100 cards draw nothing, as strips or as triangles. 100 points draw and 16,188 points don't. The trees are 16,188 cards, and the figures 42.
+- **Tools** the tests and the switch that shows them without a reload sit on the `debug-probes` branch: a Bash call that names `AURORA_PROBE=<n>` picks a probe shader, and a window capture shows the result.
+- **Open** how to draw the forest within that limit.
+
+## 2026-12-24, the flight's trees are back
+
+- **Cause** the corner count above was the wrong reading. A `shapes` draw states its `cover`, how many windows of 1512 by 945 points its cards fill, up to 8, and the app drops the whole draw once the cards fill more. The validator charges for the stated `cover` and doesn't check it. The test draws stated a small `cover`, so more cards went over it.
+- **Why the trees went over** a tree close to the camera made a card many times the size of the view, and each card was stretched again to hold its shadow. The draw stated a `cover` of 1.
+- **Tried** a search per pixel through `grove` cost 49 ms a frame, against about 1.4 ms to spare. 40 full-screen layers, one per row of trees, fill 40 windows and didn't draw.
+- **Now** `cards` in `shader/pines.ts` states a `cover` of 2, hides a tree nearer than 0.6 or off to the side of the view, and no longer stretches a card for a shadow. Measured in Parked with red test pictures: a `cover` of 1 draws no trees, even with trees hidden up to 2.5 away, and a `cover` of 2 draws them.
+- **Cost** each window of `cover` costs 0.5 ms on a fast GPU. To pay for it the aurora is drawn at 0.2 of the picture, from 0.22, and the cloud heaps at 0.3, from 0.33. The flight has no tree shadows on the ground, and `shader/treeshadow.ts` is gone. The 2D view keeps its own.
+- **Open** a larger window fills more of the `cover`, so a very large window can still lose the trees. Tree shadows in the flight.
+
+## 2026-12-24, fill the empty land, first step
+
+- **Seen** after each reload the scene is winter for 25 minutes: the snowline sits at 0.7, so the whole valley is snow and the trees are white on white. The person calls it a wasteland.
+- **Now** a session starts in summer: `shader/seasons.ts` counts the seasons from summer, so the meadows are green, the snow sits high and the forest reads. Autumn follows after 5 days of 5 minutes, then winter.
+- **Cards** a conifer's card in `shader/pines.ts` narrows to 0.3 of its width at the top, since `treeshape` paints no wider there. The cards fill about a third less of the draw's `cover`, which leaves room before the app drops the draw.
+- **Next** move the parked camera nearer the lake and the village, then more houses, a gorge and a second river, each checked by a window capture.
+
+## 2026-12-24, the trees hold at any window size
+
+- **Seen** in a window of 1920 by 1050 the trees were gone again, with the boats and the town in place.
+- **Found** the app counts a draw's fill in the texels of the picture it draws into. `pines` was half the window's size, so a larger window filled more of the `cover`. Measured with red test pictures at that size: the half-size picture drew no trees, a picture fixed at 720 by 450 drew them.
+- **Now** `pines` in `shader/pines.ts` is fixed at 640 by 400, so the fill doesn't change with the window. In a very large window the trees and the figures are a little softer.
+
+## 2026-12-24, Parked stands at the lake
+
+- **Seen** in daylight the trees draw, in summer green. From home the village is 11 away, so its houses are a few pixels and the valley in front reads as empty.
+- **First try** Parked at (-0.2, 0.8, 9.45), 2.4 from the village: the summits behind the village filled the whole view with rock and left no sky.
+- **Now** Parked stands at (2.4, 0.8, 9.6), the east end of the flight's low run over the lake, and looks back west along the water: `pose` in `shader/flight.ts`. The village is 4.5 away, down from 11, and the left summit behind it sits 6.8 away. `DIP` in `shader/drift.ts` raises the Parked view by 0.08, so the view holds the village just over the prompt and the summit under the top. Flight still starts from home.
+- **Checked** by a window capture in daylight: the houses and a sailboat are close and clear above the prompt. Facing -1.2 the flank of the right summit filled the right two thirds of the view, so Parked faces -1.35: the village sits right of the middle, and the lake and the sky take the middle and the left.
+
+## 2026-12-24, more houses round the lake
+
+- **Asked** the person picked more houses as the next step for the empty land.
+- **Now** the cast holds 54 figures, up from 42. Figures 42 to 47 are houses along the lake's far shore east of the chapel, from x -0.5 to 2.25, and 48 to 53 are houses on the near shore, from x -2.6 to 1.15: `shoreOf` in `shader/roster.ts` and `cast` in `shader/cast.ts`. They stand at the water's edge as the village does, plain and painted in turn. The 2D view draws the same cast, so it gets them too.
+- **Not checked yet** how they sit on the banks, seen from Parked.
+
+## 2026-12-24, a detailed stave church and finer houses
+
+- **Asked** more beautiful houses and above all a realistic, very detailed stave church.
+- **Church** `stave` in `shader/houses.ts` is redrawn from its long side, after the churches of the Sogn valleys: a stone footing, the gallery with an arcade of ten openings, the nave with five round lit windows, the raised roof with three openings, a ridge turret with a spire and a cross, the apse with its own roof, a porch with a light portal and bargeboards, and dragon heads at both ends of the two upper ridges. Every roof is shingled in scalloped rows, and every wall shows its upright staves.
+- **At the lake** the white chapel of the lake village is gone: figure 28 is the stave church, 0.32 tall, so it stands in the Parked view. The river village keeps its own.
+- **Houses** each window has a white frame with a bar across and one down, each door a white frame, the walls show their courses of logs, and a box of red flowers hangs under each window of the long side.
+- **Limits met** a shader holds 16,384 bits of different numbers and 65,536 bytes of code. The church is drawn on a grid of 50 to the unit in whole numbers, and its three tiers, its roofs and its dragon heads are loops. The flight fits at 16,077 steps and failed at 16,155. To make room the chapel went, and so did the tree shadow's part of `shader/pinelight.ts`, which no draw fed any more.
+- **Not checked yet** how the church and the houses look in the app.
+
+## 2026-12-25, a forest that holds in every view
+
+- **Asked** the trees disappeared in some views and showed in others. They have to be stable and visible far away.
+- **Cause** the app drops the whole tree draw once its cards fill more than its `cover`. A card's fill falls with the square of its depth, so a few trees close to the camera cost as much as the rest of the forest. Trees were drawn from a depth of 0.6, and trees up to 1 unit outside the view at each side still counted. A view over thick forest, such as Parked turned to a wooded shore, went past `cover` and lost every tree.
+- **First try, wrong** trees from a depth of 1, a narrower margin at the sides and far trees drawn 2 percent taller per unit of depth. The fill was an estimate. In the app every tree vanished.
+- **Measured** with test pictures that paint trees red, switched from a Bash call, and red pixels counted in captures of the window. In Parked: the first try 1 pixel, the plain forest about 49,000, the plain forest at 1.5 times the card area 1. A far tree counts as much as a near one, so the larger far trees took the draw past `cover`. A 512 by 320 tree picture lost the forest at its own size and drew it at half size, so a smaller picture is no way out. A larger one costs frame time: 800 by 500 adds 0.42 ms and 1024 by 640 adds 1.16 ms, over the 10 ms cap. In Flight the draw stayed alive: after the climb the forest sits along the bottom edge.
+- **Now** in `shader/pines.ts` trees keep their real size and are drawn from a depth of 1.5. A tree is left out when it is more than its own card's width outside the view, or above or below the picture. The tree picture stays 640 by 400. At that point Parked still failed at 1.21 times the card area, so a conifer's card is narrower at the foot (0.9 of its width) and one tree in six is left out. Both only lower the fill.
+- **Checked** in the app: normal trees show in Parked after a reload. The margin after the last two cuts is an estimate, about 1.6 times, and is not measured.

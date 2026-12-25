@@ -5,31 +5,30 @@ import { abs, atan, buffer, clamp, cos, dot, exp, floor, fract, min, mix, sin, s
 import type { Buffer } from 'claude-code/shader'
 import { NIGHT } from './daylight'
 import { starCell, starLight, starTexel } from './night'
-import { fbm2, hash2, noise2, step01 } from './noise'
+import { bandNoise, hash2, noise2, step01 } from './noise'
 import { CLOUDS, ECLIPSE, MOON_FULL, STORM } from './weather'
 
 /** The band's frame: toward its bright core, low on the right; along it, up and to the left; and its pole. */
-const MW_CORE = vec3(0.2158, 0.1494, 0.9649)
-const MW_ALONG = vec3(-0.5448, 0.8385, -0.008)
-const MW_POLE = vec3(-0.8103, -0.524, 0.2624)
+const MW_CORE = vec3(0.22, 0.15, 0.96)
+const MW_ALONG = vec3(-0.54, 0.84, -0.008)
+const MW_POLE = vec3(-0.81, -0.52, 0.26)
 /** The part of the band the texture holds, in radians along and across. The rest is under the horizon or above the screen. */
 const MW_FROM = vec2(-0.3, -0.33)
-const MW_SPAN = vec2(1.05, 0.66)
+const MW_SPAN = vec2(1, 0.66)
 
 /** One texel of the band, x along it from the core and y across: rgb the glow with the dust taken out, a how thick the stars are. */
 const galaxyAt = (uv: vec2) => {
   const g = vec2(MW_FROM + uv * MW_SPAN)
   const l = g.x
-  const b = g.y + 0.05 * (fbm2(vec2(g.x * 1.3 + 2, g.y * 1.3)) - 0.5)
+  const field = bandNoise(g)
+  const b = g.y + 0.05 * (field.x - 0.5)
   const disk = exp(-b * b / 0.016) * (0.3 + 0.7 * exp(-l * l / 1.4))
   const bulge = exp(-l * l / 0.09 - b * b / 0.03)
   // Clouds of stars too far to tell apart.
-  const lum = (disk * 0.5 + bulge * 0.9) * (0.45 + 1.1 * fbm2(vec2(l * 5 + 7, g.y * 9 + 7)))
+  const lum = (disk * 0.5 + bulge * 0.9) * (0.45 + 1.1 * field.y)
   // Dust: torn clumps, most of them along a rift down the middle of the band.
-  const flat = vec2(l * 5, g.y * 11)
-  const q = vec2(flat + (vec2(fbm2(vec2(flat + 3)), fbm2(vec2(flat + 9.7))) - 0.5) * 0.9)
   const off = (b - 0.015 * sin(l * 3 + 1)) / 0.03
-  const cover = fbm2(vec2(q + 11)) * 0.62 + fbm2(vec2(q * 3.1 + 5)) * 0.3 + 0.22 * exp(-off * off)
+  const cover = field.z + 0.22 * exp(-off * off)
   const dust = smoothstep(0.4, 0.68, cover) * exp(-b * b / 0.025)
   // Cool arms and a warm core. Dust takes out blue first, so a lane's edge turns warm.
   const tint = vec3(mix(vec3(0.62, 0.74, 1), vec3(1, 0.82, 0.58), min(bulge * 1.3 + 0.15, 1)))
@@ -77,11 +76,11 @@ const bandStars = (g: vec2, n: number, thick: number) => {
   const cell = vec2(floor(vec2(g * n)))
   const h = hash2(vec2(cell + n))
   const k = hash2(vec2(cell + 3.1))
-  const w = fract(h * 113.7)
+  const w = fract(h * 110)
   const spot = vec2(fract(vec2(g * n)) - 0.5 - (vec2(k, fract(k * 57.3)) - 0.5) * 0.7)
   const star = step01(h - 0.985 + 0.45 * thick) * exp(-dot(spot, spot) * 70) * (0.25 + 0.75 * w * w)
 
-  return vec3(mix(vec3(1, 0.85, 0.7), vec3(0.75, 0.85, 1), fract(k * 311.1)) * star)
+  return vec3(mix(vec3(1, 0.85, 0.7), vec3(0.75, 0.85, 1), fract(k * 310)) * star)
 }
 
 /** The Milky Way along a ray: out at night, dimmer under a bright moon, cloud or storm. */

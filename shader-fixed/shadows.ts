@@ -4,7 +4,7 @@
 // looking from the point toward the sun at ten hours of the day, and each frame only asks
 // whether now lies between them.
 //   sunlit: x the hour the sun reaches the point, y the hour it leaves, as parts of the day's arc
-import { buffer, max, mix, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { buffer, max, mix, PI, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { ARC, sunAt } from './daylight'
 import { heightAt } from './heightmap'
@@ -15,19 +15,19 @@ const HOURS = 10
 
 /** How deep in shadow a point lies with the sun at `hour` of its arc: above 0 a ridge stands in the way. */
 const blocked = (pos: vec3, hour: number) => {
-  const sun = sunAt(hour * 3.1416)
+  const sun = sunAt(hour * PI)
   let deep = -1
   let far = 0.2
   for (let j = 0; j < 10; j += 1) {
     const at = vec3(pos + sun * far)
     deep = max(deep, (heightAt(at.xz) - at.y - 0.03) / far - 0.012)
-    far *= 1.65
+    far *= 1.6
   }
 
   return deep
 }
 
-export const sunlit: Buffer = buffer({ once: true, scale: 0.6, filter: 'linear' }, p => {
+export const sunlit: Buffer = buffer({ once: true, scale: 0.5, filter: 'linear' }, p => {
   const r = vec4(relief.sample(p.uv))
   const pos = vec3(EYE + bakedView(p.point) * depthOf(r))
   let rise = 1

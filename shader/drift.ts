@@ -3,24 +3,24 @@
 // that way, slowing to a stop at the scene's limit. Left alone it floats back to a slow wander of its own.
 // The app hands the shader its pointers, but drops one that rests, so the last place is kept too.
 // The state sits here, in seven texels, stepped each frame. Texel 4 eases the zoom: the band's wheel (`zoom` in `values`) plus drags on the bare backdrop, kept in texel 5.
-import { abs, buffer, clamp, dt, exp, first, max, min, pointers, sin, smoothstep, still, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, buffer, clamp, dt, exp, first, max, min, mix, PI, pointers, sign, sin, smoothstep, still, time, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 /** Where the edge zone starts, 1 being the window's edge, and the pan's top speed, in ranges a second. */
 const EDGE = 0.7
 /** How far the camera turns for a drag over the whole window's width, in radians: a full turn. */
-const GRAB = 6.283
+const GRAB = 2 * PI
 const SPEED = 0.25
 
-/** How fast the pan wants to go along one way: full speed at the window's edge, none at the scene's limit. */
-const push = (m: number, at: number) => {
-  const way = m > 0 ? 1 : -1
+/** The pan along each axis: full speed at the window's edge, none at the scene's limit. */
+const push = (m: vec2, at: vec2) => {
+  const way = sign(m)
 
   return way * smoothstep(EDGE, 1, abs(m)) * SPEED * smoothstep(0, 0.3, 1 - at * way)
 }
 
 /** 1 in a chat that opened the backdrop before: it skips the tilt and opens on the land. `zoom` is the wheel's, -1 far to 1 close. */
-const { isParked, isReturning, zoom } = values({ isParked: [0, 1], isReturning: [0, 1], zoom: [-1, 1] })
+import { isParked, isReturning, zoom } from './daylight'
 /** 1 in the 2D view: the drone stands at home and only turns, leans and zooms. */
 export const PARKED = isParked
 
@@ -28,16 +28,20 @@ export const PARKED = isParked
 /** Texel 2: the seconds since the first frame, up to a minute. Texel 3: where the mouse last was. Texel 4: the zoom, eased. Texel 5: the zoom the drags have added. Texel 6: the spin, x the radians turned, y its speed. */
 export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' }, p => {
   const step = min(dt, 0.05)
-  // One pass over the pointers: the first live one is the mouse, and presses held on the bare backdrop drag, in z whether one is held.
+  // One pass over the pointers: the first live one is the mouse.
   let seen = vec3(0, 0, 0)
-  let drag = vec3(0, 0, 0)
+  // How far the held presses moved, and in z and w whether one is held. A sideways drag, x and z, turns the camera wherever it starts, over the
+  // app's own parts too. y and w count only presses on the bare backdrop.
+  let drag = vec4(0)
   // x 1 when a press lifted on the bare backdrop under 0.4 s ago, y 1 on a new press's first frame there.
   let tap = vec2(0, 0)
   for (const q of pointers) {
-    tap = vec2(q.down > 0.5 && q.over < 0.5 && q.gone > 0.001 && q.gone < 0.4 ? 1 : tap.x, q.down > 0.5 && q.over < 0.5 && q.gone < 0.001 && q.age < 0.001 ? 1 : tap.y)
+    const bare = q.over < 0.5 ? 1 : 0
+    const press = q.down > 0.5 && bare > 0
+    tap = vec2(press && q.gone > 0.001 && q.gone < 0.4 ? 1 : tap.x, press && q.gone < 0.001 && q.age < 0.001 ? 1 : tap.y)
     if (q.gone < 0.001) {
       seen = seen.z < 0.5 ? vec3(vec2(vec2(q.where.xy) * 2 - 1), 1) : seen
-      drag = q.down > 0.5 && q.over < 0.5 ? vec3(drag + vec3(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0, 0), 1)) : drag
+      drag = q.down > 0.5 ? vec4(drag + vec4(q.age > 0 ? vec2(q.where.xy - q.where.zw) : vec2(0), 1, 1) * vec4(1, bare, 1, bare)) : drag
     }
   }
   // A mouse that rests, or sits over the app's own panels, stays where it was last seen. Reduce Motion holds it in the middle.
@@ -45,7 +49,7 @@ export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' 
   const pan = vec4(lean.at(vec2(0, 0)))
   const look = vec4(lean.at(vec2(1, 0)))
   // A held press turns the edge push off. Across, the drag spins the camera (texel 6), not the pan.
-  const want = vec2(vec2(push(m.x, pan.x), push(m.y, pan.y)) * (1 - drag.z))
+  const want = vec2(push(m, pan.xy) * (1 - drag.z))
   const speed = vec2(pan.zw + vec2(want - pan.zw) * (1 - exp(-step / 0.5)))
   // While held, the spin's speed follows the drag over a few frames, so a release keeps the hand's last speed; then it slows over about a second.
   const turn = vec4(lean.at(vec2(6, 0)))
@@ -56,20 +60,19 @@ export const lean: Buffer = buffer({ size: [7, 1], float: 32, filter: 'nearest' 
   const wander = vec2(sin(time * 0.11), sin(time * 0.077 + 1)) * 0.6 * (1 - still)
   const idle = 1 - smoothstep(0, 0.05, abs(want.x) + abs(want.y))
   const place = vec2(clamp(vec2(pan.xy + speed * step + vec2(wander - pan.xy) * (step / 25) * idle * (1 - drag.z)), -1, 1))
-  const quick = vec2(look.xy + vec2(m - look.xy) * (1 - exp(-step / 0.35)))
-  const slow = vec2(look.zw + vec2(m - look.zw) * (1 - exp(-step / 1.6)))
+  const looks = vec4(mix(look, vec4(m, m), 1 - exp(-step / vec4(0.35, 0.35, 1.6, 1.6))))
 
   const spent = vec4(min(vec4(lean.at(vec2(2, 0))).x + step, 60), 0, 0, 0)
   // A press that starts right after a tap zooms: up close, down far, the window's height from home to the end, on top of the band's wheel.
   // Any other press tilts: the picture follows the finger up and down, a screen height for the window's height. Texel 5 keeps the zoom in x, the mode in y, the tilt in z.
   const kept = vec4(lean.at(vec2(5, 0)))
-  const zooming = drag.z < 0.5 ? 0 : tap.y > 0.5 ? tap.x : kept.y
+  const zooming = drag.w < 0.5 ? 0 : tap.y > 0.5 ? tap.x : kept.y
   const held = clamp(kept.x + drag.y * 2 * zooming, -1, 1)
-  const tilt = clamp(kept.z - drag.y * (1 - zooming), -0.15, 0.6)
+  const tilt = clamp(kept.z - drag.y * (1 - zooming), 0, 0.6)
   const was = vec4(lean.at(vec2(4, 0))).x
   const eased = vec4(was + (clamp(zoom + held, -1, 1) - was) * (1 - exp(-step / 0.4)), 0, 0, 0)
 
-  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? vec4(quick, slow) : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : p.cell.x < 4.5 ? eased : p.cell.x < 5.5 ? vec4(held, zooming, tilt, 0) : spun
+  return first ? vec4(0, 0, 0, 0) : p.cell.x < 0.5 ? vec4(place, speed) : p.cell.x < 1.5 ? looks : p.cell.x < 2.5 ? spent : p.cell.x < 3.5 ? vec4(m, 0, 0) : p.cell.x < 4.5 ? eased : p.cell.x < 5.5 ? vec4(held, zooming, tilt, 0) : spun
 })
 const PLACE = vec4(lean.at(vec2(0, 0)))
 const LOOK = vec4(lean.at(vec2(1, 0)))
@@ -84,9 +87,13 @@ export const LEAN = vec2(clamp(vec2(PLACE.xy * 0.7 + (LOOK.xy * 0.6 + LOOK.zw * 
 const SPENT = clamp(vec4(lean.at(vec2(2, 0))).x, 0, 60)
 /** How far the horizon sits below its place, in screen heights: 0.8 at the start, 0 after an eased 6 seconds, 0 under Reduce Motion, plus the drags' tilt. */
 const OPENING = 0.8 * (1 - smoothstep(0.4, 6.4, SPENT)) * (1 - still) * (1 - isReturning)
-/** The tilt the drags have given, in screen heights: up to 0.6 toward the sky. */
-const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, -0.15, 0.6)
-export const DIP = OPENING + TILT
+/** The tilt the drags have given, in screen heights: up to 0.6 toward the sky, and never past the resting place the other way, since the picture cuts the far ranges and the sky at fixed lines that hold only while the land sits at or under its place. */
+const TILT = clamp(vec4(lean.at(vec2(5, 0))).z, 0, 0.6)
+/** How far the land sits over the 2D view's horizon, in screen heights: the band and the prompt cover the window's foot, so the
+ *  lake, the shore and the near trees stand above them. The picture's fixed lines (`main`) move up by as much. */
+export const LIFT = 0.1
+// Parked looks a little higher, so the summit over the village keeps some sky.
+export const DIP = OPENING + TILT - LIFT + 0.08 * isParked
 /** 1 while the camera tilts down, 0 once the land is near its place. */
 export const TILTING = smoothstep(0, 0.25, OPENING)
 /** The horizon's height on the screen. It sits low, leaving the sky for the aurora. */
