@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The far mountains no longer break off at a straight vertical line when Flight or a turned Parked looks back, behind home.
 - In Flight the figures no longer blink out for about 4 seconds as the drone passes low over the lake village. A house or church fades out a little sooner as the drone comes close.
 - Parked keeps its houses, boats and beasts all day. Before, they vanished by day and came back, because their cards filled more than the app allows. A stave church and a house now take a smaller card, an eagle fades out sooner as it flies up close, and evening shadows are a little shorter. Sharpness in Parked and Flight is 0.50, from 0.51, and the aurora there is slightly softer.
 - The rams, the snow leopard, the bear, the wolves and the climbers' hut stand where 2D, Parked and Flight all see them. Before, slopes hid some of them from Parked, the bear was off the 2D picture and the wolves stood inside a cliff.

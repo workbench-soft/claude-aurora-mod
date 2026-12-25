@@ -953,7 +953,7 @@ const crestAt = (way: vec2, k: number) => {
   if (back > 0) {
     ridge = mix(ridge, ridgeline((s - 9.4248 * sign(a)) * (1.7 + 0.3 * k) + k * 11.3), back)
   }
-  const rise = 0.165 - 0.06 * smoothstep(0.75, 0.1, s) - 0.018 * k + (0.11 - 0.006 * k) * (ridge - 0.3)
+  const rise = 0.165 - 0.06 * smoothstep(0.75, 0.1, s) * (1 - 2 * back) - 0.018 * k + (0.11 - 0.006 * k) * (ridge - 0.3)
   return 0.29 + ((rise * far) / 1.5 + 1.7 - EYE.y) / reach
 }
 const crests: Buffer = buffer({ size: [2048, 2], float: 32, filter: 'linear' }, p => {
