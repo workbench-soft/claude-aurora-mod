@@ -18,11 +18,11 @@ const LONGEST = 2.2
 const SHORTEST = 0.9
 const REACH = 0.24
 
-/** How much of the tree at `uv` shades a spot at `depth`, when that spot needs the part of it `up` above its foot, give or take `slack`. */
+/** How much of the tree at `uv` shades a spot at `depth`, when that spot needs the part of it `up` above its foot, give or take `slack`: more of it far from the trunk, where a shadow's edge blurs. */
 const casts = (uv: vec2, up: number, slack: number, depth: number) => {
   const tree = vec4(pines.sample(uv))
 
-  return tree.x * smoothstep(slack, slack * 0.4, abs(tree.w / 4.5 - up)) * smoothstep(1, 0.4, abs(tree.y * 32 - depth))
+  return tree.x * smoothstep(slack, 0, abs(tree.w / 4.5 - up)) * smoothstep(1, 0.4, abs(tree.y * 32 - depth))
 }
 
 export const treeshade: Buffer = buffer({ once: true, scale: 0.5, filter: 'linear' }, p => {
@@ -39,8 +39,8 @@ export const treeshade: Buffer = buffer({ once: true, scale: 0.5, filter: 'linea
       // The noon shadow is the same walk, shorter and steeper.
       const low = vec2(off.x * (SHORTEST / 2), (far * 0.5 + 0.045 * far) / MARGIN_Y)
       out = vec4(max(out, vec4(
-        casts(vec2(p.uv + off), up, 0.006, depth) * near,
-        casts(vec2(p.uv.x - off.x, p.uv.y + off.y), up, 0.006, depth) * near,
+        casts(vec2(p.uv + off), up, 0.005 + 0.04 * far, depth) * near,
+        casts(vec2(p.uv.x - off.x, p.uv.y + off.y), up, 0.005 + 0.04 * far, depth) * near,
         casts(vec2(p.uv + low), far * 0.5, 0.0055, depth),
         casts(vec2(p.uv.x - low.x, p.uv.y + low.y), far * 0.5, 0.0055, depth),
       )))
@@ -57,8 +57,8 @@ const SHOWN = mix(0.3, 1, SUN_LOW)
 const THROWN_LEFT = smoothstep(-0.08, 0.08, SUN.x)
 const SUN_SHADE = smoothstep(-0.01, 0.05, ELEV) * (0.55 + 0.45 * smoothstep(0, 0.2, ELEV))
 const MOON_SHADE = 0.35 * NIGHT * MOON_FULL * (2 - MOON_FULL)
-/** The short shadow fades as the long one grows out of the trunk. */
-const thrown = (long: number, short: number) => max(short * (1 - SUN_LOW), smoothstep(SHOWN, SHOWN * 0.6, 1 - long) * smoothstep(0, 0.3, SUN_LOW))
+/** The short shadow fades as the long one grows out of the trunk. The long one is dark at the trunk and thins out to its tip. */
+const thrown = (long: number, short: number) => max(short * (1 - SUN_LOW), smoothstep(SHOWN, 0, 1 - long) * smoothstep(0, 0.3, SUN_LOW))
 
 /** What the ground at `uv` keeps of its color under the trees' shadows, `sunny` where the sun reaches it: cooled to the blue of the sky that still lights it. */
 export const groundShade = (uv: vec2, bright: number, sunny: number) => {

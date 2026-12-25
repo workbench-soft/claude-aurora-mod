@@ -6,6 +6,7 @@
 - The snow leopard, the rams, the wolves, the foxes, the bear, the eagles, the people and the boats have real 3D bodies with their own coats. They take the sun on one side and the sky's blue on the other. They are much smaller beside the houses than before.
 - The snow leopard walks the slope close to the Parked camera, seen from its side.
 - Shadows are soft far from what throws them and dark close to its foot. Beasts throw one too.
+- In 2D a tree's long shadow is dark at the trunk, then blurs and thins out to its tip. Before, it was an even dark bar.
 - Houses have quieter paint, thinner trim and smaller windows, and the same haze as the land round them.
 - Sharpness is 0.71 in 2D, from 0.69, and 0.51 in Parked and Flight, from 0.50.
 - The clouds in Parked and Flight have volume. They are heaps with a flat dark base and a lit round top, they drift on the wind, and their other sides show as the drone flies past. Mountains hide them. On some days a heap or a stack of lens clouds sits on the two summits.

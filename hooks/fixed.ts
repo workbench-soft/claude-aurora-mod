@@ -1310,7 +1310,7 @@ const SHORTEST = 0.9
 const REACH = 0.24
 const casts = (uv: vec2, up: number, slack: number, depth: number) => {
   const tree = vec4(pines.sample(uv))
-  return tree.x * smoothstep(slack, slack * 0.4, abs(tree.w / 4.5 - up)) * smoothstep(1, 0.4, abs(tree.y * 32 - depth))
+  return tree.x * smoothstep(slack, 0, abs(tree.w / 4.5 - up)) * smoothstep(1, 0.4, abs(tree.y * 32 - depth))
 }
 const treeshade: Buffer = buffer({ once: true, scale: 0.5, filter: 'linear' }, p => {
   const depth = depthOf(vec4(relief.sample(p.uv))) * bakedView(p.point).z
@@ -1323,8 +1323,8 @@ const treeshade: Buffer = buffer({ once: true, scale: 0.5, filter: 'linear' }, p
       const near = 1 - far / REACH
       const low = vec2(off.x * (SHORTEST / 2), (far * 0.5 + 0.045 * far) / MARGIN_Y)
       out = vec4(max(out, vec4(
-        casts(vec2(p.uv + off), up, 0.006, depth) * near,
-        casts(vec2(p.uv.x - off.x, p.uv.y + off.y), up, 0.006, depth) * near,
+        casts(vec2(p.uv + off), up, 0.005 + 0.04 * far, depth) * near,
+        casts(vec2(p.uv.x - off.x, p.uv.y + off.y), up, 0.005 + 0.04 * far, depth) * near,
         casts(vec2(p.uv + low), far * 0.5, 0.0055, depth),
         casts(vec2(p.uv.x - low.x, p.uv.y + low.y), far * 0.5, 0.0055, depth),
       )))
@@ -1337,7 +1337,7 @@ const SHOWN = mix(0.3, 1, SUN_LOW)
 const THROWN_LEFT = smoothstep(-0.08, 0.08, SUN.x)
 const SUN_SHADE = smoothstep(-0.01, 0.05, ELEV) * (0.55 + 0.45 * smoothstep(0, 0.2, ELEV))
 const MOON_SHADE = 0.35 * NIGHT * MOON_FULL * (2 - MOON_FULL)
-const thrown = (long: number, short: number) => max(short * (1 - SUN_LOW), smoothstep(SHOWN, SHOWN * 0.6, 1 - long) * smoothstep(0, 0.3, SUN_LOW))
+const thrown = (long: number, short: number) => max(short * (1 - SUN_LOW), smoothstep(SHOWN, 0, 1 - long) * smoothstep(0, 0.3, SUN_LOW))
 const groundShade = (uv: vec2, bright: number, sunny: number) => {
   const kept = vec4(treeshade.sample(uv))
   const side = vec2(mix(vec2(kept.yw), vec2(kept.xz), THROWN_LEFT))
