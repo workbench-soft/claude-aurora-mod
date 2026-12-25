@@ -37,13 +37,16 @@ const away = (x: number, y: number, at: { x: number; y: number }) => Math.hypot(
 /** Lightens a colour toward `light` by `k`, as light adds: blue sky turns paler, not purple. */
 const lighten = (c: Rgb, light: Rgb, k: number): Rgb => [0, 1, 2].map(i => c[i]! + (255 - c[i]!) * (light[i]! / 255) * k) as Rgb
 
+/** The sky with the aurora's green and violet over it. */
+const tinted = (sky: Rgb, { glow, height }: { glow: number; height: number }, k: number) => mix(sky, mix(GREEN, VIOLET, height), glow * k)
+
 /** The colour at a point, with the aurora tinting the night sky by up to `strength`. */
 export function colourAt(x: number, y: number, high: number, s: number, strength: number, light: Light): Rgb {
   const land = landAt(x, y, high, light)
   if (land !== null) return land
 
-  const { glow, height } = aurora(x, y, high, s)
-  const sky = mix(mix(light.skyTop, light.skyLow, y / high), mix(GREEN, VIOLET, height), glow * strength * light.night)
+  const base = mix(light.skyTop, light.skyLow, y / high)
+  const sky = light.night > 0 ? tinted(base, aurora(x, y, high, s), strength * light.night) : base
   const day = 1 - light.night
   const d = away(x, y, light.sun)
   // A wide, faint glow as a bell, so it fades in many small steps and has no ring.

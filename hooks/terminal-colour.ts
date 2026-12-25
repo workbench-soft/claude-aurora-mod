@@ -29,11 +29,19 @@ function palette(hexes: string[]) {
     for (let at = 0; at < SIDE ** 3; at++) {
       const c: Rgb = [(Math.floor(at / SIDE / SIDE) << GRAIN) + 4, ((Math.floor(at / SIDE) % SIDE) << GRAIN) + 4, ((at % SIDE) << GRAIN) + 4]
       let [one, two, e1, e2] = [0, 0, Infinity, Infinity]
-      colours.forEach((p, i) => {
-        const e = far(c, p)
-        if (e < e1) [two, e2, one, e1] = [one, e1, i, e]
-        else if (e < e2) [two, e2] = [i, e]
-      })
+      // A plain loop: it runs millions of times before the first frame shows.
+      for (let i = 0; i < colours.length; i++) {
+        const e = far(c, colours[i]!)
+        if (e < e1) {
+          two = one
+          e2 = e1
+          one = i
+          e1 = e
+        } else if (e < e2) {
+          two = i
+          e2 = e
+        }
+      }
       table[at * 2] = one
       table[at * 2 + 1] = two
     }

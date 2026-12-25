@@ -25,6 +25,7 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
 - **Scene parts** `hooks/day.ts` runs the clock and the light, `hooks/land.ts` the ridges and pines, `hooks/moon.ts` the moon, `hooks/sky-life.ts` the clouds and shooting stars, and `hooks/night.ts` puts them together over the sky and the aurora.
 - **`hooks/terminal-scene.ts`** a pure function, `frame(columns, rows, seconds)`, gives the cells of one frame as the base64 that `Raster` takes. It works out the colour of 4 pixels in each cell, then picks the quadrant block and the two colours that match them best. It draws the sky gradient, stars as twinkling font glyphs in cells of open sky, aurora curtains from summed sine waves and a ridge from summed sine waves with snow near the tops.
 - **`hooks/terminal.tsx`** answers `ui.render` for `Underlay` with a `Raster` the size of the window. It keeps one `$.clock.every(125)` timer that blits the next frame. A refused blit, such as the layer being gone, stops the timer, and the next draw starts it again.
+- **`hooks/quadrant.ts`** fits the 4 pixels of a cell to a quadrant block and its two colours.
 - **`hooks/terminal-colour.ts`** snaps each cell to the fixed colours of `hooks/terminal-palette.ts`, with a dither, so a whole day uses fewer than the 1024 colour pairs the terminal keeps.
 - **`hooks/register.tsx`** registers the terminal hook beside the others.
 - **`tests/terminal-scene.test.ts`** decodes a frame and checks its size, the dark sky, the ridge and the motion.
@@ -122,3 +123,9 @@ The desktop app draws the mountain scene behind the chat. A terminal had only th
   - **Glow** `hooks/night.ts` lightens the sky toward the sun, as light adds, in a wide faint bell. `hooks/sky-life.ts` fades cloud edges over several cells.
 - **Limits** a change to the scene's colours needs `node scripts/terminal-palette.mts` again.
 - **Docs** README "Change it", CHANGELOG.
+
+### 2026-12-26 Draw a frame in less time (WBS-42)
+
+- **Why** Claude Code 2.1.355 took about 260 ms a frame, over the 125 ms between two frames. Two tests of `tests/terminal-scene.test.ts` timed out there.
+- **Changes** the colour lookup and the quadrant fit use plain loops. `hooks/land.ts` keeps each column's ridge height and skips pines above their highest tip. The aurora and the moon are skipped by day.
+- **Check** the old and the new code drew the same 48 frames over 8 days. The tests pass on 2.1.334 and 2.1.355.
