@@ -2035,7 +2035,7 @@ const sketch = (spot: Spot, behind: vec4) => {
   } else {
     fig = vec4(fisher(p, e, b.x, oneOf(b.y, RED, BLUE, RUST)))
   }
-  const clear = smoothstep(0.21, 0.17, (scale / depth) * (1 + 0.5 * flat)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
+  const clear = smoothstep(0.21, 0.2, (scale / depth) * (1 + 0.5 * flat)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
   const shade = kind > 1.5 && flat < 0.5 ? shadow(spot.a.xy, 0.5) : 0
   return vec4((fig + vec4(0, 0, 0, shade * (1 - fig.w))) * clear)
 }
