@@ -11,7 +11,7 @@ const smoke = (drawn: vec4, p: vec2, c: vec2, e: number, t: number, thick: numbe
   let out = vec4(drawn)
   for (let k = 0; k < 4; k += 1) {
     const age = fract(t * 0.12 + k * 0.25)
-    const at = vec2(c + vec2(age * 0.35 + 0.05 * sin(age * 6 + k), age * 0.4))
+    const at = vec2(c + vec2(age * 0.35 + 0.05 * sin(age * 6 + k), age * 0.22))
     out = vec4(over(out, smoothstep(1, -1, ellipse(p, at, vec2(0.04 + 0.07 * age)) / (0.03 + 0.05 * age)) * 0.4 * (1 - age) * smoothstep(0, 0.1, age) * thick, STONE, 0.95))
   }
 

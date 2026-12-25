@@ -1562,7 +1562,7 @@ const smoke = (drawn: vec4, p: vec2, c: vec2, e: number, t: number, thick: numbe
   let out = vec4(drawn)
   for (let k = 0; k < 4; k += 1) {
     const age = fract(t * 0.12 + k * 0.25)
-    const at = vec2(c + vec2(age * 0.35 + 0.05 * sin(age * 6 + k), age * 0.4))
+    const at = vec2(c + vec2(age * 0.35 + 0.05 * sin(age * 6 + k), age * 0.22))
     out = vec4(over(out, smoothstep(1, -1, ellipse(p, at, vec2(0.04 + 0.07 * age)) / (0.03 + 0.05 * age)) * 0.4 * (1 - age) * smoothstep(0, 0.1, age) * thick, STONE, 0.95))
   }
   return out
@@ -1884,6 +1884,7 @@ const cast = (i: number) => {
 // ---- shader/sketch.ts
 const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
 const CLOSEST = 0.18 + 0.03 * PARKED
+const nearness = (kind: number) => (kind > 7.5 || (kind > 0.5 && kind < 3.5) ? 1.5 : 1)
 const sketch = (spot: Spot, behind: vec4) => {
   const depth = spot.a.z
   const kind = floor(spot.a.w + 0.0001)
@@ -1933,7 +1934,7 @@ const sketch = (spot: Spot, behind: vec4) => {
   } else {
     fig = vec4(fisher(p, e, b.x, oneOf(b.y, RED, BLUE, RUST)))
   }
-  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * (1 + 0.5 * flat + 0.35 * beast)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
+  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * nearness(kind)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
   const shade = kind > 1.5 && flat < 0.5 ? shadow(spot.a.xy, 0.5) : 0
   return vec4((fig + vec4(0, 0, 0, shade * (1 - fig.w))) * clear)
 }
@@ -1942,16 +1943,19 @@ const sketch = (spot: Spot, behind: vec4) => {
 const BUILDINGS = 29
 const PLACED = CAST + BUILDINGS
 const AWAY = vec2(-SUN.x, -max(SUN.z, 0.12))
-const THROWN = vec2((AWAY / length(AWAY)) * clamp(length(vec2(SUN.xz)) / max(ELEV, 0.05), 0.9, 2.2))
+const THROWN = vec2((AWAY / length(AWAY)) * clamp(length(vec2(SUN.xz)) / max(ELEV, 0.05), 0.9, 1.9))
 const CAST_SHADE = smoothstep(0, 0.06, ELEV) * 0.45
 const placed = (vertex: number, instance: number) => {
   const flat = instance < BUILDINGS
   const who = cast(flat ? (instance < 15.5 ? instance + 22 : instance < 27.5 ? instance + 26 : 9) : instance - BUILDINGS)
-  const house = who.kind > 3.5 && who.kind < 4.5 && abs(who.pose.x - 7.5) > 1 ? 1 : 0
-  const card = vec4(vec4(cardOf(who.kind)) * mix(vec4(1), vec4(0.88, 0.88, 1, flat ? 0.56 : 0.78), house))
+  const built = who.kind > 3.5 && who.kind < 4.5 ? 1 : 0
+  const house = abs(who.pose.x - 7.5) > 1 ? built : 0
+  const card = vec4(vec4(cardOf(who.kind)) * mix(vec4(1), vec4(0.88, 0.88, 1, flat ? 0.56 : 0.66), house))
   const side = dot(who.dir, vec2(RIGHT.xz)) / max(length(who.dir), 0.0001)
-  const x = vertex % 2 < 0.5 ? card.x : card.y
-  const y = floor(vertex / 2) < 0.5 ? (flat ? 0 : card.z) : card.w
+  const spire = built - house
+  const top = floor(vertex / 2)
+  const x = vertex % 2 < 0.5 ? card.x + 0.36 * top * spire : card.y + (0.09 - 0.59 * top) * spire
+  const y = top < 0.5 ? (flat ? 0 : card.z) : card.w
   const across = (side < 0 ? -1 : 1) * x * who.scale * mix(narrowest(who.kind), 1, abs(side))
   const lies = vec2(who.at.xz + (vec2(THROWN.y, -THROWN.x) / length(THROWN)) * (x * who.scale) + THROWN * (y * who.scale))
   const at = vec3(flat ? vec3(lies.x, vec4(heightsAt(lies)).x, lies.y) : vec3(who.at + RIGHT * across + vec3(0, y * who.scale, 0)))
@@ -1959,7 +1963,7 @@ const placed = (vertex: number, instance: number) => {
   const mid = vec3(who.at - EYE)
   const far = dot(mid, AHEAD)
   const depth = dot(from, AHEAD)
-  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(x, y, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale * (flat ? 1.5 : (who.kind > 7.5 || (who.kind > 1.5 && who.kind < 3.5)) ? 1.35 : 1) > CLOSEST * far || abs(dot(mid, RIGHT)) > (size.x / (3 * size.y)) * far + (flat ? 3 : 1.3) * who.scale || (flat && ELEV < 0) }
+  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(x, y, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale * nearness(flat ? 11 : who.kind) > CLOSEST * far || abs(dot(mid, RIGHT)) > (size.x / (3 * size.y)) * far + (flat ? 3 : 1.3) * who.scale || (flat && ELEV < 0) }
 }
 
 // ---- shader/figurelight.ts

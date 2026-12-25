@@ -19,6 +19,9 @@ export const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && ki
 /** The largest a card may be, its size over its depth, before it is left out: less in the flight, where many stand close at once. */
 export const CLOSEST = 0.18 + 0.03 * PARKED
 
+/** How much larger a card counts for `CLOSEST` than it is: shadows, eagles and beasts have wide cards, so they go sooner. */
+export const nearness = (kind: number) => (kind > 7.5 || (kind > 0.5 && kind < 3.5) ? 1.5 : 1)
+
 export const sketch = (spot: Spot, behind: vec4) => {
   const depth = spot.a.z
   const kind = floor(spot.a.w + 0.0001)
@@ -72,7 +75,7 @@ export const sketch = (spot: Spot, behind: vec4) => {
   }
   // A figure that comes close to the camera fades out before its card is left out (`placed`). The fade is short, or a house near the parked camera stays half drawn.
   // Land as near as the figure is the ground it stands on.
-  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * (1 + 0.5 * flat + 0.35 * beast)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
+  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * nearness(kind)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
   // The soft dark at its foot lies under the figure.
   const shade = kind > 1.5 && flat < 0.5 ? shadow(spot.a.xy, 0.5) : 0
 

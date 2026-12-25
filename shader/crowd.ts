@@ -14,7 +14,7 @@ import { CAST_SHADE, placed, PLACED } from './placed'
 import { sketch } from './sketch'
 
 export const crowd = shapes(
-  { count: 4, instances: PLACED, cover: 0.15, draw: 'strip', blend: 'over' },
+  { count: 4, instances: PLACED, cover: 0.2, draw: 'strip', blend: 'over' },
   (vertex, instance) => {
     const who = placed(vertex, instance)
 
