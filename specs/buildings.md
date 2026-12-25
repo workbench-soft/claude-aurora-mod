@@ -87,3 +87,14 @@ In app captures of 2D, Parked and Flight by day:
 - **Size** a stave church was about 6 times as tall as a house and is now about 4 times. Both are a little smaller.
 - **Cost** `cover` is 0.18 in Parked and Flight, from 0.2, and 0.2 in 2D, from 0.25. A card is as wide as its building looks from the camera, and `CLOSEST` is 0.125 in Flight and 0.175 in Parked and 2D. 2D sharpness is 0.72, from 0.70.
 - **Measured** in the render, the largest share of the window over a day: Parked 0.147, zoomed in 0.178. In Flight the parts inside the window peak at 0.169, at 965 seconds, under the `cover` of 0.18. Counted as whole cards, Flight goes over it in 2 % of a sweep, near 990 seconds, from 3 % of a sweep over 0.2 before.
+
+### 2026-12-25 Borgund's church, and figures that don't vanish
+
+- **Why** the owner said "objects occasionally disappear like I saw boats vanishing" and "stave church should be a replica of famous Borgund stavechurch".
+- **Vanishing** the app drops the whole draw once its cards fill too much of the window. Cards now end at the window's edge, and a card outside the view is left out. In a narrow window a close figure goes sooner.
+- **Church** the solids follow Borgund: an open gallery round the foot, aisles, a raised nave, a turret in two stages with a spire, a chancel with its own gallery, a round apse with a turret, a west and a south porch, and dragon heads on the ridge. The sources give no measurements, so the proportions are judged by eye. The apse is a box.
+- **Solids as data** `scripts/pack-parts.mts` holds the solids in plain numbers and packs them into the stars' table. `shader/solids.ts` unpacks them once into a buffer. `houses` reads 20 boxes for a church and 4 for a house.
+- **Paid for by** the 2D view's 15 faintest stars, since a shader's numbers have a cap.
+- **Measured** in the render, the largest share of the window as whole cards: Flight 0.126 over 6,600 seconds, from 0.227. Parked 0.146, and 0.16 zoomed in at 1100 by 945 points. `cover` is 0.17 there and 0.18 in 2D.
+- **Steps** this entry, then the code.
+- **Docs** `README.md`, `CHANGELOG.md`, `specs/real-stars.md`, the top of this spec.
