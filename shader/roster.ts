@@ -39,7 +39,7 @@ export const shoreAt = (x: number, side: number) => {
 /** Each kind's card, in its own units: left, right, bottom, top. A boat, an eagle, a building, a climber or the flag, a fisher
  * with its rod, and one card for every beast, with room to tip with the slope. */
 export const cardOf = (k: number) =>
-  vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-1.25, 1.25, -0.75, 1.1) : k > 3.5 && k < 4.5 ? vec4(-0.72, 0.9, -0.14, 1.6)
+  vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-1.25, 1.25, -0.75, 1.1) : k > 3.5 && k < 4.5 ? vec4(-0.68, 0.7, -0.05, 1.62)
     : k > 4.5 && k < 6.5 ? vec4(-0.52, 0.62, -0.06, 1.3) : k > 6.5 && k < 7.5 ? vec4(-0.45, 1.7, -0.15, 1.85) : vec4(-1.3, 1, -0.6, 1.3))
 
 /** The meadow `back` behind the lake's far shore at `x`: the water's edge as `terrain` floods the valley, which widens into the lake left of the middle. */

@@ -1,7 +1,7 @@
 // The picture: sky, lights, clouds, the far ranges, the lit land and its pines, put together each frame.
 // Engines: flight (the camera's path), terrain (the land), strata and land (where each pixel meets it),
 // atlas (the ground from above), landlight, ranges (the far ridgelines), pines, treekind, treeshape, pinelight, forest, fog,
-// lake, falls, water (both, drawn small), crowd (the boats, beasts, people and village, placed by cast),
+// lake, falls, water (both, drawn small), crowd (the boats, beasts, people and village, placed by cast, painted last),
 // fireflies, wisps (ball lightning and wandering lights), highclouds, summitclouds, storm, rainbow, snow, atmosphere, aurora, night, milkyway, daylight (the clock),
 // weather (each day's draw), seasons and film (the grade laid over the finished picture).
 import { dot, max, mix, normalize, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
@@ -83,4 +83,4 @@ const sky = picture(p => {
   return vec4(grade(col, p.uv, rd, haze) * FADE_IN, FADE_IN)
 })
 
-export default shader({ fps: 30, passes: [lean, pose, heading, atlas, heights, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, cards, crowd, aurora, galaxy, crests, backVeil, capVeil, sky] })
+export default shader({ fps: 30, passes: [lean, pose, heading, atlas, heights, rockTile, strata, runs, skyline, land, rockmap, banks, waters, grove, pines, cards, aurora, galaxy, crests, backVeil, capVeil, sky, crowd] })

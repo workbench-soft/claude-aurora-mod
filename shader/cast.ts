@@ -1,16 +1,18 @@
 // Where each figure of `roster` is this frame, which way it goes, its size, its kind and its pose. `crowd` draws each as one card.
 // Each figure finds the shore once and reads the ground under it once: the terrain is the costliest sum in the shader.
 // The beasts' strides follow the ground they cover, so their feet don't slide, and they tip with the slope under them.
-import { abs, clamp, cos, floor, fract, length, max, min, sin, smoothstep, step, still, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, clamp, cos, dot, floor, fract, length, max, min, sin, smoothstep, step, still, vec2, vec3, vec4 } from 'claude-code/shader'
 import { sail, sailing } from './boats'
-import { T } from './daylight'
+import { SUN, T } from './daylight'
 import { AHEAD, EYE, RIGHT } from './flight'
 import { CLIMBED, CLIMBING, climbAt, FLAG, HUT, SUMMIT } from './places'
 import { farBank, shoreAt, shoreOf } from './roster'
 import { COLD } from './seasons'
-import { BRIGHT, SKYBLUE } from './figure'
 import { heightsAt } from './heights'
 import { riverZ, WATER } from './terrain'
+
+/** The side of a building the sun stands on, as its card shows it: -1 left, 1 right. The buildings run along x, and a card seen from the north is mirrored. */
+const LIT_SIDE = clamp(1.4 * dot(vec2(SUN.xz), vec2(RIGHT.xz)) * (RIGHT.x < 0 ? -1 : 1), -1, 1)
 
 /** Figure `i`: where it stands, its heading over the ground, its size, its kind, four numbers for its pose, and whether it is out. */
 export const cast = (i: number) => {
@@ -42,7 +44,7 @@ export const cast = (i: number) => {
     air = vec3(EYE + AHEAD * (0.8 + 0.15 * u) + RIGHT * (way * (u * 2.6 - 1.3)) + vec3(0, 0.1 - 0.12 * u + 0.02 * sin(u * 7), 0))
     flies = true
     dir = vec2(RIGHT.xz * way)
-    scale = 0.15
+    scale = 0.13
     kind = 1
     pose = vec4(T * 7.5, smoothstep(0.6, 0.35, u), 0, 0)
     hide = u > 1 || still > 0.5
@@ -82,9 +84,9 @@ export const cast = (i: number) => {
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 36, 0, 0, 0)
   } else if (i < 9.5) {
     xz = vec2(HUT)
-    scale = 0.1
+    scale = 0.13
     kind = 4
-    pose = vec4(6, COLD > 0.6 ? 1 : 0, T, 0)
+    pose = vec4(6, COLD > 0.6 ? 1 : 0, T, LIT_SIDE)
   } else if (i < 12.5) {
     // The climbers, roped a little apart: waiting at the hut door, on the climb, or on the top waving round the flag.
     const k = i - 10
@@ -93,7 +95,7 @@ export const cast = (i: number) => {
     dir = vec2(vec2(climbAt(u + 0.01) - climbAt(u - 0.01)) * (CLIMBING < -0.5 ? -1 : 1) + vec2(0.0001, 0))
     scale = 0.042
     kind = 5
-    pose = vec4(u * 190, abs(CLIMBING) * (u > 0.0001 && u < 0.999 ? 1 : 0), FLAG > 0.5 && CLIMBED > 0.99 ? step(0.5, fract(T / 6 + k * 0.3)) : 0, k < 0.5 ? 6 : k < 1.5 ? 9 : 5)
+    pose = vec4(u * 190, abs(CLIMBING) * (u > 0.0001 && u < 0.999 ? 1 : 0), FLAG > 0.5 && CLIMBED > 0.99 ? step(0.5, fract(T / 6 + k * 0.3)) : 0, k)
   } else if (i < 13.5) {
     xz = vec2(SUMMIT + vec2(0.015, 0))
     scale = 0.075
@@ -106,7 +108,7 @@ export const cast = (i: number) => {
     dir = vec2(i < 14.5 ? 1 : -1, -0.35)
     scale = 0.07
     kind = 7
-    pose = vec4(fract((T + 6 * (i - 14)) / 16), i < 14.5 ? 9 : 5, 0, 0)
+    pose = vec4(fract((T + 6 * (i - 14)) / 16), i < 14.5 ? 1 : 2, 0, 0)
   } else if (i < 19.5) {
     // The wolf pack trots a long loop round the meadow east of the village, one behind the other.
     const k = i - 16
@@ -150,7 +152,7 @@ export const cast = (i: number) => {
     flies = true
     dir = vec2(-0.45 * sin(way), 0.22 * cos(way))
     scale = 0.14
-    pose = vec4(j - 2 * floor(j / 2) < 0.5 ? BRIGHT : SKYBLUE, 0, 0, 0)
+    pose = vec4(j - 2 * floor(j / 2) < 0.5 ? 1 : 2, 0, 0, 0)
     hide = COLD > 0.98
   } else {
     // The houses, each at its place on a shore (`shoreOf`). The village on the lake's far shore, between the waterfalls: a back
@@ -159,9 +161,9 @@ export const cast = (i: number) => {
     const j = i < 28.5 ? i - 22 : i < 37.5 ? i - 29 : i - 42
     const church = i < 37.5 && j > (i < 28.5 ? 5.5 : 7.5)
     xz = vec2(shore)
-    scale = church ? (i < 28.5 ? 0.32 : 0.26) : (i < 28.5 ? 0.165 : 0.145) + 0.02 * fract(j * 0.43)
+    scale = church ? (i < 28.5 ? 0.42 : 0.34) : (i < 28.5 ? 0.23 : 0.2) + 0.02 * fract(j * 0.43)
     kind = 4
-    pose = vec4(church ? (i < 28.5 ? 7 : 8) : i < 28.5 ? j : i > 41.5 && j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, 0)
+    pose = vec4(church ? (i < 28.5 ? 7 : 8) : i < 28.5 ? j : i > 41.5 && j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, LIT_SIDE)
   }
   // A beast stands on the mean of the ground under its chest and its rump, and tips with the slope between them.
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))

@@ -66,3 +66,8 @@
 - **Now** `farBank` in `shader/roster.ts` gives the meadow behind the lake's far shore at any x, from the same widening of the valley that `terrain` floods. In `shader/cast.ts` the rams graze west of the lake, the snow leopard prowls the rocks past them, the wolves trot east of the village and the fox hunts past them, each on `farBank`. The beasts and the fishers are 2.5 and 1.5 times their old size, and the bear 2.5. The lake village's houses and chapel are 1.5 times.
 - **Seasons** the lake's boats hide when the lake freezes, and the bear sleeps through the winter, as before.
 - **Flight** the drone sees the same beasts, larger than before when it flies close.
+
+## 2026-12-25, figures painted onto the finished picture
+
+- **Before** `crowd` drew into the trees' picture and packed a material and a tone into one number. Blending those numbers broke the colours up, worst on the houses.
+- **Now** `crowd` runs after `sky` and paints real colours onto the picture. `shader/figurelight.ts` lights each figure. Buildings also cast shadows. The plan and the costs are in `specs/buildings.md`.

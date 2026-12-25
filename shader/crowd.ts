@@ -1,34 +1,45 @@
-// Draws everyone in `cast` into the trees' picture, after the trees, each painted by `sketch`: one upright card each, facing the camera, turned to
-// show the figure's side, mirrored to face the way it goes and narrower as it goes toward the camera or away. A ridge
-// nearer than the figure hides it. `pinelight` lights the cards: the boats as slot 7, every other figure as slot 8.
-import { abs, dot, floor, length, max, mix, shapes, size, vec2, vec3, vec4 } from 'claude-code/shader'
-import { cast } from './cast'
-import { cardOf, CAST } from './roster'
-import { HORIZON } from './drift'
-import { AHEAD, EYE, RIGHT } from './flight'
+// Draws everyone in `cast` onto the finished picture, each painted by `sketch` on its card from `placed`: the buildings' shadows on
+// the ground first, then one upright card each, turned to show the figure's side, mirrored to face the way it goes and narrower
+// as it goes toward the camera or away. A ridge or a tree nearer than the figure hides it. Painted straight onto the picture,
+// the figures are as sharp as it is, and their colors blend as colors.
+import { length, max, min, normalize, shapes, size, smoothstep, vec3, vec4 } from 'claude-code/shader'
+import { skyColor } from './atmosphere'
+import { FADE_IN, HORIZON } from './drift'
+import { lightOn } from './figurelight'
+import { EYE, lens, OVERHEAD } from './flight'
+import { banks, fogAt, fogTint } from './fog'
 import { land } from './land'
 import { pines } from './pines'
-import { narrowest, sketch } from './sketch'
+import { CAST_SHADE, placed, PLACED } from './placed'
+import { sketch } from './sketch'
 
 export const crowd = shapes(
-  { count: 4, instances: CAST, cover: 0.08, draw: 'strip', into: pines, blend: 'over' },
+  { count: 4, instances: PLACED, cover: 0.15, draw: 'strip', blend: 'over' },
   (vertex, instance) => {
-    const who = cast(instance)
-    const card = vec4(cardOf(who.kind))
-    const rel = vec3(who.at - EYE)
-    const depth = dot(rel, AHEAD)
-    const side = dot(who.dir, vec2(RIGHT.xz)) / max(length(who.dir), 0.0001)
-    const flip = side < 0 ? -1 : 1
-    const x = vertex % 2 < 0.5 ? card.x : card.y
-    const y = floor(vertex / 2) < 0.5 ? card.z : card.w
-    const across = flip * x * who.scale * mix(narrowest(who.kind), 1, abs(side))
+    const who = placed(vertex, instance)
 
     return {
-      at: vec4(((dot(rel, RIGHT) + across) * 3 * size.y) / size.x, ((rel.y + y * who.scale) * 1.5 - (0.5 - HORIZON) * depth) * 2, 0, depth),
-      a: vec4(x, y, depth, who.kind + who.scale),
-      b: vec4(who.pose),
-      hide: who.hide || depth < 0.25,
+      at: vec4((who.rel.x * 3 * size.y) / size.x, (who.rel.y * 1.5 - (0.5 - HORIZON) * who.rel.z) * 2, 0, who.rel.z),
+      a: vec4(who.a),
+      b: vec4(who.b),
+      hide: who.hide,
     }
   },
-  spot => sketch(spot, vec4(land.sample(spot.uv, 0))),
+  spot => {
+    const wood = vec4(pines.sample(spot.uv))
+    const ray = vec3(lens(spot.point))
+    const fig = vec4(sketch(spot, vec4(land.sample(spot.uv, 0))) * (1 - min(wood.w, 1) * smoothstep(0, 0.1, spot.a.z - wood.x / max(wood.w, 0.001))) * FADE_IN)
+    if (fig.w < 0.004) {
+      return vec4(0)
+    }
+    if (spot.a.w > 10.9) {
+      return vec4(vec4(0.02, 0.03, 0.06, 1) * (fig.w * CAST_SHADE))
+    }
+    const haze = skyColor(vec3(normalize(ray)))
+    const t = (spot.a.z * length(ray)) / 1.5
+    const y = EYE.y + (ray.y * spot.a.z) / 1.5
+    const col = lightOn(vec3(fig.rgb / fig.w), y, t, vec3(OVERHEAD), haze, fogTint(haze), 0.6 * fogAt(y, t, banks.sample(spot.uv).x), 0.1)
+
+    return vec4(vec4(col, 1) * fig.w)
+  },
 )

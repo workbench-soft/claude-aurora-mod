@@ -2,8 +2,8 @@
 // shrinks with distance and climbs the slopes to a ragged treeline. `grove` plants them once.
 // Every frame each tree is drawn as one upright card facing the camera, the far ones first.
 // `treeshape` paints its outline, one of six kinds. The flight draws no tree shadows: a card stretched to hold one
-// took the draw past its `cover`, and the app then drops the whole draw. The figures in `crowd`, boats
-// and beasts and people and houses, are drawn into the same picture after the trees. No tree grows in the `places` clearings.
+// took the draw past its `cover`, and the app then drops the whole draw. The figures in `crowd`
+// are painted later, onto the finished picture. No tree grows in the `places` clearings.
 //   pines: x distance, y shade of the needles (8 on snow), z its side and kind, all times w, the cover
 import { abs, buffer, clamp, dot, floor, fract, length, max, mix, shapes, size, smoothstep, vec2, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'

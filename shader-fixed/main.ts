@@ -1,7 +1,7 @@
 // The picture, put together each frame in three steps. The sky with its lights, clouds and far ranges
 // is soft, so it is drawn at half size, and so are the veils in front: summit clouds, mist, rain and snow.
 // That leaves the frame's time for the land, its pines and the stars, drawn as sharp as the screen. The camera turns slowly and leans toward the mouse (`pan`, `drift`): the land slides, the sky half as far.
-// Last comes the film look: the far land read a little soft, the bright sky's glow over the ridges, and the grade. Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines, treeshadow, forest, fog, fireflies, wisps, highclouds, summitclouds, storm, rainbow, snow, atmosphere, clouds, aurora, night, milkyway, daylight (the clock), weather (each day's draw), seasons, veils and film.
+// Last comes the film look: the far land read a little soft, the bright sky's glow over the ridges, and the grade. `crowd` then paints the houses, boats, people and beasts on top. Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines, treeshadow, forest, fog, fireflies, wisps, highclouds, summitclouds, storm, rainbow, snow, atmosphere, clouds, aurora, night, milkyway, daylight (the clock), weather (each day's draw), seasons, veils and film.
 import { buffer, dot, length, max, min, mix, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { halo, moon, skyColor, sunDisc } from './atmosphere'
@@ -18,8 +18,7 @@ import { farPoint, landUV } from './pan'
 import { step01 } from '../shader/noise'
 import { fbmTile } from './noisetex'
 import { shadePines } from './pinelight'
-import { crowd, figures } from './crowd'
-import { shadeFigures } from './figurelight'
+import { crowd } from './crowd'
 import { pines } from './pines'
 import { farRanges } from './ranges'
 import { rainbow } from './rainbow'
@@ -86,8 +85,6 @@ const sky = picture(p => {
   const r = vec2(soft / size.x / MARGIN, soft / size.y)
   const land = vec4((landscape.sample(vec2(at + r)) + landscape.sample(vec2(at - r)) + landscape.sample(vec2(at + vec2(r.x, -r.y))) + landscape.sample(vec2(at + vec2(-r.x, r.y)))) * (at.y < 1 ? 0.25 : 0))
   col = vec3(col * (1 - land.a) + land.rgb)
-  // The boats, the eagles, the beasts, the people and the villages stand on the land, as in the flight.
-  col = vec3(shadeFigures(col, at, bakedView(vec2(at * size)), far.rgb, fogTint(far.rgb), skyColor(vec3(0, 1, 0))))
   const veil = vec4(veils.sample(p.uv))
   col = vec3(col * veil.a + veil.rgb)
   // The bright sky glows over what stands in front of it.
@@ -98,4 +95,4 @@ const sky = picture(p => {
   return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, figures, crowd, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky, crowd] })

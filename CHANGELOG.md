@@ -2,13 +2,16 @@
 
 ## Unreleased
 
+- The houses, the climbers' hut and both stave churches are clean and sharp by day in 2D, Parked and Flight. Before, their colours broke up into red and yellow lines. The lake's houses are a little larger too.
+- Each building throws a shadow with its own outline on the ground, away from the sun. It is long in the morning and evening and short at noon.
+- People, beasts, boats and eagles are as sharp as the picture. The price is a slightly softer backdrop on a fast GPU: sharpness 0.70 in 2D, from 0.76, and 0.51 in Parked and Flight, from 0.54.
 - The 2D view, Parked and Flight show the same things. The painted village and its four boats move from the valley behind home to the river east of the lake, where each view sees them.
 - A second fox hunts beside the first on the lake's far shore.
 - The 2D view's lake and river ripple, mirror the far shore, glitter under the sun and the moon and freeze in winter, as in the flight. Its waterfalls run on a storm day and the day after.
 - The 2D view's forest has the flight's six kinds of trees: spruce, pine, larch, birch, broadleaf and dead snags, each coloured by the season. Its trees grow by the flight's rule, so the villages and the hut stand in clearings.
 - `/day` starts the backdrop in mid-morning instead of at dusk, at once and after each reload. Run it again to go back.
 - The forest in Parked and Flight holds in more views. The app dropped every tree once the tree cards filled more than the draw allows, and far trees count as much as near ones. Trees off the picture are now left out, conifer cards are narrower and one tree in six is left out. Far trees keep their real size.
-- The stave church is redrawn in detail: gallery arcade, lit round windows, three tiers of scalloped shingle roofs, a turret with a spire and a cross, an apse, a porch and dragon heads. It replaces the chapel in the lake village, so it stands in the Parked view.
+- The stave church is redrawn in detail: gallery arcade, lit round windows, three tiers of shingle roofs, a turret with a spire and a cross, an apse, a porch and dragon heads. It replaces the chapel in the lake village, so it stands in the Parked view.
 - Houses have framed windows with bars, framed doors, log walls and boxes of red flowers.
 - Twelve more houses stand round the lake: six along the far shore east of the chapel and six on the near shore.
 - Parked stands low over the east end of the lake and looks along the water to the village and the summit behind it, so the houses and the boats are close.

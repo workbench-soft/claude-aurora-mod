@@ -22,7 +22,8 @@ living mountain scene behind the chat and adds a session dashboard.
   hunt mice, drawn large enough to show from home. A bear walks the river bank, fishers cast from the shore, and a
   village stands on the lake's far shore between the two waterfalls. East of the lake a
   Norwegian village of red, yellow and blue houses with a stave church stands on both banks of the
-  river, and four boats with red and blue hulls sail it. Three
+  river, and four boats with red and blue hulls sail it. By day each building throws a shadow
+  away from the sun (`specs/buildings.md`). Three
   climbers leave their hut, climb the
   left summit over six days and plant a flag, and the drone then rounds it.
   The plan is in `specs/flight-life.md`.

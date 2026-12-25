@@ -39,6 +39,7 @@ Measured in the flight demo at noon, in a close pass over spruces (flight slider
 ## Limits
 
 - **Fixed view** the bake holds two lengths per side. Between them the long shadow is cut soft at the length the sun gives.
+- **Buildings** they cast their own shadows, see `specs/buildings.md`.
 - **Tree on tree** a shadow darkens ground. A tree standing in another tree's shadow keeps its light.
 - **Sunrise and Sunset buttons** the forest is below the line of light then, so only the faint low-sun shadow shows. The long shadows come once the sun reaches the trees, near 0.31 and 0.69 of the day.
 
