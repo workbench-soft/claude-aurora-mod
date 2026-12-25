@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The terminal scene takes less than half the time to draw a frame, and its first frame comes sooner. The picture is the same.
 - Open the Aurora flight scene in a session panel using `/aurora` in OpenCode Desktop.
 - Old Norse shrines and hidden finds appear in 2D, Parked and Flight. Some only appear on certain days.
 - Rowing boats keep the full bow in view when seen end on.

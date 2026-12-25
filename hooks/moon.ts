@@ -23,6 +23,8 @@ const seas = (u: number, v: number) => Math.max(...SEAS.map(sea => smooth(sea.r,
 
 /** The moon over the sky: so it shows as a crescent, a half or a full disc, its seas darker than the rest. */
 export function moonOver(sky: Rgb, x: number, y: number, light: Light): Rgb {
+  if (light.night <= 0) return sky
+
   // A pixel is half a cell each way, so it is twice as tall as it is wide.
   const u = ((x - light.moon.x) * 2) / MOON_RADIUS
   const v = ((y - light.moon.y) * 2) / MOON_RADIUS
