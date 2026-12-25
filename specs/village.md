@@ -57,3 +57,17 @@ stave church. Mown hay fields lie between them. A small farm stands east along t
 - **Found while building** a scan of each half second of Flight showed the cards at 0.19 of the window for a moment, over the 0.17 allowed, so the app dropped each figure. The 6 second scan before had missed it. `CLOSEST` in `shader/sketch.ts` is now 0.09 in Flight, the peak is 0.146 and `cover` is 0.16.
 - **Order** the sailing boats and the eagles are drawn last. Before, the pier hid a sail that passed in front of it.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/buildings.md`, `specs/flight-life.md`.
+
+### 2026-12-25 A town hall, a smithy, stables, more houses and a carved god
+
+- **Why** the owner asked for "a bit more houses", "different workshops" with a blacksmith, stables, "a town hall, make it an interesting village", and wooden statues of "nordic, viking gods", all "top tier quality".
+- **Square** a gravel square where the lane to the pier crosses the shore lane. The hall stands on its north side, with a flagpole and a carved Odin before it.
+- **Hall** the largest house: two storeys of pale yellow boards, white trim, two rows of windows, a front gable over the door with steps, and a clock turret on the ridge. The church stays taller.
+- **Smithy** low, of stone, with a turf roof, a wide stone chimney that smokes, and an open door with the forge's glow.
+- **Stables** long and low, of dark timber, with half doors in a row, and a paddock with a rail fence and two fjord horses by the hay fields.
+- **Houses** five more along the lanes, each its own size, turn and paint. The boathouse gets a boat pulled up beside it.
+- **Order** the app draws the cards in a fixed order, so a far house could cover a near one in Flight. A row of texels now sorts them by distance each frame.
+- **Room** the engine copies a function's code at each call. Rows of calls in `shader/noise.ts` and `shader/rocktile.ts` become loops or work on four numbers at once. That frees several KB of the 64 KB limit.
+- **Files** `shader/roster.ts`, `shader/cast.ts`, `shader/houses.ts`, `shader/solids.ts`, `scripts/pack-parts.mts`, `shader/bodies.ts`, `shader/plates.ts`, `shader/dyes.ts`, `shader/placed.ts`, `shader/roads.ts`, `shader/pines.ts`, and both views' tables.
+- **Steps** this entry, then the room, then the buildings, then the beasts and the statue.
+- **Docs** `README.md`, `CHANGELOG.md`, `specs/buildings.md`, `specs/flight-life.md`.
