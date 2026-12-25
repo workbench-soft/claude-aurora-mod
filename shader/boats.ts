@@ -1,4 +1,4 @@
-// Three small sailing boats that tack round the lake, and four more with red and blue hulls on the river behind home, each on its own loop and at its own pace, rocking on the swell,
+// Three small sailing boats that tack round the lake, and four more with red and blue hulls on the river east of the lake, each on its own loop and at its own pace, rocking on the swell,
 // with a wavering mirror image under it. `crowd` draws each as one card, side on to the camera and narrower when it
 // sails toward it or away. `pinelight` lights them. They are laid up in winter.
 // The river's boats are placed in `cast`.

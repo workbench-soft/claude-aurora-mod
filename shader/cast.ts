@@ -10,7 +10,7 @@ import { farBank, shoreAt, shoreOf } from './roster'
 import { COLD } from './seasons'
 import { BRIGHT, SKYBLUE } from './figure'
 import { heightsAt } from './heights'
-import { midline, WATER } from './terrain'
+import { riverZ, WATER } from './terrain'
 
 /** Figure `i`: where it stands, its heading over the ground, its size, its kind, four numbers for its pose, and whether it is out. */
 export const cast = (i: number) => {
@@ -119,11 +119,11 @@ export const cast = (i: number) => {
     kind = 8
     beast = 1
     pose = vec4(a * 60 + k * 0.37, 0, 0, 0)
-  } else if (i < 20.5) {
-    // The fox hunts mice in the meadow on the far shore past the wolves: it trots a loop and leaps every 9 seconds.
+  } else if (i < 20.5 || i > 53.5) {
+    // Two foxes hunt mice in the meadow on the far shore past the wolves, apart on one loop: each trots, and both leap every 9 seconds.
     const f = fract(T / 9)
     const leap = f > 0.82 && f < 0.97 ? sin(((f - 0.82) / 0.15) * 3.1416) : 0
-    const a = T * 0.06
+    const a = T * 0.06 + i
     xz = vec2(4 + 0.7 * cos(a), 0)
     xz = vec2(xz.x, farBank(xz.x, 0.35 + 0.15 * sin(a)))
     lift = 0.05 * leap
@@ -141,40 +141,27 @@ export const cast = (i: number) => {
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 28, 0, 0, 0)
     hide = COLD > 0.9
-  } else if (i < 28.5) {
-    // The village on the lake's far shore, between the waterfalls: a back row of houses, a front row, and the stave church.
-    const j = i - 22
-    xz = vec2(shore)
-    scale = j < 5.5 ? 0.165 + 0.02 * fract(j * 0.43) : 0.32
-    kind = 4
-    pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
-  } else if (i < 37.5) {
-    // The painted village on both banks of the valley's river: red, yellow and blue houses, in turn on the west and the
-    // east bank, and the stave church on the west bank at the downstream end.
-    const j = i - 29
-    const s = 14.3 + 0.27 * (j - 4)
-    xz = vec2(midline(s) + (j - 2 * floor(j / 2) < 0.5 ? -0.9 : 0.9) * (1 + 0.15 * fract(j * 0.43)), -s)
-    scale = j < 7.5 ? 0.1 + 0.015 * fract(j * 0.43) : 0.17
-    kind = 4
-    pose = vec4(j < 7.5 ? 10 + j : 8, COLD > 0.6 ? 1 : 0, T, 0)
-  } else if (i < 41.5) {
-    // Four boats with red and blue hulls on the valley's river, each sailing its own small loop, drawn as the lake's.
+  } else if (i > 37.5 && i < 41.5) {
+    // Four boats with red and blue hulls on the river east of the lake, each sailing its own small loop, drawn as the lake's.
     const j = i - 38
     const way = T * 0.04 * (1 + 0.3 * j) + j * 2.1
-    const s = 11 + 1.3 * j + 0.45 * cos(way)
-    air = vec3(midline(s) + 0.22 * sin(way), WATER + 0.003 * sin(T * 1.6 + j), -s)
+    const x = 3.9 + 0.6 * j + 0.45 * cos(way)
+    air = vec3(x, WATER + 0.003 * sin(T * 1.6 + j), riverZ(x) + 0.22 * sin(way))
     flies = true
-    dir = vec2(0.22 * cos(way), 0.45 * sin(way))
+    dir = vec2(-0.45 * sin(way), 0.22 * cos(way))
     scale = 0.14
     pose = vec4(j - 2 * floor(j / 2) < 0.5 ? BRIGHT : SKYBLUE, 0, 0, 0)
     hide = COLD > 0.98
   } else {
-    // Twelve more houses round the lake: six along the far shore east of the church, six on the near shore, plain and painted in turn.
-    const j = i - 42
+    // The houses, each at its place on a shore (`shoreOf`). The village on the lake's far shore, between the waterfalls: a back
+    // row, a front row and the stave church. The painted village on both banks of the river east of the lake: red, yellow and
+    // blue houses and its own stave church, where every view sees them from home. Twelve more houses round the lake, plain and painted in turn.
+    const j = i < 28.5 ? i - 22 : i < 37.5 ? i - 29 : i - 42
+    const church = i < 37.5 && j > (i < 28.5 ? 5.5 : 7.5)
     xz = vec2(shore)
-    scale = 0.15 + 0.03 * fract(j * 0.43)
+    scale = church ? (i < 28.5 ? 0.32 : 0.26) : (i < 28.5 ? 0.165 : 0.145) + 0.02 * fract(j * 0.43)
     kind = 4
-    pose = vec4(j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, 0)
+    pose = vec4(church ? (i < 28.5 ? 7 : 8) : i < 28.5 ? j : i > 41.5 && j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, 0)
   }
   // A beast stands on the mean of the ground under its chest and its rump, and tips with the slope between them.
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))

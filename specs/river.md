@@ -2,10 +2,10 @@
 
 ## One-pager
 
-- **What** a big river winds down the valley behind home, with small sailing boats with red and blue hulls on it and the painted village on both its banks.
+- **What** small sailing boats with red and blue hulls sail the river east of the lake, and the painted village stands on both its banks.
 - **Why** the person asked for a big river with boats, and a village of bright red, yellow and blue Scandinavian houses and a stave church on its banks.
-- **Where** the flight view only. The 2D view's land (`shader-fixed/terrain.ts`) has no valley behind home, so it gets no river.
-- **Kept** every tree, fisher, beast, boat and building of the scene stays.
+- **Where** every view. The river east of the lake lies north of home, where the 2D camera looks too.
+- **Behind home** the valley keeps its own river and its woods. Every third lap of the flight still flies down it.
 
 ## 2026-12-22, the river, its boats and the village on its banks
 
@@ -64,3 +64,12 @@ up.
 - **Seen** the person turned round in the flight and could not see the river. The routes all fly ahead of home, so from them the valley lies 20 to 35 units back, and its river and houses shrink to specks.
 - **Route** the fourth route in `WAY` (`shader/flight.ts`), once a run out to the right and west along the river ahead, now flies north, turns south, and runs down the valley at height 1, over the river and the village, turns at its head and flies back home. Every third lap flies it, besides the laps that draw it. The run along the river ahead stays in the second and third routes.
 - **Why not a sixth route** 19 more rows took the shader past the engine's cap of 16384 bits for its numbers, and past its 65536 byte code cap, so the new route takes the place of one that went over ground the others cover.
+
+## 2026-12-25, the village and the boats move to the river east of the lake
+
+- **Seen** the 2D camera stands at home and faces north, so the valley behind home, with the village and the boats, stayed out of its sight. Parked stands at the lake, 24 units from that village.
+- **Moved** figures 29 to 37, the painted houses and their stave church, stand in turn on the north and the south bank of the river east of the lake, x 2.9 to 5.3. `shoreOf` in `shader/roster.ts` gives each its place, and `shoreAt` finds the bank.
+- **Boats** figures 38 to 41 sail loops on that river, x 3.5 to 6.2, along `riverZ`.
+- **Clearing** the gap in the forest for the village (`stand` in `shader/forest.ts`) moves with it.
+- **Code** the lake village, the painted village and the twelve houses now share one branch of `cast`. The flight's code got smaller: 16,099 steps, was 16,115.
+- **More** the list of what each view shows is in `specs/content-parity.md`.

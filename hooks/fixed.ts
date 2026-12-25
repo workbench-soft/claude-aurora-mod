@@ -261,6 +261,7 @@ const CAPS = smoothstep(0.5, 0.8, daily(19.3)) * (1 - OPEN)
 const LENS = smoothstep(0.6, 0.85, daily(25.7)) * (1 - OPEN)
 const STORM = smoothstep(0.72, 0.9, daily(23.1))
 const SNOWFALL = smoothstep(0.4, 0.7, daily(27.3))
+const FALLS = max(STORM, 0.75 * smoothstep(0.72, 0.9, daily(23.1 - 13.7)))
 
 // ---- shader-fixed/seasons.ts
 const WINTER = vec4(0.7, 1, 0, 0)
@@ -822,17 +823,32 @@ const milkyWay = (rd: vec3) => {
   return vec3((m.rgb + points * (0.3 + m.a)) * dim * 0.25)
 }
 
-// ---- shader-fixed/forest.ts
+// ---- shader/forest.ts
 const forestCover = (xz: vec2, height: number, up: number) => {
   const clump = fbm2(vec2(xz * 0.9))
   return smoothstep(1.8, 1.25, height + 0.6 * (clump - 0.5)) * smoothstep(0.55, 0.72, up) * smoothstep(0.25, 0.45, clump + 0.3)
 }
 const canopy = (xz: vec2) => smoothstep(0.3, 0.75, noise2(vec2(xz * 28)) * 0.55 + noise2(vec2(xz * 75)) * 0.45)
+const treelineAt = (at: vec2) => 1.75 + 0.8 * (noise2(vec2(at * 0.45)) - 0.5)
+const kindAt = (at: vec2, base: number, treeline: number, a: number, b: number, c: number) => {
+  const patch = noise2(vec2(at * 0.33 + vec2(9.1, 4.3))) + 0.22 * smoothstep(9, 19, at.y) + 0.12 * (c - 0.5)
+  const conifer = patch > 0.66 || base > treeline - 0.7 ? 0 : patch < 0.42 ? 2 : 1
+  const low = noise2(vec2(at * 0.55 + vec2(31, 7))) + 0.5 * smoothstep(1, 0.45, base) + 0.25 * (a - 0.5)
+  const leaf = base < treeline - 0.75 && (low > 0.84 || fract(c * 37) > 0.95) ? (fract(b * 53) < 0.55 ? 3 : 4) : conifer
+  return fract(a * 91) < 0.022 ? 5 : leaf
+}
+const stand = (at: vec2, base: number, steep: number, luck: number) => {
+  const treeline = treelineAt(at)
+  const clump = smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * luck)
+  const out = max(abs(at.y), abs(at.x) - 2)
+  const belt = smoothstep(6.4, 7.6, out) * (1 - smoothstep(22.2, 23.4, out)) * smoothstep(1.1, 1.4, length(vec2((at - vec2(4, 10)) / vec2(2, 1.5))))
+  return smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) * smoothstep(1.15, 0.75, steep)
+}
 const forestFloor = (albedo: vec3, height: number, up: number, grain: number) => {
-  const cover = smoothstep(2.05, 1.5, height + 0.5 * (grain - 0.5)) * smoothstep(0.42, 0.66, up + 0.2 * (grain - 0.5))
+  const cover = smoothstep(2.05, 1.5, height + 0.5 * (grain - 0.5)) * smoothstep(0.42, 0.66, up + 0.2 * (grain - 0.5)) * step01(height - WATER - 0.02)
   const grass = vec3(mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD) * (0.55 + 0.9 * grain))
   const turf = vec3(mix(vec3(0.065, 0.05, 0.036), grass, smoothstep(0.2, 0.55, grain + 0.3 * up)))
-  return vec3(mix(mix(albedo, turf, cover), vec3(0.92, 0.95, 1), cover * smoothstep(1.4, 0.8, SNOWLINE) * 0.9))
+  return vec3(mix(mix(albedo, turf, cover), vec3(0.92, 0.95, 1), cover * COLD * 0.9))
 }
 
 // ---- shader-fixed/heightmap.ts
@@ -920,7 +936,8 @@ const surface: Buffer = buffer({ once: true, filter: 'linear' }, p => {
   const dx = ground(vec3(pos - vec3(e, 0, 0)).xz, 1) - ground(vec3(pos + vec3(e, 0, 0)).xz, 1)
   const dz = ground(vec3(pos - vec3(0, 0, e)).xz, 1) - ground(vec3(pos + vec3(0, 0, e)).xz, 1)
   const n = vec3(normalize(vec3(dx, 2 * e, dz)))
-  return vec4(0.5 + 0.5 * n.x, 0.5 + 0.5 * n.z, fbm2(vec3(pos * 5).xz), forestCover(pos.xz, pos.y, n.y) * smoothstep(WATER + 0.02, WATER + 0.06, pos.y))
+  const under = flood(pos.xz) - bed(pos.xz, 0)
+  return vec4(0.5 + 0.5 * n.x, 0.5 + 0.5 * n.z, under > 0.0005 ? clamp(under * 25, 0, 1) : fbm2(vec3(pos * 5).xz), forestCover(pos.xz, pos.y, n.y) * smoothstep(WATER + 0.02, WATER + 0.06, pos.y))
 })
 
 // ---- shader-fixed/shadows.ts
@@ -964,6 +981,90 @@ const sunOn = (uv: vec2) => {
   return mix(0.04, 1, smoothstep(s.x - 0.03, s.x + 0.03, ARC) * smoothstep(s.y + 0.03, s.y - 0.03, ARC))
 }
 
+// ---- shader/lake.ts
+const lightAt = (height: number, facing: number) => {
+  const line = mix(3.8, -1, smoothstep(-0.02, 0.25, ELEV))
+  const lit = smoothstep(line, line + 0.9, height) * smoothstep(-0.035, 0.01, ELEV)
+  const sun = vec3(SUN_COLOR * facing * lit * 3.4 * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
+  return vec3(sun + pow(OVERHEAD, vec3(2.2)) * 1.2 + vec3(0.62, 0.7, 0.92) * 0.5 * NIGHT)
+}
+const toned = (lit: vec3) => vec3(pow(vec3(1 - exp(vec3(lit * -1.5))), vec3(0.4545)))
+const lakeAt = (pos: vec3, far: number, rd: vec3, haze: vec3, depth: number, across: number) => {
+  const flow = T * 0.12
+  const wave = vec3(noised(vec2(pos.x * 5 - flow * 2 + 3, pos.z * 11 + 3)))
+  const chop = vec3(noised(vec2(pos.x * 13 - flow * 3.5 + 7, pos.z * 23 + 7)))
+  const ripple = vec2((wave.yz * 0.035 + chop.yz * 0.02) * (1 - 0.6 * smoothstep(4, 16, far)))
+  const n = vec3(normalize(vec3(ripple.x, 1, ripple.y)))
+  const back = vec3(rd - n * (2 * dot(rd, n)))
+  const up = vec3(back.x, abs(back.y), back.z)
+  const mirrors = 0.03 + 0.97 * pow(1 - max(-dot(rd, n), 0), 5)
+  const day = smoothstep(-0.1, 0.15, ELEV)
+  const ridge = 0.06 + 0.13 * noise1(across * 2.3 + 4) + 0.04 * noise1(across * 7 + 1)
+  const slope = vec3(mix(vec3(0.04, 0.07, 0.045), vec3(0.17, 0.17, 0.18), smoothstep(0.35, 0.8, up.y / ridge)))
+  const shore = vec3(mix(slope, haze, 0.3) * (0.12 + 0.88 * day))
+  const glitter = vec3(SUN_COLOR * 2 * pow(max(dot(up, SUN), 0), 600) * smoothstep(-0.02, 0.05, ELEV))
+  const moonlit = vec3(vec3(0.62, 0.7, 0.92) * pow(max(dot(up, MOON), 0), 400) * NIGHT)
+  const mirror = vec3(mix(skyColor(up), shore, 0.92 * smoothstep(ridge + 0.025, ridge - 0.025, up.y)) + glitter + moonlit)
+  const deep = vec3(mix(vec3(0.05, 0.11, 0.1), vec3(0.012, 0.035, 0.045), depth) * (0.08 + 0.92 * day))
+  const ice = vec3(toned(vec3(vec3(0.6, 0.7, 0.8) * lightAt(pos.y, max(SUN.y, 0)))))
+  return vec3(mix(mix(deep, mirror, mirrors), mix(ice, mirror, 0.2), COLD * 0.9))
+}
+
+// ---- shader/falls.ts
+const fallsOver = (under: vec4, pos: vec3, n: vec3, grain: number) => {
+  const right = step01(pos.x + 1)
+  const head = vec2(mix(vec2(-3.38, 12.95), vec2(1.52, 11.8), right))
+  const foot = vec2(mix(vec2(-3.1, 11), vec2(1.62, 10), right))
+  const seed = 5.3 * right
+  const run = length(foot - head)
+  const down = vec2((foot - head) / run)
+  const from = vec2(pos.xz - head)
+  const along = dot(from, down) / run
+  const wander = 0.09 * (noise1(along * 5 + seed) - 0.5) + 0.025 * (noise1(along * 19 + seed) - 0.5)
+  const off = from.x * down.y - from.y * down.x + wander * smoothstep(0, 0.25, along)
+  const flow = mix(FALLS, 0.55, COLD)
+  const steep = smoothstep(0.93, 0.6, n.y)
+  const wide = (0.01 + 0.022 * along) * (0.5 + 0.5 * flow) * (0.6 + 0.8 * noise1(along * 8 + seed + 3)) * (1 + 1.5 * steep)
+  const ends = smoothstep(0, 0.12, along) * smoothstep(1, 0.96, along) * smoothstep(0, 0.15, flow)
+  const speed = T * (0.5 + 1.6 * steep) * (1 - COLD)
+  const streak = 0.5 + 0.5 * noise2(vec2(off * 150, along * run * (5 + 9 * steep) - speed))
+  const strand = mix(1, smoothstep(0.3, 0.55, noise2(vec2(off * 80 + seed, along * run * 2.5))), 0.65)
+  const light = vec3(toned(vec3(lightAt(pos.y, clamp(dot(n, SUN), 0, 1)))))
+  const white = vec3(mix(vec3(0.62, 0.72, 0.76), vec3(1), clamp(steep * (0.4 + 0.8 * streak), 0, 1)))
+  const water = vec3(mix(white, vec3(0.84, 0.92, 0.97), COLD * 0.8) * light)
+  const landing = vec2(pos.xz - foot)
+  const spray = (smoothstep(wide * 6, wide, abs(off)) * steep * 0.4 + 0.45 * exp(-dot(landing, landing) / 0.05)) * ends * flow * (1 - COLD)
+  const soft = max(wide, grain)
+  const core = smoothstep(soft, soft * 0.2, abs(off)) * (wide / soft) * strand * (0.5 + 0.5 * streak) * (0.5 + 0.5 * steep)
+  const veil = 0.3 * steep * smoothstep(wide * 2, wide * 0.6, abs(off)) * streak
+  return vec4(mix(mix(under, vec4(light * 0.74, 1), spray * (0.55 + 0.45 * streak)), vec4(water, 1), clamp(core + veil, 0, 1) * ends))
+}
+
+// ---- shader-fixed/waters.ts
+const OVERHEAD = skyColor(vec3(0, 1, 0))
+const waters: Buffer = buffer({ scale: 0.4, filter: 'linear' }, p => {
+  const r = vec4(relief.sample(p.uv))
+  if (r.z <= 0) {
+    return vec4(0)
+  }
+  const rd = bakedView(vec2(p.uv * size))
+  const t = depthOf(r)
+  const pos = vec3(EYE + rd * t)
+  const s = vec4(surface.sample(p.uv))
+  const nx = s.x * 2 - 1
+  const nz = s.y * 2 - 1
+  let wet = vec4(0)
+  if (pos.y < WATER + 0.012) {
+    const cover = smoothstep(0, 0.35, s.z) * smoothstep(WATER + 0.012, WATER + 0.003, pos.y)
+    wet = vec4(lakeAt(pos, t, rd, vec3(skyColor(rd)), s.z, 1.5 * atan(rd.x, rd.z)) * cover, cover)
+  }
+  return vec4(fallsOver(wet, pos, vec3(nx, sqrt(max(1 - nx * nx - nz * nz, 0)), nz), (t * rd.z) / (0.4 * size.y)))
+})
+const wetted = (dry: vec3, uv: vec2) => {
+  const wet = vec4(waters.sample(uv))
+  return vec3(dry * (1 - wet.a) + wet.rgb)
+}
+
 // ---- shader-fixed/landlight.ts
 const coverAt = (uv: vec2) => vec4(relief.sample(uv)).z
 const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
@@ -997,9 +1098,7 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   col = vec3(col + vec3(1, 0.45, 0.5) * snow * 0.6 * exp(-pow((ELEV + 0.01) / 0.05, 2)) * smoothstep(2, 3.4, height))
   col = vec3(col * mix(0.8, 1, smoothstep(2, 18, t)))
   col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.25, DAYLIGHT)))), vec3(0.4545)))
-  const wet = smoothstep(WATER + 0.012, WATER + 0.003, height)
-  const glance = 0.25 + 0.65 * pow(1 - clamp(-rd.y * 6, 0, 1), 3)
-  col = vec3(mix(col, mix(vec3(0.015, 0.03, 0.04), skyColor(vec3(rd.x, -rd.y, rd.z)), glance), wet))
+  col = vec3(wetted(col, uv))
   col = vec3(mix(col, sky, 1 - exp(-mix(0.04, 0.03, DAYLIGHT) * t)))
   col = vec3(mix(col, sky, mix(0.42, 0.3, DAYLIGHT) * smoothstep(2.8, 0.9, height) * smoothstep(6, 16, t)))
   col = vec3(mix(col, fogTint(sky), fogAt(height, t, pos.xz)))
@@ -1009,10 +1108,109 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   return vec4(col, mix(r.z, edge, 0.75) * (1 - smoothstep(30, 38, t)) * (1 - low))
 }
 
+// ---- shader/places.ts
+const SUMMIT = vec2(-3.31, 13.69)
+const HUT = vec2(-1, 12.3)
+const VILLAGE = vec2(-1.8, 11.25)
+const CLIMB_DAY = DAY_NO - 6 * floor(DAY_NO / 6)
+const WALK = smoothstep(0.28, 0.72, PHASE)
+const CLIMBED = CLIMB_DAY < 3.5 ? (CLIMB_DAY + WALK) / 4 : CLIMB_DAY < 4.5 ? 1 : 1 - WALK
+const CLIMBING = CLIMB_DAY > 4.5 ? -(PHASE > 0.28 && PHASE < 0.72 ? 1 : 0) : CLIMB_DAY < 3.5 && PHASE > 0.28 && PHASE < 0.72 ? 1 : 0
+const FLAG = clamp(((CLIMB_DAY - 3 + PHASE - 0.72) * DAY) / 20, 0, 1)
+const flagUpAt = (t: number) => {
+  const day = floor(t / DAY + DAY_START)
+  const n = day - 6 * floor(day / 6)
+  return n > 3.5 || (n > 2.5 && fract(t / DAY + DAY_START) > 0.73)
+}
+const climbAt = (u: number) => {
+  const s = clamp(u, 0, 1) * 4
+  const a = vec2(s < 1 ? HUT : s < 2 ? vec2(-1.5, 13.38) : s < 3 ? vec2(-2.2, 13.5) : vec2(-2.78, 13.57))
+  const b = vec2(s < 1 ? vec2(-1.5, 13.38) : s < 2 ? vec2(-2.2, 13.5) : s < 3 ? vec2(-2.78, 13.57) : SUMMIT)
+  return vec2(mix(a, b, s - min(floor(s), 3)))
+}
+const clearing = (at: vec2) =>
+  smoothstep(0.85, 1.1, length(vec2((at - VILLAGE) / vec2(1, 0.5)))) * smoothstep(0.16, 0.26, length(vec2(at - HUT)))
+
+// ---- shader-fixed/treekind.ts
+const sideLight = (side: number) => 1 + 0 * side
+
+// ---- shader/treeshape.ts
+const keep = (period: number, z: number) => smoothstep(3 * z, 6 * z, period * 1.5 * size.y)
+const drawTree = (a4: vec4, b4: vec4, cold: number) => {
+  const up = a4.y
+  const tall = a4.z
+  const z = a4.w
+  const b = b4.x
+  const kind = floor(b4.w / 12000 + 0.1)
+  const cell = b4.w - kind * 12000
+  const a = hash1(cell * 0.731 + 3.1)
+  const c = fract(a * 57.31 + cell * 0.137)
+  const pine = kind > 0.5 && kind < 1.5 ? 1 : 0
+  const birch = kind > 2.5 && kind < 3.5 ? 1 : 0
+  const broad = kind > 3.5 && kind < 4.5 ? 1 : 0
+  const leafy = birch + broad
+  const larch = (kind > 1.5 && kind < 2.5) || kind > 4.5 ? 1 : 0
+  const bare = kind > 4.5 ? 1 : 0
+  const frost = kind > 1.5 && kind < 4.5 ? cold : 0
+  const pads = pine + leafy
+  const dx = a4.x - (c - 0.5) * 0.06 * tall * clamp(up, 0, 1)
+  const edge = ((2.5 * z) / (1.5 * size.y)) * (1 + 0.8 * smoothstep(7, 22, z))
+  const coarse = keep(tall / 15, z)
+  const tier = mix(0.5, fract(up * mix(5 + 9 * c, 8 + 8 * c, larch) + b + 0.35 * noise1(up * 3 + cell)), coarse)
+  const side = dx > 0 ? 17 : 0
+  const branch = mix(0.75, 0.68, larch) + mix(0.5, 0.6, larch) * noise1(up * mix(9 + 8 * a, 24 + 12 * a, larch) + cell * 31 + side)
+  const taper = pow(clamp(1 - up, 0, 1), mix(0.75 + 0.5 * b, 0.95 + 0.3 * b, larch))
+  const cone = tall * mix(0.19 + 0.08 * a, 0.19 + 0.07 * a, larch) * taper * mix(0.7, 0.8, larch) * (1 + mix(0.43, 0.25, larch) * pow(1 - tier, 1.5)) * branch + tall * 0.012
+  const trunk0 = mix(0.26 + 0.18 * b, 0.16 + 0.12 * b, leafy)
+  const reach = 0.2 + 0.14 * broad - 0.09 * birch
+  let best = 9
+  let lift = 0
+  for (let i = 0; i < 4; i += 1) {
+    const h = fract(a * 23.17 + c * 3.1 + i * 0.618)
+    const k = fract(h * 37.7)
+    const q = vec2(
+      (dx - tall * reach * (k - 0.5) * (1.3 - 0.27 * i)) / (tall * (0.15 + 0.1 * h) * (1 - 0.15 * i) * (1 + 0.6 * broad - 0.35 * birch)),
+      (up - trunk0 - (1 - trunk0) * (mix(0.17, 0.3, broad) + mix(0.225, 0.15, broad) * i + 0.1 * (h - 0.5))) / ((1 - trunk0) * (0.15 + 0.06 * k) * (1 + 0.35 * birch + 0.7 * broad)),
+    )
+    if (dot(q, q) < best) {
+      best = dot(q, q)
+      lift = q.y
+    }
+  }
+  const dome = vec2(dx / (0.38 * tall), (up - trunk0 - (1 - trunk0) * 0.56) / ((1 - trunk0) * 0.33))
+  best = max(best, pads * dot(dome, dome))
+  const rag = mix(0.5, noise2(vec2((dx / tall) * 15 + cell, up * 15 + cell * 0.3)), coarse)
+  best += (rag - 0.5) * mix(1.3, 1.5, broad)
+  const soft = (8 * edge) / tall
+  const half = mix(cone, tall * (0.24 + 0.1 * broad - 0.07 * birch), pads)
+  const fine = mix(0.5, noise2(vec2(dx * 60 + cell * 7, up * tall * 60 + cell)), coarse)
+  const airy = 0.7 + 0.3 * smoothstep(0.25, 0.6, fine)
+  const twigs = (0.5 + 0.4 * smoothstep(0.35, 0.65, rag)) * (0.5 + 0.5 * (1 - abs(dx) / (half + 0.0001)))
+  const rim = abs(dx) / (cone + 0.0001)
+  const hem = 0.015 + 0.07 * rag + 0.05 * rim * rim
+  const crown = mix(smoothstep(cone + edge, cone - edge, abs(dx)) * smoothstep(hem - 0.012, hem + 0.012, up), smoothstep(1 + soft, 1 - soft, best), pads) * mix(kind > 1.5 && kind < 2.5 ? airy : 1, twigs, bare) * mix(1, 0.8 + 0.2 * smoothstep(0.3, 0.6, rag), frost)
+  const trunk = tall * (0.011 + 0.006 * pine + 0.004 * broad) * (1 - 0.5 * up) * (1 + 1.6 * smoothstep(0.08, 0, up))
+  const stem = smoothstep(trunk + edge, trunk - edge, abs(dx)) * (1 - 0.45 * bare)
+  const cover = clamp(crown + stem * (1 - crown), 0, 1) * step01(up) * step01(1 - up)
+  const shade = mix(mix(1.08, 0.62, tier), (0.8 + 0.3 * clamp(lift, -1, 1)) * mix(1, 0.55 + 0.9 * rag, leafy), pads) * mix(1, 0.5, stem * (1 - crown))
+  const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a) * mix(0.72, 1.08, clamp(rim, 0, 1))
+  const sunny = min(needles * sideLight(clamp(dx / (half + 0.0001), -1, 1)), 1.35)
+  const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pads) * (1 - 0.6 * bare)
+  const snow = max(cold * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
+  const bark = birch * stem * (1 - crown) * smoothstep(0.35, 0.45, fine)
+  const out = a4.x / (0.2 * tall)
+  const lens = max(1 - out * out, 0)
+  const blade = noise1((a4.x / tall) * mix(60, 9, cold) + cell * 3)
+  const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, cold) * lens * blade
+  const tuft = smoothstep(top + edge / tall, top - edge / tall, up) * smoothstep(-0.05 * lens - 0.012, -0.02 * lens, up) > 0.5 && abs(out) < 1 ? 1 : 0
+  const blades = mix(0.5 + 0.7 * blade, 7.5, cold)
+  return vec4(vec4(z, mix(mix(sunny * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), 0.15 + mix(kind + larch + birch - 2 * broad, 5, tuft) * 0.35, 1) * max(cover, tuft))
+}
+
 // ---- shader-fixed/pines.ts
 const SLICES = 16
 const SPACING = 0.13
-const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
+const pines: Buffer = buffer({ once: true, filter: 'linear', float: 16 }, p => {
   const rd = bakedView(p.point)
   const land = vec4(relief.sample(p.uv))
   const reach = land.z > 0.5 ? depthOf(land) * rd.z : 1000
@@ -1030,29 +1228,23 @@ const pines: Buffer = buffer({ once: true, filter: 'linear' }, p => {
     if (z < reach + 0.3) {
       const at = vec2(((cell + 0.5 + (b - 0.5) * 0.5) * SPACING * z) / slice, z)
       const base = heightAt(at)
-      const treeline = 1.75 + 0.8 * (noise2(vec2(at * 0.45)) - 0.5)
-      const steep = abs(heightAt(vec2(at + vec2(0.2, 0))) - heightAt(vec2(at - vec2(0.2, 0)))) + abs(heightAt(vec2(at + vec2(0, 0.2))) - base)
-      const grows = smoothstep(treeline, treeline - 0.45, base) * smoothstep(WATER + 0.03, WATER + 0.09, base) * smoothstep(0.22, 0.42, noise2(vec2(at * 0.5 + vec2(3, 3))) + 0.3 * a) * step01(hash1(cell * 7.13 + k * 3.7) - 0.3) * smoothstep(0.34, 0.16, steep)
-      const tall = (0.22 + 0.3 * b * b + 0.1 * c) * mix(0.45, 1, grows)
+      const slope = vec2((heightAt(vec2(at + vec2(0.2, 0))) - heightAt(vec2(at - vec2(0.2, 0)))) / 0.4, (heightAt(vec2(at + vec2(0, 0.2))) - base) / 0.2)
+      const grows = stand(at, base, length(slope), a) * clearing(at) * step01(hash1(cell * 7.13 + k * 3.7) - 0.3)
+      const kind = kindAt(at, base, treelineAt(at), a, b, c)
+      const tall = (0.22 + 0.3 * b * b + 0.1 * c) * mix(0.45, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1)
       const y = EYE.y + (rd.y / rd.z) * z
-      const up = (y - base + 0.02) / tall
-      const dx = ax * z - at.x - (c - 0.5) * 0.05 * tall * clamp(up, 0, 1)
+      const up = (y - base) / tall
+      const dx = ax * z - at.x
       shade = max(shade, smoothstep(1, 0.2, length(vec2(dx / (0.42 * tall), (up - 0.01) / 0.05))) * step01(grows - 0.15))
-      const tiers = 7 + 6 * c
-      const slip = noise2(vec2(up * tiers * 0.6 + cell * 3, dx > 0 ? 3 : 9)) - 0.5
-      const tier = fract((up + ((0.55 + 0.5 * a) * abs(dx)) / tall) * tiers + b + 1.4 * slip)
-      const bough = 0.8 + 0.4 * noise1(up * tiers + cell * 31 + (dx > 0 ? 17 : 0))
-      const crown = pow(clamp((1 - up) / 0.88, 0, 1), 1.05) * (0.35 + 0.65 * smoothstep(0.02, 0.2, up + 0.04 * (a - 0.5)))
-      const half = up > 0.05 ? tall * ((0.21 + 0.09 * a) * crown * (1 - 0.45 * tier) * bough + 0.008) : tall * 0.01
-      const edge = (2 * z) / (1.5 * size.y)
-      const shape = smoothstep(half + edge, half - edge, abs(dx)) * smoothstep(0, 0.03, up) * step01(1 - up) * step01(grows - 0.15)
-      const spray = smoothstep(0.3, 0.55, noise2(vec2((dx / tall) * 34 + cell * 5, up * 24 + a * 9)) + 1.9 * (1 - abs(dx) / (half + 0.0001)))
-      const tree = shape * mix(1, spray, step01(up - 0.05))
-      if (tree > 0) {
-        const needles = mix(1.05, 0.7, smoothstep(0.2, 1, tier)) * mix(0.55, 1.15, smoothstep(0.2, 0.95, abs(dx) / (half + 0.0001))) * (0.8 + 0.4 * noise2(vec2(dx * 60 + cell * 7, y * 60))) * mix(0.65, 1.1, clamp(up, 0, 1)) * (0.75 + 0.5 * a)
-        const mine = vec4(1, z / 32, needles * 0.5, ((up * tall) / z) * 6.75)
-        out = vec4(mix(out, mine, out.x > 0 ? tree : 1))
-        out = vec4(max(out.x, tree), out.yzw)
+      if (grows > 0.15 && abs(dx) < 0.6 * tall && up > -0.08 && up < 1.04) {
+        const drawn = vec4(drawTree(vec4(dx, up, tall, z), vec4(b, 0, 0, cell + 300 + 600 * k + 12000 * kind), 0))
+        const tree = drawn.w
+        if (tree > 0) {
+          const lit = drawn.y / tree
+          const packed = 2 * floor(drawn.z / tree / 0.35 + 0.02) + (lit > 1.4 ? 1.9 : lit)
+          const over = out.x > 0 ? tree : 1
+          out = vec4(max(out.x, tree), mix(out.y, z / 32, over), tree > 0.5 || out.x <= 0 ? packed : out.z, mix(out.w, ((up * tall) / z) * 6.75, over))
+        }
       }
     }
   }
@@ -1100,27 +1292,40 @@ const groundShade = (uv: vec2, bright: number, sunny: number) => {
   return vec3(mix(vec3(1), mix(vec3(0.55, 0.58, 0.64), vec3(0.6, 0.65, 0.76), smoothstep(0.35, 0.85, bright)), min(dark, 0.8)))
 }
 
+// ---- shader/needles.ts
+const needleOf = (slot: number, shade: number, grain: number) => {
+  const own = fract(grain * 5.3)
+  const twig = vec3(mix(vec3(0.07, 0.055, 0.045), vec3(0.085, 0.075, 0.068), slot > 4.5 ? 1 : 0))
+  const conifer = vec3(slot < 0.5 ? mix(vec3(0.016, 0.034, 0.012), vec3(0.038, 0.062, 0.018), grain) : mix(vec3(0.024, 0.042, 0.014), vec3(0.052, 0.074, 0.024), grain))
+  const green = vec3(slot < 2.5 ? mix(vec3(0.022, 0.058, 0.014), vec3(0.06, 0.105, 0.028), own) : slot < 3.5 ? mix(vec3(0.03, 0.065, 0.018), vec3(0.075, 0.115, 0.035), grain) : mix(vec3(0.05, 0.1, 0.022), vec3(0.1, 0.16, 0.04), own))
+  const turned = vec3(slot < 2.5 ? mix(vec3(0.36, 0.09, 0.02), vec3(0.42, 0.21, 0.03), own) : slot < 3.5 ? vec3(0.26, 0.15, 0.025) * (0.7 + 0.6 * grain) : vec3(0.42, 0.3, 0.03) * (0.7 + 0.6 * own))
+  const needle = vec3(slot < 1.5 ? conifer : mix(mix(green, turned, AUTUMN_GOLD), twig, slot > 4.5 ? 1 : COLD))
+  const tufted = vec3(mix(needle, mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD), slot > 4.5 && slot < 5.5 ? 1 : 0))
+  return vec3(mix(tufted * (shade > 1.4 ? 0.9 : shade), vec3(0.92, 0.95, 1), shade > 1.4 ? clamp((shade - 0.9) / 7.1, 0, 1) : 0))
+}
+
 // ---- shader-fixed/pinelight.ts
 const shadePines = (under: vec3, uv: vec2, rd: vec3, haze: vec3, tint: vec3, skyAbove: vec3, X: number, Y: number) => {
   const kept = vec4(pines.sample(uv))
-  const tree = vec4(kept.x, 0, kept.z * 2, 0)
+  const slot = floor(kept.z / 2 + 0.01)
+  const packed = kept.z - 2 * slot
+  const shade = packed > 1.6 ? 4.6 : packed
   const z = max(kept.y * 32, 7)
   const t = z / rd.z
   const y = EYE.y + rd.y * t
   const at = vec2(rd.x * t, z)
-  let needle = vec3(mix(vec3(0.014, 0.044, 0.016), vec3(0.036, 0.088, 0.026), noise2(vec2(at * 2))))
-  needle = vec3(mix(needle, vec3(0.2, 0.11, 0.02), AUTUMN_GOLD * step01(noise2(vec2(at * 1.7 + vec2(5, 5))) - 0.55)) * tree.z)
-  const dusted = smoothstep(1.4, 0.8, SNOWLINE) * 0.07 * smoothstep(0.4, 0.85, noise2(vec2(at.x * 5, y * 3.5))) * smoothstep(0.35, 0.9, tree.z)
+  let needle = vec3(needleOf(slot, shade, noise2(vec2(at * 2))))
+  const dusted = COLD * max(0.4 * smoothstep(0.4, 0.85, noise2(vec2(at.x * 5, y * 3.5))) * smoothstep(0.35, 0.9, shade), slot > 1.5 && slot < 4.5 ? 0.6 : 0)
   needle = vec3(mix(needle, vec3(0.92, 0.95, 1), dusted))
   const foot = vec2(uv.x, uv.y - kept.w / 4.5 / MARGIN_Y)
   const sunny = sunOn(foot)
   const lit = sunny * smoothstep(-0.035, 0.01, ELEV)
-  const sun = vec3(SUN_COLOR * 1.2 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
+  const sun = vec3(SUN_COLOR * 1.65 * lit * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))
   let col = vec3(needle * (pow(skyAbove, vec3(2.2)) * 1.1 + sun + vec3(0.5, 0.62, 0.9) * 0.16 * NIGHT))
   col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.25, DAYLIGHT)))), vec3(0.4545)))
   col = vec3(mix(haze, col, exp(-mix(0.04, 0.03, DAYLIGHT) * t) * (1 - mix(0.42, 0.3, DAYLIGHT) * smoothstep(2.8, 0.9, y) * smoothstep(6, 16, t))))
   col = vec3(mix(col, tint, fogAt(y, t, at)))
-  return vec3(mix(under * groundShade(uv, under.g, sunny), col, tree.x))
+  return vec3(mix(under * groundShade(uv, under.g, sunny), col, kept.x))
 }
 
 // ---- shader-fixed/heights.ts
@@ -1496,31 +1701,8 @@ const paintBoat = (spot: Spot, p: vec2, behind: vec4) => {
   return vec4(vec4(depth, paint ? code(spot.b.x, 0.5 - 0.3 * below) : boat.x * mix(1, 0.5, below), paint ? 2.9 : 2.6, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
 }
 
-// ---- shader/places.ts
-const SUMMIT = vec2(-3.31, 13.69)
-const HUT = vec2(-1, 12.3)
-const VILLAGE = vec2(-1.8, 11.25)
-const CLIMB_DAY = DAY_NO - 6 * floor(DAY_NO / 6)
-const WALK = smoothstep(0.28, 0.72, PHASE)
-const CLIMBED = CLIMB_DAY < 3.5 ? (CLIMB_DAY + WALK) / 4 : CLIMB_DAY < 4.5 ? 1 : 1 - WALK
-const CLIMBING = CLIMB_DAY > 4.5 ? -(PHASE > 0.28 && PHASE < 0.72 ? 1 : 0) : CLIMB_DAY < 3.5 && PHASE > 0.28 && PHASE < 0.72 ? 1 : 0
-const FLAG = clamp(((CLIMB_DAY - 3 + PHASE - 0.72) * DAY) / 20, 0, 1)
-const flagUpAt = (t: number) => {
-  const day = floor(t / DAY + DAY_START)
-  const n = day - 6 * floor(day / 6)
-  return n > 3.5 || (n > 2.5 && fract(t / DAY + DAY_START) > 0.73)
-}
-const climbAt = (u: number) => {
-  const s = clamp(u, 0, 1) * 4
-  const a = vec2(s < 1 ? HUT : s < 2 ? vec2(-1.5, 13.38) : s < 3 ? vec2(-2.2, 13.5) : vec2(-2.78, 13.57))
-  const b = vec2(s < 1 ? vec2(-1.5, 13.38) : s < 2 ? vec2(-2.2, 13.5) : s < 3 ? vec2(-2.78, 13.57) : SUMMIT)
-  return vec2(mix(a, b, s - min(floor(s), 3)))
-}
-const clearing = (at: vec2) =>
-  smoothstep(0.85, 1.1, length(vec2((at - VILLAGE) / vec2(1, 0.5)))) * smoothstep(0.16, 0.26, length(vec2(at - HUT)))
-
 // ---- shader/roster.ts
-const CAST = 54
+const CAST = 55
 const shoreAt = (x: number, side: number) => {
   const mid = riverZ(x)
   let near = 0.3
@@ -1555,8 +1737,9 @@ const shoreOf = (i: number) => {
   const j = i - 22
   const row = j < 2.5 ? 0 : 1
   const k = i - 42
+  const m = i - 29
   return vec4(i < 15.5 ? vec4(-2.33 + 0.75 * (i - 14), 1, i > 13.5 ? 1 : 0, 0.012) : i < 21.5 ? vec4(bearX(), -1, i > 20.5 ? 1 : 0, 0.03)
-    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : i < 28.5 ? vec4(-1.12, 1, 1, 0.2) : i < 41.5 ? vec4(0) : k < 5.5 ? vec4(-0.5 + 0.55 * k, 1, 1, 0.12 + 0.2 * fract(k * 0.37)) : vec4(-2.6 + 0.75 * (k - 6), -1, 1, 0.14))
+    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : i < 28.5 ? vec4(-1.12, 1, 1, 0.2) : i < 37.5 ? vec4(2.9 + 0.3 * m, 1 - 2 * (m - 2 * floor(m / 2)), 1, 0.14) : i < 41.5 ? vec4(0) : k < 5.5 ? vec4(-0.5 + 0.55 * k, 1, 1, 0.12 + 0.2 * fract(k * 0.37)) : vec4(-2.6 + 0.75 * (k - 6), -1, 1, 0.14))
 }
 
 // ---- shader/cast.ts
@@ -1657,10 +1840,10 @@ const cast = (i: number) => {
     kind = 8
     beast = 1
     pose = vec4(a * 60 + k * 0.37, 0, 0, 0)
-  } else if (i < 20.5) {
+  } else if (i < 20.5 || i > 53.5) {
     const f = fract(T / 9)
     const leap = f > 0.82 && f < 0.97 ? sin(((f - 0.82) / 0.15) * 3.1416) : 0
-    const a = T * 0.06
+    const a = T * 0.06 + i
     xz = vec2(4 + 0.7 * cos(a), 0)
     xz = vec2(xz.x, farBank(xz.x, 0.35 + 0.15 * sin(a)))
     lift = 0.05 * leap
@@ -1677,35 +1860,23 @@ const cast = (i: number) => {
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 28, 0, 0, 0)
     hide = COLD > 0.9
-  } else if (i < 28.5) {
-    const j = i - 22
-    xz = vec2(shore)
-    scale = j < 5.5 ? 0.165 + 0.02 * fract(j * 0.43) : 0.32
-    kind = 4
-    pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
-  } else if (i < 37.5) {
-    const j = i - 29
-    const s = 14.3 + 0.27 * (j - 4)
-    xz = vec2(midline(s) + (j - 2 * floor(j / 2) < 0.5 ? -0.9 : 0.9) * (1 + 0.15 * fract(j * 0.43)), -s)
-    scale = j < 7.5 ? 0.1 + 0.015 * fract(j * 0.43) : 0.17
-    kind = 4
-    pose = vec4(j < 7.5 ? 10 + j : 8, COLD > 0.6 ? 1 : 0, T, 0)
-  } else if (i < 41.5) {
+  } else if (i > 37.5 && i < 41.5) {
     const j = i - 38
     const way = T * 0.04 * (1 + 0.3 * j) + j * 2.1
-    const s = 11 + 1.3 * j + 0.45 * cos(way)
-    air = vec3(midline(s) + 0.22 * sin(way), WATER + 0.003 * sin(T * 1.6 + j), -s)
+    const x = 3.9 + 0.6 * j + 0.45 * cos(way)
+    air = vec3(x, WATER + 0.003 * sin(T * 1.6 + j), riverZ(x) + 0.22 * sin(way))
     flies = true
-    dir = vec2(0.22 * cos(way), 0.45 * sin(way))
+    dir = vec2(-0.45 * sin(way), 0.22 * cos(way))
     scale = 0.14
     pose = vec4(j - 2 * floor(j / 2) < 0.5 ? BRIGHT : SKYBLUE, 0, 0, 0)
     hide = COLD > 0.98
   } else {
-    const j = i - 42
+    const j = i < 28.5 ? i - 22 : i < 37.5 ? i - 29 : i - 42
+    const church = i < 37.5 && j > (i < 28.5 ? 5.5 : 7.5)
     xz = vec2(shore)
-    scale = 0.15 + 0.03 * fract(j * 0.43)
+    scale = church ? (i < 28.5 ? 0.32 : 0.26) : (i < 28.5 ? 0.165 : 0.145) + 0.02 * fract(j * 0.43)
     kind = 4
-    pose = vec4(j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, 0)
+    pose = vec4(church ? (i < 28.5 ? 7 : 8) : i < 28.5 ? j : i > 41.5 && j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, 0)
   }
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))
   const fore = vec4(heightsAt(vec2(xz + reach))).x
@@ -1963,4 +2134,4 @@ const sky = picture(p => {
   col = vec3(col + bloom * 0.45 * (1 - min(col, vec3(1))))
   return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
 })
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, figures, crowd, aurora, galaxy, lean, heavens, veils, landscape, glow, sky] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, figures, crowd, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky] })

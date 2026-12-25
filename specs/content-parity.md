@@ -12,7 +12,7 @@
 The world's x runs east and z north. Home is at 0, 0. The 2D camera stands at home and faces north. Parked hangs low
 over the lake's east end and faces west, and a sideways drag turns it all the way round. Flight flies its routes.
 
-The table is the state before this work. "Gap" marks what the work closes.
+The table is the state after the work of 2026-12-25. "On a turn" means a sideways drag brings it into view.
 
 ### Figures (`shader/roster.ts`, `shader/cast.ts`)
 
@@ -27,11 +27,11 @@ The table is the state before this work. "Gap" marks what the work closes.
 | Climbers (10 to 12) and flag (13) | from the hut up to the left summit | yes | yes | yes |
 | Fishers (14, 15) | far shore under the lake village | yes | yes | yes |
 | Wolves (16 to 19) | meadow on the far shore, x 0 to 3 | yes | on a turn | yes |
-| Fox (20) | far shore, x 3.3 to 4.7 | yes | on a turn | yes |
+| Foxes (20, 54) | far shore, x 3.3 to 4.7 | yes | on a turn | yes |
 | Bear (21) | south bank of the river east of the lake, x 4.5 to 5.7 | yes | on a turn | yes |
 | Lake village (22 to 27) and stave church (28) | far shore of the lake, x -2.7 to -1.1 | yes | yes | yes |
-| Painted village and its stave church (29 to 37) | valley behind home, z -13 to -15.5 | **gap** behind the camera | **gap** 24 away behind the hills | on the valley lap |
-| River boats (38 to 41) | river in the valley behind home | **gap** behind the camera | **gap** | on the valley lap |
+| Painted village and its stave church (29 to 37) | both banks of the river east of the lake, x 2.9 to 5.3 | yes, on the right | on a turn | yes, on the lake routes |
+| River boats (38 to 41) | the river east of the lake, x 3.5 to 6.2 | yes, the east ones on a pan right | on a turn | yes |
 | Houses on the far shore (42 to 47) | east of the church, x -0.5 to 2.3 | yes | yes, the east ones on a turn | yes |
 | Houses on the near shore (48 to 53) | south shore of the lake, x -2.6 to 1.2 | yes | yes | yes |
 
@@ -39,11 +39,11 @@ The table is the state before this work. "Gap" marks what the work closes.
 
 | Thing | Where | 2D | Parked | Flight |
 | --- | --- | --- | --- | --- |
-| Lake | the river widens at x -2.5, z 10 | **gap** still dark water: no ripples, glitter, mirrored shore or winter ice | yes | yes |
-| River | runs west to east through the lake, z about 10 | **gap** as the lake | yes | yes |
-| Waterfalls | down the near face of each main summit, on a storm day and the day after | **gap** not drawn | yes | yes |
-| Forest | lower slopes round the water, up to the treeline | **gap** spruce only, its own planting rule, no clearing at the village or the hut | yes | yes |
-| Six tree kinds | spruce, pine, larch, birch, broadleaf, snag | **gap** spruce only | yes | yes |
+| Lake | the river widens at x -2.5, z 10 | yes | yes | yes |
+| River | runs west to east through the lake, z about 10 | yes | yes | yes |
+| Waterfalls | down the near face of each main summit, on a storm day and the day after | yes | yes | yes |
+| Forest | lower slopes round the water, up to the treeline | yes, fewer and taller trees | yes | yes |
+| Six tree kinds | spruce, pine, larch, birch, broadleaf, snag | yes | yes | yes |
 | Forest floor | grass and earth under the trees, snow in the cold | yes | yes | yes |
 
 ### Seasons, weather and sky
@@ -51,11 +51,15 @@ The table is the state before this work. "Gap" marks what the work closes.
 | Thing | 2D | Parked | Flight |
 | --- | --- | --- | --- |
 | Seasons: snowline, green, autumn gold, winter | yes | yes | yes |
-| Daily weather: clouds, fog, storm, rain, lightning, rainbow, snowfall | yes | yes | yes |
+| Clouds, high cirrus, summit caps and lens clouds | yes | yes | yes |
+| Fog in the valleys and ground mist | yes | yes | yes |
+| Storm: the dark deck of mammatus, rain and lightning | yes | yes | yes |
+| Rainbow | yes | yes | yes |
+| Snowfall | yes | yes | yes |
 | Aurora | yes | yes | yes |
 | Real stars, Milky Way, moon, meteors | yes | yes | yes |
 | Fireflies | yes, placed on the screen | yes, placed on the ground | yes |
-| Ball lightning and wandering lights | yes | yes | yes |
+| Ball lightning and wandering lights | yes | yes, a nearer slope hides them | yes |
 
 ## How it works
 
@@ -74,15 +78,24 @@ The table is the state before this work. "Gap" marks what the work closes.
 
 ### 2026-12-25 Close the gaps between the 2D view and the flight
 
-- **Why** the three views should show one scene from one code. A list by thing showed what the 2D view lacked.
-- **Painted village and river boats** move from the valley behind home to the river east of the lake, on both banks,
-  x 3 to 6. The 2D view shows them on its right. Parked shows them on a small turn. Flight's lake routes pass over them.
-  The valley behind home keeps its river and its woods. Its forest clearing moves with the village.
-- **Water** the 2D view gets a `waters` picture drawn each frame from the flight's `lakeAt` and `fallsOver`:
-  ripples, the mirrored shore, glitter, winter ice and the waterfalls. `FALLS` comes into the 2D weather.
-- **Planting** the 2D trees grow by the flight's `stand` and `clearing`, so the village and the hut stand in the open.
-- **Tree kinds** the rule that picks a tree's kind moves out of `grove` into `shader/forest.ts`. The 2D trees take their
-  kind from it and their outline from the flight's `drawTree`. The 2D tree light colours each kind by the season.
-- **Steps** the spec, the cast, the water, the trees, then the checks in the app.
-- **Check** captures of the Claude window in each view, by day, list each row of the table as seen or not.
-- **Docs** `README.md`, `CHANGELOG.md`, `specs/river.md` and `specs/view-toggle.md` where they name the valley village.
+- **Why** the three views should show one scene from one code. A list by thing showed what the 2D view lacked: the painted
+  village and its boats stood behind its camera, its water was still, it had no waterfalls and it grew spruce only.
+- **Required rows** boats, the village, the stave church, a bear, a snow leopard, a pack of wolves, foxes, an eagle,
+  climbers, a ram, the wandering lights, each weather feature and the mammatus clouds.
+- **Painted village and river boats** moved from the valley behind home to the river east of the lake (`shoreOf` in
+  `shader/roster.ts`, `cast`). The valley behind home keeps its river and its woods, and the flight's valley lap flies over them.
+  The forest clearing moved with the village (`stand`).
+- **Second fox** figure 54 trots the first fox's loop, apart from it. `CAST` is 55.
+- **Water** `shader-fixed/waters.ts` draws the lake, the river and the waterfalls each frame with the flight's `lakeAt` and
+  `fallsOver`. `surface` keeps the water's depth where it kept the ground's grain. `FALLS` is in the 2D weather.
+- **Trees** `kindAt` in `shader/forest.ts` picks a tree's kind for both views. The 2D trees take the flight's outline
+  (`drawTree`, drawn for summer, since the 2D trees are drawn once) and grow by the flight's `stand` and `clearing`.
+  `shader/needles.ts` colours each kind by the season in both views. The 2D tree light lays the cold's snow and frost on.
+- **One forest file** `shader-fixed/forest.ts` is gone: the 2D build reads `shader/forest.ts`.
+- **Kept apart** the 2D trees keep their own height and their 16 rows. The 2D fireflies stay placed on the screen.
+- **Cost** 2D: sharpness 0.76, was 0.81, 14,907 steps, 15,858 bits, 139.8 MB. Flight: sharpness 0.54 as before, 16,102 steps, was 16,115.
+- **Checked** build, `--check`, `claude plugin validate` and the 8 tests pass. In the app the new 2D build runs through
+  night, dawn and day with its summits, clouds and trees.
+- **Not checked** the window captures were taken behind a full chat, which hides the lake, the river and the figures.
+  A look at each row in each view, and at the stave church's detail, needs a chat with no messages.
+- **Docs** `README.md`, `CHANGELOG.md`, `specs/river.md`.

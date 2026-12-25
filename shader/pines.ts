@@ -10,10 +10,11 @@ import type { Buffer } from 'claude-code/shader'
 import { HORIZON } from './drift'
 import { AHEAD, EYE, heading, RIGHT } from './flight'
 import { atlasAt } from './atlas'
-import { stand, treelineAt } from './forest'
+import { kindAt, stand, treelineAt } from './forest'
 import { land } from './land'
 import { hash2, noise2 } from './noise'
 import { clearing } from './places'
+import { COLD } from './seasons'
 import { ground } from './terrain'
 import { drawTree } from './treeshape'
 
@@ -39,14 +40,8 @@ export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], fl
   const n = vec4(atlasAt(at))
   const slope = vec2(vec2(-n.x, -n.y) / max(n.z, 0.05))
 
-  // Six kinds, gathered in patches: spruce deep in the range and near the treeline, larch in the low patches, pine between,
-  // birch and broadleaf groves on the low ground by the water, and now and then a dead snag.
   const c = hash2(vec2(w + vec2(4.73, 9.7)))
-  const patch = noise2(vec2(at * 0.33 + vec2(9.1, 4.3))) + 0.22 * smoothstep(9, 19, at.y) + 0.12 * (c - 0.5)
-  const conifer = patch > 0.66 || base > treeline - 0.7 ? 0 : patch < 0.42 ? 2 : 1
-  const low = noise2(vec2(at * 0.55 + vec2(31, 7))) + 0.5 * smoothstep(1, 0.45, base) + 0.25 * (a - 0.5)
-  const leaf = base < treeline - 0.75 && (low > 0.84 || fract(c * 37) > 0.95) ? (fract(b * 53) < 0.55 ? 3 : 4) : conifer
-  const kind = fract(a * 91) < 0.022 ? 5 : leaf
+  const kind = kindAt(at, base, treeline, a, b, c)
   const grows = stand(at, base, length(slope), a) * clearing(at)
   // Three draws per tree: no two share a height, a width or a place. About one in five is a sapling.
   const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
@@ -101,6 +96,6 @@ export const cards = shapes(
   spot => {
     const behind = vec4(land.sample(spot.uv, 0))
     // A ridge nearer than the tree hides it, with a soft edge, so the line doesn't crawl as the camera flies.
-    return vec4(drawTree(spot.a, spot.b) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
+    return vec4(drawTree(spot.a, spot.b, COLD) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
   },
 )

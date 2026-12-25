@@ -1,15 +1,14 @@
 // Lights the land every frame from what `relief` stored: the sun by the hour,
 // the moon and the aurora by night, snow and meadows by the season, haze and fog by distance.
 import { clamp, dot, exp, max, mix, pow, size, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
-import { skyColor } from './atmosphere'
 import { DAYLIGHT, ELEV, MOON, NIGHT, SUN, SUN_COLOR } from './daylight'
 import { fogAt, fogTint } from './fog'
-import { forestFloor } from './forest'
+import { forestFloor } from '../shader/forest'
 import { cloud2 } from './noisetex'
 import { depthOf, relief, surface } from './relief'
 import { sunOn } from './shadows'
+import { wetted } from './waters'
 import { AURORA_SEASON, AUTUMN_GOLD, GREEN, SNOWLINE } from './seasons'
-import { WATER } from '../shader/terrain'
 import { EYE } from './terrain'
 import { AURORA_POWER } from './weather'
 
@@ -51,10 +50,8 @@ export const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   col = vec3(col + vec3(1, 0.45, 0.5) * snow * 0.6 * exp(-pow((ELEV + 0.01) / 0.05, 2)) * smoothstep(2, 3.4, height))
   col = vec3(col * mix(0.8, 1, smoothstep(2, 18, t)))
   col = vec3(pow(vec3(1 - exp(vec3(col * -mix(1.5, 1.25, DAYLIGHT)))), vec3(0.4545)))
-  // The lake and the rivers lie level at the water's height: dark water that mirrors the sky, more so at a glancing look.
-  const wet = smoothstep(WATER + 0.012, WATER + 0.003, height)
-  const glance = 0.25 + 0.65 * pow(1 - clamp(-rd.y * 6, 0, 1), 3)
-  col = vec3(mix(col, mix(vec3(0.015, 0.03, 0.04), skyColor(vec3(rd.x, -rd.y, rd.z)), glance), wet))
+  // The lake, the rivers and the waterfalls, as `waters` drew them.
+  col = vec3(wetted(col, uv))
   // Haze in the sky's own color, so far slopes melt into it; fog in the valleys on foggy days.
   col = vec3(mix(col, sky, 1 - exp(-mix(0.04, 0.03, DAYLIGHT) * t)))
   // A thin veil of mist on the lower slopes of the range softens it.

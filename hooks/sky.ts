@@ -615,11 +615,18 @@ const forestCover = (xz: vec2, height: number, up: number) => {
 }
 const canopy = (xz: vec2) => smoothstep(0.3, 0.75, noise2(vec2(xz * 28)) * 0.55 + noise2(vec2(xz * 75)) * 0.45)
 const treelineAt = (at: vec2) => 1.75 + 0.8 * (noise2(vec2(at * 0.45)) - 0.5)
+const kindAt = (at: vec2, base: number, treeline: number, a: number, b: number, c: number) => {
+  const patch = noise2(vec2(at * 0.33 + vec2(9.1, 4.3))) + 0.22 * smoothstep(9, 19, at.y) + 0.12 * (c - 0.5)
+  const conifer = patch > 0.66 || base > treeline - 0.7 ? 0 : patch < 0.42 ? 2 : 1
+  const low = noise2(vec2(at * 0.55 + vec2(31, 7))) + 0.5 * smoothstep(1, 0.45, base) + 0.25 * (a - 0.5)
+  const leaf = base < treeline - 0.75 && (low > 0.84 || fract(c * 37) > 0.95) ? (fract(b * 53) < 0.55 ? 3 : 4) : conifer
+  return fract(a * 91) < 0.022 ? 5 : leaf
+}
 const stand = (at: vec2, base: number, steep: number, luck: number) => {
   const treeline = treelineAt(at)
   const clump = smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * luck)
   const out = max(abs(at.y), abs(at.x) - 2)
-  const belt = smoothstep(6.4, 7.6, out) * (1 - smoothstep(22.2, 23.4, out)) * smoothstep(1.1, 1.4, length(vec2((at - vec2(-0.67, -14.3)) / vec2(1.5, 1.6))))
+  const belt = smoothstep(6.4, 7.6, out) * (1 - smoothstep(22.2, 23.4, out)) * smoothstep(1.1, 1.4, length(vec2((at - vec2(4, 10)) / vec2(2, 1.5))))
   return smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) * smoothstep(1.15, 0.75, steep)
 }
 const forestFloor = (albedo: vec3, height: number, up: number, grain: number) => {
@@ -1303,7 +1310,7 @@ const sideLight = (side: number) => mix(1, 0.6 + 0.8 * clamp(0.3 + 0.7 * side * 
 
 // ---- shader/treeshape.ts
 const keep = (period: number, z: number) => smoothstep(3 * z, 6 * z, period * 1.5 * size.y)
-const drawTree = (a4: vec4, b4: vec4) => {
+const drawTree = (a4: vec4, b4: vec4, cold: number) => {
   const up = a4.y
   const tall = a4.z
   const z = a4.w
@@ -1318,7 +1325,7 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const leafy = birch + broad
   const larch = (kind > 1.5 && kind < 2.5) || kind > 4.5 ? 1 : 0
   const bare = kind > 4.5 ? 1 : 0
-  const frost = kind > 1.5 && kind < 4.5 ? COLD : 0
+  const frost = kind > 1.5 && kind < 4.5 ? cold : 0
   const pads = pine + leafy
   const dx = a4.x - (c - 0.5) * 0.06 * tall * clamp(up, 0, 1)
   const edge = ((2.5 * z) / (1.5 * size.y)) * (1 + 0.8 * smoothstep(7, 22, z))
@@ -1363,14 +1370,14 @@ const drawTree = (a4: vec4, b4: vec4) => {
   const needles = shade * (0.8 + 0.4 * fine) * mix(0.6, 1.1, clamp(up, 0, 1)) * (0.62 + 0.76 * a) * mix(0.72, 1.08, clamp(rim, 0, 1))
   const sunny = min(needles * sideLight(clamp(dx / (half + 0.0001), -1, 1)), 1.35)
   const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pads) * (1 - 0.6 * bare)
-  const snow = max(COLD * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
+  const snow = max(cold * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
   const bark = birch * stem * (1 - crown) * smoothstep(0.35, 0.45, fine)
   const out = a4.x / (0.2 * tall)
   const lens = max(1 - out * out, 0)
-  const blade = noise1((a4.x / tall) * mix(60, 9, COLD) + cell * 3)
-  const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, COLD) * lens * blade
+  const blade = noise1((a4.x / tall) * mix(60, 9, cold) + cell * 3)
+  const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, cold) * lens * blade
   const tuft = smoothstep(top + edge / tall, top - edge / tall, up) * smoothstep(-0.05 * lens - 0.012, -0.02 * lens, up) > 0.5 && abs(out) < 1 ? 1 : 0
-  const blades = mix(0.5 + 0.7 * blade, 7.5, COLD)
+  const blades = mix(0.5 + 0.7 * blade, 7.5, cold)
   return vec4(vec4(z, mix(mix(sunny * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), 0.15 + mix(kind + larch + birch - 2 * broad, 5, tuft) * 0.35, 1) * max(cover, tuft))
 }
 
@@ -1391,11 +1398,7 @@ const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], float: 32
   const n = vec4(atlasAt(at))
   const slope = vec2(vec2(-n.x, -n.y) / max(n.z, 0.05))
   const c = hash2(vec2(w + vec2(4.73, 9.7)))
-  const patch = noise2(vec2(at * 0.33 + vec2(9.1, 4.3))) + 0.22 * smoothstep(9, 19, at.y) + 0.12 * (c - 0.5)
-  const conifer = patch > 0.66 || base > treeline - 0.7 ? 0 : patch < 0.42 ? 2 : 1
-  const low = noise2(vec2(at * 0.55 + vec2(31, 7))) + 0.5 * smoothstep(1, 0.45, base) + 0.25 * (a - 0.5)
-  const leaf = base < treeline - 0.75 && (low > 0.84 || fract(c * 37) > 0.95) ? (fract(b * 53) < 0.55 ? 3 : 4) : conifer
-  const kind = fract(a * 91) < 0.022 ? 5 : leaf
+  const kind = kindAt(at, base, treeline, a, b, c)
   const grows = stand(at, base, length(slope), a) * clearing(at)
   const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
   return vec4(base, (grows < 0.15 ? 0 : tall) + 2 * kind, slope)
@@ -1431,7 +1434,7 @@ const cards = shapes(
   },
   spot => {
     const behind = vec4(land.sample(spot.uv, 0))
-    return vec4(drawTree(spot.a, spot.b) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
+    return vec4(drawTree(spot.a, spot.b, COLD) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(0.2, 0.4, spot.a.w - behind.x)))
   },
 )
 
@@ -1806,7 +1809,7 @@ const paintBoat = (spot: Spot, p: vec2, behind: vec4) => {
 }
 
 // ---- shader/roster.ts
-const CAST = 54
+const CAST = 55
 const shoreAt = (x: number, side: number) => {
   const mid = riverZ(x)
   let near = 0.3
@@ -1841,8 +1844,9 @@ const shoreOf = (i: number) => {
   const j = i - 22
   const row = j < 2.5 ? 0 : 1
   const k = i - 42
+  const m = i - 29
   return vec4(i < 15.5 ? vec4(-2.33 + 0.75 * (i - 14), 1, i > 13.5 ? 1 : 0, 0.012) : i < 21.5 ? vec4(bearX(), -1, i > 20.5 ? 1 : 0, 0.03)
-    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : i < 28.5 ? vec4(-1.12, 1, 1, 0.2) : i < 41.5 ? vec4(0) : k < 5.5 ? vec4(-0.5 + 0.55 * k, 1, 1, 0.12 + 0.2 * fract(k * 0.37)) : vec4(-2.6 + 0.75 * (k - 6), -1, 1, 0.14))
+    : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : i < 28.5 ? vec4(-1.12, 1, 1, 0.2) : i < 37.5 ? vec4(2.9 + 0.3 * m, 1 - 2 * (m - 2 * floor(m / 2)), 1, 0.14) : i < 41.5 ? vec4(0) : k < 5.5 ? vec4(-0.5 + 0.55 * k, 1, 1, 0.12 + 0.2 * fract(k * 0.37)) : vec4(-2.6 + 0.75 * (k - 6), -1, 1, 0.14))
 }
 
 // ---- shader/cast.ts
@@ -1943,10 +1947,10 @@ const cast = (i: number) => {
     kind = 8
     beast = 1
     pose = vec4(a * 60 + k * 0.37, 0, 0, 0)
-  } else if (i < 20.5) {
+  } else if (i < 20.5 || i > 53.5) {
     const f = fract(T / 9)
     const leap = f > 0.82 && f < 0.97 ? sin(((f - 0.82) / 0.15) * 3.1416) : 0
-    const a = T * 0.06
+    const a = T * 0.06 + i
     xz = vec2(4 + 0.7 * cos(a), 0)
     xz = vec2(xz.x, farBank(xz.x, 0.35 + 0.15 * sin(a)))
     lift = 0.05 * leap
@@ -1963,35 +1967,23 @@ const cast = (i: number) => {
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 28, 0, 0, 0)
     hide = COLD > 0.9
-  } else if (i < 28.5) {
-    const j = i - 22
-    xz = vec2(shore)
-    scale = j < 5.5 ? 0.165 + 0.02 * fract(j * 0.43) : 0.32
-    kind = 4
-    pose = vec4(j < 5.5 ? j : 7, COLD > 0.6 ? 1 : 0, T, 0)
-  } else if (i < 37.5) {
-    const j = i - 29
-    const s = 14.3 + 0.27 * (j - 4)
-    xz = vec2(midline(s) + (j - 2 * floor(j / 2) < 0.5 ? -0.9 : 0.9) * (1 + 0.15 * fract(j * 0.43)), -s)
-    scale = j < 7.5 ? 0.1 + 0.015 * fract(j * 0.43) : 0.17
-    kind = 4
-    pose = vec4(j < 7.5 ? 10 + j : 8, COLD > 0.6 ? 1 : 0, T, 0)
-  } else if (i < 41.5) {
+  } else if (i > 37.5 && i < 41.5) {
     const j = i - 38
     const way = T * 0.04 * (1 + 0.3 * j) + j * 2.1
-    const s = 11 + 1.3 * j + 0.45 * cos(way)
-    air = vec3(midline(s) + 0.22 * sin(way), WATER + 0.003 * sin(T * 1.6 + j), -s)
+    const x = 3.9 + 0.6 * j + 0.45 * cos(way)
+    air = vec3(x, WATER + 0.003 * sin(T * 1.6 + j), riverZ(x) + 0.22 * sin(way))
     flies = true
-    dir = vec2(0.22 * cos(way), 0.45 * sin(way))
+    dir = vec2(-0.45 * sin(way), 0.22 * cos(way))
     scale = 0.14
     pose = vec4(j - 2 * floor(j / 2) < 0.5 ? BRIGHT : SKYBLUE, 0, 0, 0)
     hide = COLD > 0.98
   } else {
-    const j = i - 42
+    const j = i < 28.5 ? i - 22 : i < 37.5 ? i - 29 : i - 42
+    const church = i < 37.5 && j > (i < 28.5 ? 5.5 : 7.5)
     xz = vec2(shore)
-    scale = 0.15 + 0.03 * fract(j * 0.43)
+    scale = church ? (i < 28.5 ? 0.32 : 0.26) : (i < 28.5 ? 0.165 : 0.145) + 0.02 * fract(j * 0.43)
     kind = 4
-    pose = vec4(j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, 0)
+    pose = vec4(church ? (i < 28.5 ? 7 : 8) : i < 28.5 ? j : i > 41.5 && j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, 0)
   }
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))
   const fore = vec4(heightsAt(vec2(xz + reach))).x
@@ -2081,6 +2073,18 @@ const crowd = shapes(
   spot => sketch(spot, vec4(land.sample(spot.uv, 0))),
 )
 
+// ---- shader/needles.ts
+const needleOf = (slot: number, shade: number, grain: number) => {
+  const own = fract(grain * 5.3)
+  const twig = vec3(mix(vec3(0.07, 0.055, 0.045), vec3(0.085, 0.075, 0.068), slot > 4.5 ? 1 : 0))
+  const conifer = vec3(slot < 0.5 ? mix(vec3(0.016, 0.034, 0.012), vec3(0.038, 0.062, 0.018), grain) : mix(vec3(0.024, 0.042, 0.014), vec3(0.052, 0.074, 0.024), grain))
+  const green = vec3(slot < 2.5 ? mix(vec3(0.022, 0.058, 0.014), vec3(0.06, 0.105, 0.028), own) : slot < 3.5 ? mix(vec3(0.03, 0.065, 0.018), vec3(0.075, 0.115, 0.035), grain) : mix(vec3(0.05, 0.1, 0.022), vec3(0.1, 0.16, 0.04), own))
+  const turned = vec3(slot < 2.5 ? mix(vec3(0.36, 0.09, 0.02), vec3(0.42, 0.21, 0.03), own) : slot < 3.5 ? vec3(0.26, 0.15, 0.025) * (0.7 + 0.6 * grain) : vec3(0.42, 0.3, 0.03) * (0.7 + 0.6 * own))
+  const needle = vec3(slot < 1.5 ? conifer : mix(mix(green, turned, AUTUMN_GOLD), twig, slot > 4.5 ? 1 : COLD))
+  const tufted = vec3(mix(needle, mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD), slot > 4.5 && slot < 5.5 ? 1 : 0))
+  return vec3(mix(tufted * (shade > 1.4 ? 0.9 : shade), vec3(0.92, 0.95, 1), shade > 1.4 ? clamp((shade - 0.9) / 7.1, 0, 1) : 0))
+}
+
 // ---- shader/pinelight.ts
 const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, skyAbove: vec3) => {
   const drawn = vec4(pines.sample(uv))
@@ -2094,15 +2098,7 @@ const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, sk
   const snowy = shade > 1.4 ? clamp((shade - 0.9) / 7.1, 0, 1) : 0
   const packed = drawn.z / drawn.w
   const slot = floor(packed / 0.35 + 0.02)
-  const grain = noise2(vec2(pos.xz * 2))
-  const own = fract(grain * 5.3)
-  const twig = vec3(mix(vec3(0.07, 0.055, 0.045), vec3(0.085, 0.075, 0.068), slot > 4.5 ? 1 : 0))
-  const conifer = vec3(slot < 0.5 ? mix(vec3(0.016, 0.034, 0.012), vec3(0.038, 0.062, 0.018), grain) : mix(vec3(0.024, 0.042, 0.014), vec3(0.052, 0.074, 0.024), grain))
-  const green = vec3(slot < 2.5 ? mix(vec3(0.022, 0.058, 0.014), vec3(0.06, 0.105, 0.028), own) : slot < 3.5 ? mix(vec3(0.03, 0.065, 0.018), vec3(0.075, 0.115, 0.035), grain) : mix(vec3(0.05, 0.1, 0.022), vec3(0.1, 0.16, 0.04), own))
-  const turned = vec3(slot < 2.5 ? mix(vec3(0.36, 0.09, 0.02), vec3(0.42, 0.21, 0.03), own) : slot < 3.5 ? vec3(0.26, 0.15, 0.025) * (0.7 + 0.6 * grain) : vec3(0.42, 0.3, 0.03) * (0.7 + 0.6 * own))
-  let needle = vec3(slot < 1.5 ? conifer : mix(mix(green, turned, AUTUMN_GOLD), twig, slot > 4.5 ? 1 : COLD))
-  needle = vec3(mix(needle, mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD), slot > 4.5 && slot < 5.5 ? 1 : 0))
-  needle = vec3(mix(needle * ((shade > 1.4 ? 0.9 : shade)), vec3(0.92, 0.95, 1), snowy))
+  let needle = vec3(needleOf(slot, shade, noise2(vec2(pos.xz * 2))))
   needle = vec3(mix(needle, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), shade), slot > 6.5 ? 1 : 0))
   const figure = slot > 7.5 ? 1 : 0
   const paint = vec4(paintOf(shade))

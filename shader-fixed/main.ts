@@ -30,6 +30,7 @@ import { lightning, overcast } from './storm'
 import { bakedView, MARGIN, view } from './terrain'
 import { treeshade } from './treeshadow'
 import { veils } from './veils'
+import { waters } from './waters'
 import { AURORA_POWER } from './weather'
 
 /** The sky and all that stands in it: rgb, and in a how clearly the stars show through. */
@@ -97,4 +98,4 @@ const sky = picture(p => {
   return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, figures, crowd, aurora, galaxy, lean, heavens, veils, landscape, glow, sky] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, figures, crowd, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky] })

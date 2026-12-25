@@ -13,15 +13,16 @@ living mountain scene behind the chat and adds a session dashboard.
 - **Three views** picked from the View dropdown above the prompt: a sharp 2D
   view (`shader-fixed/`) that pans, leans and zooms, on the flight's own land
   with the flight's own figures (`shader/terrain.ts`, `shader/cast.ts`), the flight's
-  scene with the drone parked at home, and the drone flight over a lake with
-  boats, waterfalls and three kinds of trees (`specs/view-toggle.md`).
+  scene with the drone parked over the lake, and the drone flight (`specs/view-toggle.md`).
+  The three show the same lake, river, waterfalls, six kinds of trees, figures, seasons and weather,
+  each placed and painted by one file in `shader/`. The list by thing is in `specs/content-parity.md`.
 - **Life in every view** boats sail round the lake. An eagle sometimes sweeps
   past close to the camera. On the lake's far shore three rams graze and a snow
-  leopard prowls beside them, a wolf pack trots round a meadow and a fox
-  hunts mice, drawn large enough to show from home. A bear walks the river bank, fishers cast from the shore, and a
-  village stands on the lake's far shore between the two waterfalls. Behind home a
-  Norwegian village of red and yellow houses stands round a stave church on the
-  valley floor. Three
+  leopard prowls beside them, a wolf pack trots round a meadow and two foxes
+  hunt mice, drawn large enough to show from home. A bear walks the river bank, fishers cast from the shore, and a
+  village stands on the lake's far shore between the two waterfalls. East of the lake a
+  Norwegian village of red, yellow and blue houses with a stave church stands on both banks of the
+  river, and four boats with red and blue hulls sail it. Three
   climbers leave their hut, climb the
   left summit over six days and plant a flag, and the drone then rounds it.
   The plan is in `specs/flight-life.md`.

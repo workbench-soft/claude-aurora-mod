@@ -1,6 +1,6 @@
 // The flight: the camera flies like a drone, a new route each lap, picked by the lap's number. Every route
 // leaves home and comes back the same way, so laps join smoothly. Between, it rounds a summit, drops
-// through the saddle, skims the lake, or flies low down the valley behind home over its river and village. It faces the range, but for the valley. While the climbers' flag stands on
+// through the saddle, skims the lake, or flies low down the valley behind home over its river. It faces the range, but for the valley. While the climbers' flag stands on
 // the left summit (`places`), every other lap swings round it, close.
 // It leans toward the mouse (`drift`): a small turn, and a little up or down. The wheel over the band moves it along its heading (`ZOOM`), and a sideways drag turns it all the way round (`SPIN`).
 // The camera is worked out once a frame into three buffers of one texel, which every other engine reads.
@@ -33,7 +33,7 @@ const WAY = table([
   [6.1, 2.5, 15.2, -0.9], [3, 3.6, 17.8, -0.2], [0.8, 3, 17.7, 0.5], [-1.3, 2.4, 16.6, 0.45], [-1, 2.95, 13.4, 0.05],
   [-2.4, 2, 11.6, 0.6], [-3.6, 0.9, 9.9, 0.9], [-1.6, 0.7, 9.5, 0.6], [0.2, 1, 8.9, -0.1], [0.4, 1.9, 7, -0.4],
   [-0.6, 2.5, 5, -0.2], [-1.6, 2.4, 3.4, 0], [-2.2, 2, 2.2, 0.15], [-2.5, 1.7, 1.2, 0.25],
-  // North, round to the south, down the valley behind home low over the river and the village, a turn at its head, and back.
+  // North, round to the south, down the valley behind home low over its river, a turn at its head, and back.
   [0, 1.7, 0, 0], [-0.3, 1.9, 4.5, 0], [1, 2, 5, 2], [1, 2, 2, 3], [0, 2, -2, 3],
   [0, 1, -6, 3], [-0.5, 1, -9, 3], [-0.5, 1, -12, 3], [-1, 1, -14, 3], [-1, 1, -17, 3],
   [-1, 1, -19, 2], [0, 2, -17, 1], [0, 2, -14, 0], [0, 2, -9, 0], [0, 2, -6, 0],

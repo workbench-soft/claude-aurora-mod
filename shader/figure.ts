@@ -14,10 +14,10 @@ export const RED = 6
 export const WOOD = 7
 export const LAMP = 8
 export const BLUE = 9
-/** The bright red and the yellow of the valley village's painted timber. The shade then runs past 1: the trees' picture holds it. */
+/** The bright red and the yellow of the painted village's timber. The shade then runs past 1: the trees' picture holds it. */
 export const BRIGHT = 10
 export const YELLOW = 11
-/** The bright Scandinavian blue of the valley village's painted timber and boats. */
+/** The bright Scandinavian blue of the painted village's timber and boats. */
 export const SKYBLUE = 12
 // A shader holds 24 passes with its tables, and the flight has no room for one more, so the colors are picked by hand.
 // They are as dark as fur, timber and cloth are beside the trees' needles: brighter ones stand out like stickers.

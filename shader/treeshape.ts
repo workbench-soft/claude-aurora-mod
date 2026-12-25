@@ -2,15 +2,15 @@
 // a bare trunk under pads of needles, the larch, an airy cone, the slim birch, the wide broadleaf, and the dead snag.
 import { abs, clamp, dot, floor, fract, max, min, mix, pow, size, smoothstep, vec2, vec4 } from 'claude-code/shader'
 import { hash1, noise1, noise2, step01 } from './noise'
-import { COLD } from './seasons'
 import { sideLight } from './treekind'
 
 /** How much of a pattern to keep at depth `z`: one whose period is under 3 of the trees' texels (2 points each) fades to its mean,
  * so it can't shimmer as the camera flies. */
 const keep = (period: number, z: number) => smoothstep(3 * z, 6 * z, period * 1.5 * size.y)
 
-/** `a4` is x across the card, y up it, z the tree's height, w its depth. `b4` is x a draw, w the tree's number plus 12000 times its kind. */
-export const drawTree = (a4: vec4, b4: vec4) => {
+/** `a4` is x across the card, y up it, z the tree's height, w its depth. `b4` is x a draw, w the tree's number plus 12000 times its kind.
+ * `cold` is how wintry it is: the flight gives the season's, the 2D view, which draws its trees once, 0. */
+export const drawTree = (a4: vec4, b4: vec4, cold: number) => {
   const up = a4.y
   const tall = a4.z
   const z = a4.w
@@ -26,7 +26,7 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   // In the cold a larch, a birch and a broadleaf keep their shape and stand white with hoarfrost. Only the dead snag is bare.
   const larch = (kind > 1.5 && kind < 2.5) || kind > 4.5 ? 1 : 0
   const bare = kind > 4.5 ? 1 : 0
-  const frost = kind > 1.5 && kind < 4.5 ? COLD : 0
+  const frost = kind > 1.5 && kind < 4.5 ? cold : 0
   const pads = pine + leafy
   const dx = a4.x - (c - 0.5) * 0.06 * tall * clamp(up, 0, 1)
   // The outline's soft edge: 2.5 pixels near, wider far off, so a far tree is no crisp cut-out.
@@ -81,7 +81,7 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   const sunny = min(needles * sideLight(clamp(dx / (half + 0.0001), -1, 1)), 1.35)
   // Snow lies on the top of each tier or pad in the cold months.
   const ledge = mix(smoothstep(0.7, 0.2, tier), smoothstep(-0.2, 0.6, lift), pads) * (1 - 0.6 * bare)
-  const snow = max(COLD * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
+  const snow = max(cold * 0.55 * smoothstep(0.4, 0.7, noise1(up * tall * 28 + dx * 45 + cell)) * ledge, frost * (0.45 + 0.4 * smoothstep(0.3, 0.7, rag))) * crown
 
   // A birch trunk is white with dark marks: it goes half way down the snow lane.
   const bark = birch * stem * (1 - crown) * smoothstep(0.35, 0.45, fine)
@@ -89,10 +89,10 @@ export const drawTree = (a4: vec4, b4: vec4) => {
   // A tuft of grass overlaps the foot, a mound of snow in the cold, so the tree grows out of the land: a low lens with a soft lower edge.
   const out = a4.x / (0.2 * tall)
   const lens = max(1 - out * out, 0)
-  const blade = noise1((a4.x / tall) * mix(60, 9, COLD) + cell * 3)
-  const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, COLD) * lens * blade
+  const blade = noise1((a4.x / tall) * mix(60, 9, cold) + cell * 3)
+  const top = 0.012 + 0.035 * lens + mix(0.05, 0.012, cold) * lens * blade
   const tuft = smoothstep(top + edge / tall, top - edge / tall, up) * smoothstep(-0.05 * lens - 0.012, -0.02 * lens, up) > 0.5 && abs(out) < 1 ? 1 : 0
-  const blades = mix(0.5 + 0.7 * blade, 7.5, COLD)
+  const blades = mix(0.5 + 0.7 * blade, 7.5, cold)
 
   // x depth, y the needles' shade, pushed past 1.4 under snow, z its kind's slot as `slotOf` gives it, all times cover. The tuft is kind 7.
   return vec4(vec4(z, mix(mix(sunny * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), 0.15 + mix(kind + larch + birch - 2 * broad, 5, tuft) * 0.35, 1) * max(cover, tuft))

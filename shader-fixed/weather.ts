@@ -47,3 +47,5 @@ export const LENS = smoothstep(0.6, 0.85, daily(25.7)) * (1 - OPEN)
 export const STORM = smoothstep(0.72, 0.9, daily(23.1))
 /** Snow falls on some winter days. */
 export const SNOWFALL = smoothstep(0.4, 0.7, daily(27.3))
+/** Waterfalls run down the summits on a storm day and through the day after it. */
+export const FALLS = max(STORM, 0.75 * smoothstep(0.72, 0.9, daily(23.1 - 13.7)))

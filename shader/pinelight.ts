@@ -4,9 +4,9 @@ import { ELEV, NIGHT, SUN_COLOR, TWILIGHT } from './daylight'
 import { paintOf } from './figure'
 import { EYE } from './flight'
 import { banks, fogAt } from './fog'
+import { needleOf } from './needles'
 import { noise2 } from './noise'
 import { pines } from './pines'
-import { AUTUMN_GOLD, COLD, GREEN } from './seasons'
 
 /** `ray` is the lens ray through the pixel, 1.5 long forward. */
 export const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: vec3, skyAbove: vec3) => {
@@ -22,17 +22,7 @@ export const shadePines = (under: vec3, uv: vec2, ray: vec3, haze: vec3, tint: v
   // The card packs the tree's kind as a slot, in the order of `treekind`: 0 spruce, 1 pine, 2 broadleaf, 3 larch, 4 birch, 5 the tuft at a foot, 6 snag, 7 a boat, 8 any other figure (`figure`).
   const packed = drawn.z / drawn.w
   const slot = floor(packed / 0.35 + 0.02)
-  const grain = noise2(vec2(pos.xz * 2))
-  const own = fract(grain * 5.3)
-  const twig = vec3(mix(vec3(0.07, 0.055, 0.045), vec3(0.085, 0.075, 0.068), slot > 4.5 ? 1 : 0))
-  const conifer = vec3(slot < 0.5 ? mix(vec3(0.016, 0.034, 0.012), vec3(0.038, 0.062, 0.018), grain) : mix(vec3(0.024, 0.042, 0.014), vec3(0.052, 0.074, 0.024), grain))
-  // Larch and birch turn gold in autumn, the broadleaf orange and red; all three are grey twigs in winter.
-  const green = vec3(slot < 2.5 ? mix(vec3(0.022, 0.058, 0.014), vec3(0.06, 0.105, 0.028), own) : slot < 3.5 ? mix(vec3(0.03, 0.065, 0.018), vec3(0.075, 0.115, 0.035), grain) : mix(vec3(0.05, 0.1, 0.022), vec3(0.1, 0.16, 0.04), own))
-  const turned = vec3(slot < 2.5 ? mix(vec3(0.36, 0.09, 0.02), vec3(0.42, 0.21, 0.03), own) : slot < 3.5 ? vec3(0.26, 0.15, 0.025) * (0.7 + 0.6 * grain) : vec3(0.42, 0.3, 0.03) * (0.7 + 0.6 * own))
-  let needle = vec3(slot < 1.5 ? conifer : mix(mix(green, turned, AUTUMN_GOLD), twig, slot > 4.5 ? 1 : COLD))
-  // The tuft at a tree's foot: grass by the season.
-  needle = vec3(mix(needle, mix(mix(vec3(0.075, 0.06, 0.04), vec3(0.045, 0.085, 0.024), GREEN), vec3(0.17, 0.115, 0.035), AUTUMN_GOLD), slot > 4.5 && slot < 5.5 ? 1 : 0))
-  needle = vec3(mix(needle * ((shade > 1.4 ? 0.9 : shade)), vec3(0.92, 0.95, 1), snowy))
+  let needle = vec3(needleOf(slot, shade, noise2(vec2(pos.xz * 2))))
   // A boat is the last slot: its shade runs from the dark hull to the pale sails.
   needle = vec3(mix(needle, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), shade), slot > 6.5 ? 1 : 0))
   // Any other figure packs one of twelve materials in its shade; its windows glow from dusk to dawn.

@@ -1,6 +1,6 @@
 // The buildings of the flight, about 1 wide with the ground at y 0: the village houses by the lake, seen from a corner with
 // their gable end and long side, the climbers' hut and the stave church. `kind` 0 to 5 is a house by the lake,
-// 6 the hut, 7 and 8 the stave church, 10 and up a red, yellow or blue house of the valley village with a turf roof.
+// 6 the hut, 7 and 8 the stave church, 10 and up a red, yellow or blue house of the painted village with a turf roof.
 // `snow` whitens the roofs; `t` drives the chimney smoke. Each answers x its shade, y its cover.
 import { abs, clamp, floor, fract, max, min, sin, smoothstep, vec2 } from 'claude-code/shader'
 import { box, BRIGHT, CREAM, DARK, ellipse, fill, ink, LAMP, limb, over, patch, RED, roof, SKYBLUE, STONE, thin, WHITE, WOOD, YELLOW } from './figure'
