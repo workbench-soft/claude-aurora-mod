@@ -43,3 +43,13 @@ stave church. Mown hay fields lie between them. A small farm stands east along t
 - **Steps** this spec, then the land with the roads, then the houses.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/buildings.md`.
 - **Moved while building** two houses stood on the steep slope between the village and the farm, on tall footings with a large dark shadow. They now stand at the farm.
+
+### 2026-12-25 A wooden pier with rowing boats
+
+- **Why** the owner asked: "the village needs a pier with a boat (not sail but regular rowing)".
+- **Seen before** the quay lay along the shore as a grey block, with its deck lit like a wall and dark blocks between its posts. Fishing boats hid the jetty in Parked and a tree hid it in 2D. No rowing boat was there.
+- **Changes** the quay and the jetty become one pier: a stem from the end of the lane out over the lake, and a head across its end. Its deck is planks in full light, and shaded water shows between its posts.
+- **Boats** two open rowing boats lie moored at the pier, with thwarts and oars laid inside. They take the places of two fishing boats. They are a new row in the sheet of pictures (`shader/bodies.ts`, `shader/plates.ts`).
+- **Other files** `shader/houses.ts`, `shader/roster.ts`, `shader/cast.ts`, `shader/boats.ts`, `shader/sketch.ts`, `shader/placed.ts`, `shader/dyes.ts`, `scripts/pack-parts.mts`.
+- **Steps** this entry, then the pier, then the boats.
+- **Docs** `README.md`, `CHANGELOG.md`, `specs/flight-life.md`.
