@@ -35,9 +35,9 @@ Build the bundled scene from the checked-in drone demo. Keep a separate embed pe
 
 ## Continuation
 
-- Updated 2026-12-24. Baseline `4a906da`, synced with main and rebuilt from its flight scene.
-- Active branch `feat/aurora-open-code`.
-- Next task O02, the Windows render check, after OpenCode approval. [Aurora PR #1](https://github.com/workbench-soft/claude-aurora-mod/pull/1).
+- Updated 2026-12-26. O01 merged in [Aurora PR #1](https://github.com/workbench-soft/claude-aurora-mod/pull/1) as `ec455c9`.
+- Active branch: none.
+- Next task O02, the Windows render check, after OpenCode approval.
 
 ## Changes
 
