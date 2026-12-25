@@ -6,6 +6,7 @@
 - **Before** these were drawn in screen units. They slid with the screen, kept one size as the camera came near, or stayed at one height on the screen while the land moved under them.
 - **How** each one now works out where it is from the camera's ray, the same way the land does.
 - **Not changed** the meteors, the snow and the rain still live on the screen: they fall or flash for under a second.
+- **Since then** the summit clouds are solid heaps in the world, with no sheet (`specs/clouds.md`).
 - **Not checked** the look inside the Claude app. The demo has no copy of these objects.
 
 ## 2026-12-22 Everything in the flight holds still in the world

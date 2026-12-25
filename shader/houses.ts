@@ -1,89 +1,157 @@
-// The buildings of the flight, about 1 wide with the ground at y 0: the village houses by the lake, seen from a corner with
-// their gable end and long side, the climbers' hut, the chapel and the stave church. `kind` 0 to 5 is a house by the lake,
-// 6 the hut, 7 the chapel, 8 the stave church, 10 and up a red, yellow or blue house of the valley village with a turf roof.
-// `snow` whitens the roofs; `t` drives the chimney smoke. Each answers x its shade, y its cover.
-import { floor, fract, max, min, sin, smoothstep, vec2 } from 'claude-code/shader'
-import { box, BRIGHT, CREAM, DARK, ellipse, fill, ink, LAMP, limb, over, patch, RED, roof, SKYBLUE, STONE, thin, WHITE, WOOD, YELLOW } from './figure'
+// The buildings as solids: the houses by the lake and the river, the climbers' hut and the stave churches. Each is a few boxes,
+// some under a pitched roof, and a pixel shows the first one its line of sight meets. So a building turns with the camera,
+// each face takes the sun by the way it looks, and the same solids throw the shadow. All sizes are in the building's own length.
+// The pose's x picks one: 0 a red house, 1 a white one, 2 an ochre one, 3 a shed of bare boards, 4 the smithy, 5 the stables, 6 the town hall,
+// 7 the stave church, 8 a length of the pier, 9 the paddock's fence, 10 the temple and -1 a red cabin on posts. Its w is how much smoke the chimney gives.
+import { abs, floor, fract, length, max, min, mix, normalize, sign, sin, smoothstep, step, vec2, vec3, vec4 } from 'claude-code/shader'
+import { box, DRIFTWOOD, FALU, fill, LAMP, LIME, OCHRE, oneOf, SLATE, STONE, TURF, WOOD } from './figure'
+import { SOLID_ROW, SOLIDS } from './pines'
+import { T } from './daylight'
+import { noise1 } from './noise'
+import { COLD } from './seasons'
+import { MOST, SHAPE_FROM } from './solids'
+import { CAST_SHADE } from './sunlight'
 
-/** A window: lit by night for `lit` 1, else a dark pane. */
-const pane = (drawn: vec2, p: vec2, c: vec2, half: vec2, e: number, lit: number) => vec2(ink(drawn, box(p, c, half), e, lit > 0.5 ? LAMP : DARK, 0.2))
+/** The first cell of the shape a kind of building has. */
+const shapeCell = (kind: number) => SHAPE_FROM + 2 * max(floor(kind - 2.5), 0)
+/** A shape: x its first solid, y how many it has, z its scale and w its height. */
+export const shapeOf = (kind: number) => vec4(SOLIDS.at(vec2(shapeCell(kind), SOLID_ROW)))
+/** Half a shape's length and half its width. */
+export const spreadOf = (kind: number) => vec4(SOLIDS.at(vec2(shapeCell(kind) + 1, SOLID_ROW)))
+/** Turns `v` about the upright into the building's own frame, `turn` the way its long side runs. */
+const own = (v: vec3, turn: vec2) => vec3(v.x * turn.x + v.z * turn.y, v.y, v.z * turn.x - v.x * turn.y)
 
-/** Smoke rising from a chimney top at `c`, drifting with the wind. */
-const smoke = (drawn: vec2, p: vec2, c: vec2, e: number, t: number, thick: number) => {
-  let out = vec2(drawn)
-  for (let k = 0; k < 4; k += 1) {
-    const age = fract(t * 0.12 + k * 0.25)
-    const at = vec2(c + vec2(age * 0.35 + 0.05 * sin(age * 6 + k), age * 0.75))
-    out = vec2(over(out, fill(ellipse(p, at, vec2(0.04 + 0.11 * age)), e) * 0.5 * (1 - age) * smoothstep(0, 0.1, age) * thick, STONE, 0.95))
+/** The building along the line `way` through `from`: its color before any light, its cover, how far along it stands and the way the wall there faces. `e` is a pixel's size.
+ * With `flat` the line runs from a spot on the ground to the sun, and the cover is how much of the sun the building keeps from it. */
+export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) => {
+  const style = floor(pose.x + 0.5)
+  const church = style === 7
+  const quay = style === 8
+  const smithy = style === 4
+  const stables = style === 5
+  const hall = style === 6
+  const fence = style === 9
+  const posts = quay || pose.x < -0.5
+  const shape = shapeOf(pose.x)
+  const line = vec3(own(way, pose.yz) + vec3(0.0001))
+  const start = vec3(own(from, pose.yz))
+  // Where the line meets the building: `met.x` how far along, `met.y` how thick the building is there, and the part it meets first.
+  let met = vec2(9, 0)
+  let at = vec4(0)
+  let up = vec4(0)
+  const per = vec3(1 / line)
+  const thin = vec3(abs(per))
+  for (let part = 0; part < MOST; part += 1) {
+    if (part >= shape.y) break
+    const cell = 2 * (shape.x + part)
+    const a = SOLIDS.at(vec2(cell, SOLID_ROW))
+    const b = SOLIDS.at(vec2(cell + 1, SOLID_ROW))
+    const roofed = b.z + b.w > 0
+    const foot = b.x
+    const mid = ((roofed ? 2 : b.y) + foot) * 0.5
+    const o = vec3(start - vec3(a.x, mid, a.y))
+    const reach = vec3(vec3(a.z, mid - foot, a.w) * thin)
+    const middle = vec3(o * per)
+    // The roof's slopes: the line goes in through those it falls onto and out through the rest. Without a roof they stand far off.
+    const s = vec4(b.w, -b.w, b.z, -b.z)
+    const over = vec4(o.xxzz * s + start.y - b.y - vec4(vec2(b.w > 0 ? b.w * a.z : 9), vec2(b.z > 0 ? b.z * a.w : 9)))
+    const fall = vec4(line.xxzz * s + line.y)
+    const goes = vec4(step(0, fall))
+    const t = vec4(-over / fall)
+    const into = vec4(mix(t, vec4(-9), goes))
+    const out = vec4(mix(vec4(9), t, goes))
+    const lo = vec3(max(vec3(vec3(0) - middle - reach), vec3(max(into.x, into.y), max(into.z, into.w), 9 * flat - 9)))
+    const hi = vec3(min(vec3(reach - middle), vec3(min(out.x, out.y), min(out.z, out.w), 9)))
+    const near = max(max(lo.x, lo.y), lo.z)
+    const thick = min(min(hi.x, hi.y), hi.z) - near
+    const first = thick > 0 && near < met.x
+    at = vec4(first ? a : at)
+    up = vec4(first ? b : up)
+    met = vec2(first ? near : met.x, max(met.y, thick))
   }
+  // A shadow is sharp by the wall that throws it and soft far from it. Close round the foot the ground is dark even with no sun.
+  const cov = fence && flat < 0.5 ? step(0.001, met.y) : smoothstep(0, 2 * e + flat * (0.02 + 0.16 * max(met.x, 0) * step(met.x, 8)), met.y)
+  if (flat > 0.5 || cov < 0.004) {
+    const foot = box(vec2(start.xz), vec2(0), vec2(church ? vec2(0.6, 0.3) : quay || fence ? vec2(0) : hall || stables ? vec2(0.44, 0.17) : vec2(0.42, 0.25)))
+    // The forge's smoke leans with the wind, swells and thins as it climbs from the chimney.
+    const high = start.y - shape.w + 0.04
+    const trail = ((start.x + 0.34) * line.z - start.z * line.x) / length(line.xz) + high * (0.3 + 0.5 * noise1(high * 5 - T * 0.5))
+    const smoke = pose.w * smoothstep(0, 0.03, high) * smoothstep(0.55, 0.05, high) * smoothstep(0.05 + 0.2 * high, 0, abs(trail)) * (1 - flat)
 
-  return out
-}
-
-const house = (p: vec2, e: number, kind: number, snow: number, t: number) => {
-  const hut = kind > 5.5 && kind < 6.5 ? 1 : 0
-  const painted = kind > 9.5 ? 1 : 0
-  const wall = painted > 0.5 ? (kind - 3 * floor(kind / 3) < 0.5 ? YELLOW : kind - 3 * floor(kind / 3) < 1.5 ? BRIGHT : SKYBLUE) : hut > 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 0.5 ? WOOD : kind - 3 * floor(kind / 3) < 1.5 ? WHITE : CREAM
-  const tiles = snow > 0.5 ? WHITE : hut + painted > 0.5 || kind - 2 * floor(kind / 2) > 0.5 ? DARK : RED
-  const h = 0.42 + 0.08 * fract(kind * 0.37)
-  let drawn = vec2(0)
-  drawn = vec2(ink(drawn, box(p, vec2(0.02, -0.01), vec2(0.5, 0.035 + 0.03 * hut)), e, STONE, 0.2))
-  // The long side, in shade, under its roof running back from the gable.
-  drawn = vec2(ink(drawn, box(p, vec2(0.22, h * 0.5), vec2(0.28, h * 0.5)), e, wall, 0.32))
-  const lights = fract(kind * 0.71)
-  drawn = vec2(pane(drawn, p, vec2(0.08, h * 0.6), vec2(0.04, 0.05), e, lights > 0.25 ? 1 : 0))
-  drawn = vec2(pane(drawn, p, vec2(0.4, h * 0.6), vec2(0.04, 0.05), e, lights > 0.6 ? 1 : 0))
-  const side = patch(p, vec2(-0.02, h - 0.03), vec2(0.56, h - 0.03), vec2(0.36, h + 0.3), vec2(-0.28, h + 0.3))
-  drawn = vec2(ink(drawn, side, e, tiles, 0.32 + 0.12 * smoothstep(0.4, 0.6, fract(p.y * 28))))
-  // The chimney and its smoke, thicker in the cold.
-  drawn = vec2(ink(drawn, box(p, vec2(0.26, h + 0.24), vec2(0.035, 0.09)), e, STONE, 0.45))
-  drawn = vec2(smoke(drawn, p, vec2(0.26, h + 0.34), e, t + kind * 3, 0.5 + 0.5 * snow))
-  // The gable end, in the light, with its door and two windows, and the roof's edge over it.
-  drawn = vec2(ink(drawn, box(p, vec2(-0.28, h * 0.5), vec2(0.22, h * 0.5)), e, wall, 0.62))
-  // Under the roof the gable is boarded with dark timber.
-  drawn = vec2(ink(drawn, roof(p, -0.48, -0.08, h - 0.01, h + 0.235), e, WOOD, 0.45 + 0.2 * smoothstep(0.4, 0.6, fract(p.x * 40))))
-  drawn = vec2(ink(drawn, box(p, vec2(-0.28, 0.1), vec2(0.05, 0.1)), e, WOOD, 0.12))
-  drawn = vec2(pane(drawn, p, vec2(-0.41, h * 0.62), vec2(0.035, 0.045), e, lights > 0.4 ? 1 : 0))
-  drawn = vec2(pane(drawn, p, vec2(-0.15, h * 0.62), vec2(0.035, 0.045), e, hut + (lights > 0.15 ? 1 : 0)))
-  const eaves = max(roof(p, -0.56, 0, h - 0.035, h + 0.3), -roof(p, -0.47, -0.09, h, h + 0.235))
-
-  return vec2(ink(drawn, eaves, e, tiles, 0.5))
-}
-
-/** The white chapel with its red roof and a dark spire. */
-const chapel = (p: vec2, e: number, snow: number) => {
-  let drawn = vec2(0)
-  drawn = vec2(ink(drawn, box(p, vec2(-0.15, 0.2), vec2(0.33, 0.24)), e, WHITE, 0.5))
-  drawn = vec2(ink(drawn, roof(p, -0.52, 0.22, 0.42, 0.68), e, snow > 0.5 ? WHITE : RED, 0.35))
-  drawn = vec2(pane(drawn, p, vec2(-0.3, 0.22), vec2(0.035, 0.07), e, 1))
-  drawn = vec2(pane(drawn, p, vec2(-0.05, 0.22), vec2(0.035, 0.07), e, 1))
-  drawn = vec2(ink(drawn, box(p, vec2(0.3, 0.4), vec2(0.1, 0.44)), e, WHITE, 0.62))
-  drawn = vec2(ink(drawn, ellipse(p, vec2(0.3, 0.7), vec2(0.04)), e, DARK, 0.2))
-  drawn = vec2(ink(drawn, roof(p, 0.18, 0.42, 0.83, 1.4), e, snow > 0.5 ? WHITE : DARK, 0.45))
-
-  return vec2(over(drawn, thin(min(limb(p, vec2(0.3, 1.38), vec2(0.3, 1.52), 0, 0), limb(p, vec2(0.26, 1.47), vec2(0.34, 1.47), 0, 0)), 0.012, e), STONE, 0.9))
-}
-
-
-/** A stave church of tarred timber: three tiers of steep shingled roofs, each smaller than the one below, a pointed spire,
- * and dragon heads curling up from the gable ends. */
-const stave = (p: vec2, e: number, snow: number) => {
-  const shingle = snow > 0.5 ? WHITE : DARK
-  let drawn = vec2(ink(vec2(0), box(p, vec2(0, 0.17), vec2(0.36, 0.17)), e, WOOD, 0.4 + 0.15 * smoothstep(0.4, 0.6, fract(p.x * 30))))
-  drawn = vec2(ink(drawn, box(p, vec2(0, 0.08), vec2(0.05, 0.08)), e, DARK, 0.1))
-  drawn = vec2(pane(drawn, p, vec2(-0.2, 0.2), vec2(0.025, 0.04), e, 1))
-  drawn = vec2(pane(drawn, p, vec2(0.2, 0.2), vec2(0.025, 0.04), e, 1))
-  // Each tier: its roof, then the next wall standing on it. k 0 is the widest.
-  for (let k = 0; k < 3; k += 1) {
-    const half = 0.46 - 0.15 * k
-    const base = 0.33 + 0.3 * k
-    drawn = vec2(ink(drawn, roof(p, -half, half, base, base + 0.27 - 0.03 * k), e, shingle, 0.3 + 0.15 * smoothstep(0.4, 0.6, fract(p.y * 40))))
-    drawn = vec2(over(drawn, thin(min(limb(p, vec2(-half, base), vec2(-half - 0.06, base + 0.1), 0, 0), limb(p, vec2(half, base), vec2(half + 0.06, base + 0.1), 0, 0)), 0.014, e), WOOD, 0.3))
-    drawn = vec2(ink(drawn, box(p, vec2(0, base + 0.22), vec2(max(half - 0.2, 0.02), 0.08)), e, WOOD, 0.5))
+    return { own: vec3(0.4, 0.41, 0.43), cover: flat > 0.5 ? max(cov * CAST_SHADE * (fence ? 0.4 : 1), fence ? 0 : 0.5 * smoothstep(0.13, 0, foot)) : smoke * 0.6, far: 0, facing: vec3(0, 1, 0) }
   }
+  const p = vec3(start + line * met.x)
+  const q = vec2(p.xz - at.xy)
+  // How far outside each pair of faces the spot is: the largest is the face it lies on.
+  const wall = vec2(abs(q) - at.zw)
+  const slope = vec2(up.y + up.wz * (at.zw - abs(q)) - p.y)
+  const roofed = up.z + up.w > 0 ? 1 : 0
+  const high = min(up.w > 0 ? slope.x : 9, up.z > 0 ? slope.y : 9)
+  const deck = quay && p.y > 0.099
+  const tiled = high < 0.004 || deck ? 1 : 0
+  const alongX = tiled > 0.5 ? (up.w > 0 && (up.z < 0.01 || slope.x < slope.y) ? 1 : 0) : wall.x > wall.y ? 1 : 0
+  const steep = max(up.z, up.w)
+  const facing = vec3(normalize(vec3(alongX * sign(q.x), 0, (1 - alongX) * sign(q.y)) * (tiled > 0.5 ? steep : 1) + vec3(0, tiled, 0)))
+  const u = alongX > 0.5 ? q.y : q.x
+  const width = alongX > 0.5 ? at.w : at.z
+  const fine = smoothstep(0.02, 0.006, e)
+  // The front is the side the annex, the porch or the steps stand on.
+  const front = alongX < 0.5 && q.y < 0
+  const bare = style === 3 || quay || fence
+  const timber = church || stables || pose.x > 9.5
+  const paint = vec3(mix(mix(hall ? vec3(0.56, 0.44, 0.2) : oneOf(pose.x, FALU, LIME, OCHRE), DRIFTWOOD, bare ? 1 : 0), WOOD * 0.95, timber ? 1 : 0))
+  const trim = vec3(mix(mix(LIME, DRIFTWOOD * 1.2, bare || smithy ? 1 : 0), WOOD * 1.7, timber ? 1 : 0))
+  const worn = fract(sin(floor((tiled > 0.5 ? p.y : u) * 30) * 7.1 + pose.x) * 43758.5453) * 0.25 + 0.8
+  // The walls: upright boards, a stone footing, corner boards, and rows of small windows. The smithy is of rough stones, each its own grey.
+  const course = floor(p.y * 25)
+  const stones = vec2(u * 14 + course * 0.4, p.y * 25)
+  const rock = vec3(STONE * (0.6 + 0.8 * fract(sin(floor(stones.x) * 7.1 + course * 3) * 43758.5453)) * (1 - 0.5 * fine * smoothstep(0.35, 0.48, max(abs(fract(stones.x) - 0.5), abs(fract(stones.y) - 0.5)))))
+  let col = vec3(smithy ? rock : paint * (worn - 0.2 * fine * smoothstep(0.7, 0.9, fract((stables ? p.y : u) * 30))))
+  col = vec3(mix(col, trim, fill(min(min(width - abs(u) - 0.009, high - 0.018), hall ? abs(p.y - 0.29) - 0.007 : 9), e) * (smithy ? 0 : 1)))
+  const gap = church ? 0.1 : hall ? 0.15 : 0.2
+  const cell = floor(u / gap)
+  const row = roofed > 0.5 ? up.y + (up.x > 0 ? 0.12 : -0.04) : church ? up.y - 0.06 : hall ? (p.y > 0.29 ? 0.41 : 0.17) : smithy ? 0.12 : 0.17
+  const at0 = vec2(roofed > 0.5 ? u : u - (cell + 0.5) * gap, p.y - row)
+  const pane = box(at0, vec2(0), church ? vec2(0.012, 0.03) : hall ? vec2(0.025, 0.042) : vec2(0.022, 0.032))
+  // The hall's door takes the place of the lower window in its front gable.
+  const plain = quay || stables || fence || (smithy && (front || roofed > 0.5)) || (hall && front && q.y > -0.15 && at.w < 0.15 && p.y < 0.29)
+  const inside = (roofed > 0.5 || (abs((cell + 0.5) * gap) < width - 0.05 && up.x < 0.7)) && !plain ? 0 : 1
+  col = vec3(mix(col, trim, fill(pane - 0.008 + inside, e)))
+  // The glazing bars show from close by.
+  col = vec3(mix(col, mix(LAMP, trim, fine * (church ? 0 : 1) * smoothstep(0.005, 0.003, min(abs(at0.x), abs(at0.y - 0.01)))), fill(pane + inside, e)))
+  // A house's door is on its long side, a church's in the gable of each porch, the hall's double one at the top of its steps.
+  const entry = hall && front && at.z < 0.17 && up.y > 0.1
+  const door = up.x < 0 && (church ? roofed > 0.5 && at.w < 0.12 : hall ? entry : roofed < 0.5 && alongX < 0.5 && !quay && !stables && !fence && !(smithy && front)) ? 0 : 1
+  const leaf = box(vec2(u, p.y - (hall ? 0.13 : 0.1)), vec2(0), hall ? vec2(0.045, 0.09) : vec2(0.03, 0.08))
+  col = vec3(mix(col, trim, fill(leaf - 0.01 + (hall ? door : 1), e)))
+  col = vec3(mix(col, WOOD * (1 - 0.6 * fine * smoothstep(0.004, 0.001, abs(u))), fill(leaf + door, e)))
+  // The smithy's wide door stands open on the forge's glow.
+  const forge = smithy && front && at.z > 0.3 && roofed < 0.5 ? 0 : 1
+  const mouth = vec2(u - 0.06, p.y - 0.08)
+  col = vec3(mix(col, WOOD * 0.7, fill(box(mouth, vec2(0), vec2(0.1, 0.1)) + forge, e)))
+  col = vec3(mix(col, vec3(1, 0.3, 0.05) * (0.5 + 3 * smoothstep(0.12, 0, length(vec2(mouth.x + 0.03, mouth.y + 0.03)))) * (0.8 + 0.2 * sin(T * 9 + sin(T * 5) * 2)), fill(box(mouth, vec2(0), vec2(0.085, 0.085)) + forge, e)))
+  // The stables' half doors: shut below with a cross of battens, open and dark above.
+  const stall = vec2(u - (floor(u / 0.16) + 0.5) * 0.16, p.y - 0.07)
+  const half = vec3(stall.y > 0.012 ? vec3(0.012) : WOOD * (2 + 1.3 * smoothstep(0.009, 0.005, abs(abs(stall.x) - abs(stall.y + 0.032) * 1.2))))
+  col = vec3(mix(col, half, fill(box(stall, vec2(0), vec2(0.045, 0.076)) + (stables && front && up.x < 0 && roofed < 0.5 && abs(u) < 0.44 ? 0 : 1), e)))
+  // The clock on the hall's turret: a pale face with a dark rim and two hands.
+  const face = vec2(u, p.y - 0.94)
+  const tower = hall && up.x > 0.7 && at.z > 0.05 && tiled < 0.5 ? 0 : 1
+  col = vec3(mix(col, WOOD * 0.4, fill(length(face) - 0.047 + tower, e)))
+  col = vec3(mix(col, vec3(0.75, 0.73, 0.65), fill(length(face) - 0.039 + tower, e) * (1 - 0.8 * fine * smoothstep(0.005, 0.003, min(box(face, vec2(0, 0.014), vec2(0, 0.014)), box(face, vec2(0.01, 0), vec2(0.01, 0)))))))
+  // A stone footing, or dark posts with the water's dark between them.
+  const pile = posts ? 0.15 + smoothstep(0.62, 0.7, abs(fract(u * 9) * 2 - 1)) : 1
+  const footing = fence ? 0 : min(fill(p.y - (quay ? 0.07 : hall ? 0.05 : 0.03), e) + (!church && !quay && up.x > 0 && at.z < 0.05 ? 1 : 0), 1)
+  col = vec3(mix(col, smithy ? rock : STONE * pile * (posts ? 0.5 : 0.8), footing))
+  // Dark close under the eaves and at the ground.
+  const deep = mix(1, 0.55, smoothstep(0.09, 0, up.y - p.y) * (quay || fence ? 0 : 1 - roofed)) * mix(0.7, 1, smoothstep(0, 0.12, p.y))
+  // The roof: rows of slate or shingle, turf on some houses and the smithy, snow in the cold.
+  const laid = vec3(mix(mix(SLATE, TURF, style === 2 || (smithy && at.x > 0) ? 1 : 0), WOOD * 0.55, timber ? 1 : 0))
+  const roof = vec3(COLD > 0.6 ? vec3(0.72, 0.75, 0.8) : laid * (worn - 0.25 * fine * fract(p.y * 30)))
+  col = vec3(tiled > 0.5 && !deck ? roof : col * deep)
+  // Between a fence's posts and its two rails the meadow shows.
+  const rails = max(smoothstep(0.006 + e, 0.006, abs(abs(p.y - 0.07) - 0.03)), smoothstep(0.05 + 8 * e, 0.05, abs(fract(u * 8) - 0.5)))
 
-  return vec2(ink(drawn, roof(p, -0.07, 0.07, 1.08, 1.55), e, shingle, 0.4))
+  // The way the face looks, turned back into the world.
+  return { own: vec3(col), cover: cov * (quay && p.y < 0.07 ? 0.3 + pile : fence ? rails : 1), far: met.x, facing: vec3(facing.x * pose.y - facing.z * pose.z, facing.y, facing.x * pose.z + facing.z * pose.y) }
 }
-
-export const building = (p: vec2, e: number, kind: number, snow: number, t: number) =>
-  vec2(kind > 7.5 && kind < 8.5 ? stave(p, e, snow) : kind > 6.5 && kind < 7.5 ? chapel(p, e, snow) : house(p, e, kind, snow, t))

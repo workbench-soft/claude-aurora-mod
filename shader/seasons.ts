@@ -13,7 +13,8 @@ const pick = (k: number) => {
   return vec4(mix(mix(mix(WINTER, SPRING, step(0.5, w)), SUMMER, step(1.5, w)), AUTUMN, step(2.5, w)))
 }
 
-const AT = T / (DAY * 5)
+// A session starts in summer, with green meadows and bare rock under the snowline: winter comes 10 days in.
+const AT = T / (DAY * 5) + 2
 const SEASON = vec4(mix(pick(floor(AT)), pick(floor(AT) + 1), smoothstep(0.8, 1, fract(AT))))
 export const SNOWLINE = SEASON.x
 export const AURORA_SEASON = SEASON.y

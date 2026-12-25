@@ -5,7 +5,7 @@ import { clouds } from './clouds'
 import { DAYLIGHT, SUN, T } from './daylight'
 import { TILTING } from './drift'
 import { cirrus, LIGHT } from './highclouds'
-import { hash1, hash2, noise1, noise2, step01 } from './noise'
+import { hash1, hash2, noise1, noise2, step01 } from '../shader/noise'
 import { cloud2 } from './noisetex'
 import { COLD } from './seasons'
 import { STORM } from './weather'
@@ -66,9 +66,9 @@ export const rainfall = (under: vec3, haze: vec3, X: number, Y: number) => {
 
 /** Every cloud of the sky over `clear`. `H` is the height on the screen: the land hides the sky under 0.265 of it, and in the opening tilt the clouds fade out toward that line. */
 export const overcast = (rd: vec3, clear: vec3, haze: vec3, H: number) => {
-  if (H < 0.265) {
+  if (H < 0.26) {
     return clear
   }
 
-  return vec3(mix(clear, vec3(stormDeck(rd, vec3(clouds(rd, cirrus(rd, clear))), haze)), mix(1, smoothstep(0.265, 0.45, H), TILTING)))
+  return vec3(mix(clear, vec3(stormDeck(rd, vec3(clouds(rd, cirrus(rd, clear))), haze)), mix(1, smoothstep(0.26, 0.45, H), TILTING)))
 }

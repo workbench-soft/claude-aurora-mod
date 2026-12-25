@@ -3,6 +3,77 @@
 ## Unreleased
 
 - Open the Aurora flight scene in a session panel using `/aurora` in OpenCode Desktop.
+- Old Norse shrines and hidden finds appear in 2D, Parked and Flight. Some only appear on certain days.
+- Rowing boats keep the full bow in view when seen end on.
+- Narrow windows shorten or skip figure shadows so the rest of the scene stays visible.
+
+- The houses by the lake form a real fishing village, after Reine and Hamnøy in Lofoten. A gravel road follows the shore, and lanes lead to the pier and the church. Red cabins stand on posts at the water, boats lie at the pier and hay fields fill the rest. The stave church stands on a plot of its own. It replaces the painted village and the second church on the river.
+- A wooden pier on posts runs from the village lane out over the lake. Two open rowing boats lie moored at it, with seats across and oars laid inside, beside a fishing boat.
+- The village has a town hall on a gravel square: two storeys of yellow boards, a clock turret and a flagpole.
+- A smithy of stone with a turf roof stands by the lane. Its wide chimney smokes and its forge glows at the open door.
+- Stables of dark timber with half doors stand by the hay fields, with two fjord horses in a fenced paddock.
+- Five more houses stand along the lanes, each its own size and paint.
+- Three carved wooden gods stand in the village: Odin on the square, Thor by the shore and Freyja by the stables.
+- A near house is drawn in front of a far one from each side. Before, a far house could cover a near one in Flight.
+- In Flight the figures no longer drop out for a moment as the drone passes close over the village. They fade out a little sooner up close.
+- A sailing boat that passes in front of the village is drawn in front of it.
+- The snow leopard, the rams, the wolves, the foxes, the bear, the eagles, the people and the boats have real 3D bodies with their own coats. They take the sun on one side and the sky's blue on the other. They are much smaller beside the houses than before.
+- The snow leopard walks the slope close to the Parked camera, seen from its side.
+- Shadows are soft far from what throws them and dark close to its foot. Beasts throw one too.
+- In 2D a tree's long shadow is dark at the trunk, then blurs and thins out to its tip. Before, it was an even dark bar.
+- Houses have quieter paint, thinner trim and smaller windows, and the same haze as the land round them.
+- Estimated sharpness on a fast GPU is 0.62 in 2D and 0.50 in Parked and Flight. Close rock detail is slightly softer in Parked and Flight.
+- The clouds in Parked and Flight have volume. They are heaps with a flat dark base and a lit round top, they drift on the wind, and their other sides show as the drone flies past. Mountains hide them. On some days a heap or a stack of lens clouds sits on the two summits.
+- On about one day in three god rays fan out from the sun over the land, in 2D, Parked and Flight.
+- The stave churches are modelled on the one at Borgund: an open gallery, aisles, a raised nave, a turret in two stages with a spire, a chancel, an apse with its own turret, two porches and dragon heads on the ridge.
+- Boats and other figures no longer vanish all at once. The app dropped them together when their cards filled too much of the window, so a card now ends at the window's edge and one outside the view is left out.
+- The 2D view shows the 177 brightest stars, from 192, to make room for the church. Its sharpness is 0.69, from 0.72.
+- The far mountains no longer break off at a straight vertical line when Flight or a turned Parked looks back, behind home.
+- In Flight the figures no longer blink out for about 4 seconds as the drone passes low over the lake village. A house or church fades out a little sooner as the drone comes close.
+- Parked keeps its houses, boats and beasts all day. Before, they vanished by day and came back, because their cards filled more than the app allows. A stave church and a house now take a smaller card, an eagle fades out sooner as it flies up close, and evening shadows are a little shorter. Sharpness in Parked and Flight is 0.50, from 0.51, and the aurora there is slightly softer.
+- The rams, the snow leopard, the bear, the wolves and the climbers' hut stand where 2D, Parked and Flight all see them. Before, slopes hid some of them from Parked, the bear was off the 2D picture and the wolves stood inside a cliff.
+- Wolves are grey, foxes rust red and the snow leopard is pale with spots. Before, their bodies could come out black.
+- The houses, the climbers' hut and both stave churches are real solids in place of flat paintings. They turn as the camera moves, the sun lights each face by its angle, and the foot follows the slope. Houses stand at different angles, each with an annex, small windows and a stone footing.
+- The houses are painted like those of Lofoten: red, ochre and white boards, narrow white trim, slate or turf roofs. They show across the lake through the haze.
+- The stave churches are dark tarred timber with a gallery, a steep nave, a turret and a spire. They are smaller, about four times as tall as a house.
+- The house chimneys no longer smoke. The smithy's does.
+- In the 2D view a thin birch trunk throws a solid shadow. Before, it was a row of dark dots.
+- The houses, the climbers' hut and both stave churches are clean and sharp by day in 2D, Parked and Flight. Before, their colours broke up into red and yellow lines. The lake's houses are a little larger too.
+- Each building throws a shadow of its own shape on the ground, away from the sun. It is long in the morning and evening and short at noon.
+- People, beasts, boats and eagles are as sharp as the picture. The price is a slightly softer backdrop on a fast GPU: sharpness 0.72 in 2D, from 0.76, and 0.50 in Parked and Flight, from 0.54.
+- The 2D view, Parked and Flight show the same things. The painted village and its four boats move from the valley behind home to the river east of the lake, where each view sees them.
+- A second fox hunts beside the first on the lake's far shore.
+- The 2D view's lake and river ripple, mirror the far shore, glitter under the sun and the moon and freeze in winter, as in the flight. Its waterfalls run on a storm day and the day after.
+- The 2D view's forest has the flight's six kinds of trees: spruce, pine, larch, birch, broadleaf and dead snags, each coloured by the season. Its trees grow by the flight's rule, so the villages and the hut stand in clearings.
+- `/day` starts the backdrop in mid-morning instead of at dusk, at once and after each reload. Run it again to go back.
+- The forest in Parked and Flight holds in more views. The app dropped every tree once the tree cards filled more than the draw allows, and far trees count as much as near ones. Trees off the picture are now left out, conifer cards are narrower and one tree in six is left out. Far trees keep their real size.
+- The stave church is redrawn in detail: gallery arcade, lit round windows, three tiers of shingle roofs, a turret with a spire and a cross, an apse, a porch and dragon heads. It replaces the chapel in the lake village, so it stands in the Parked view.
+- Houses have framed windows with bars, framed doors, log walls and boxes of red flowers.
+- Twelve more houses stand round the lake: six along the far shore east of the chapel and six on the near shore.
+- Parked stands low over the east end of the lake and looks along the water to the village and the summit behind it, so the houses and the boats are close.
+- The forest in Parked and Flight shows at any window size. In a large window the app dropped every tree.
+- A session starts in summer: green meadows, snow only on the heights and a forest that stands out. Before, every reload began with 25 minutes of winter, white on white.
+- Parked and Flight show their forest again. The app dropped the whole tree draw because trees close to the camera filled more of the screen than the draw allowed. Trees in the flight cast no shadow on the ground for now.
+- The terminal scene's gradients are smooth: it draws with a fixed set of colours, so the terminal no longer snaps them to stale ones in wide bands. The sun's glow is wide and soft with no purple ring, and clouds fade at their edges.
+- In the terminal, each paragraph of a message has its own fill, so the blank lines between paragraphs show the scene.
+- The terminal aurora has its bright green and violet back, over the calmer sky.
+- In the terminal's fullscreen layout, messages, tool rows and command output sit on a dark fill as wide as their text, so the scene no longer shows through the spaces between words.
+- The terminal scene is calmer and fuller: gentler colours, a sun glow with no ring, dark seas on the moon, a shooting star now and then by night, soft clouds by day, a far ridge in haze and pines along the near ridge.
+- The terminal scene's first night shows a crescent moon, and every night has a moon. Before, a reload started on a new moon, so the moon was dark.
+- The terminal scene's sun and moon are round. The moon runs from crescent to full disc over 8 days, as on the desktop. The sky no longer flashes between frames.
+- In Parked and Flight the land sits higher, so the lake, the village and the near trees show above the prompt, and the sky's glow fades out instead of ending in a straight line.
+- The terminal scene runs the desktop's 5 minute day: aurora and stars by night with a moon, the sun rising on the right and setting on the left, and a dim blue sky by day.
+- A sideways drag turns the view wherever it starts, over the messages too.
+- The terminal scene keeps within the 1024 colour pairs a terminal paints at once, with a light dither, so its gradients show no bands. Its stars are crisp font glyphs again.
+- The rams, the snow leopard, the wolves, the fox and the bear gather on the lake's far shore, drawn large enough to show from home in every view; the village by the lake is larger too.
+- A drag up no longer lifts the land past its place, so no straight dark edge cuts across the flight and Parked.
+- The granite gorge behind home gives way to a gentle wooded valley in Parked and Flight, with the river, its boats and the painted village on its floor.
+- The 2D view shows the flight's life, drawn by the same code: the boats on the lake, the lake village, the fishers, the eagles, the rams and the snow leopard on the saddle, the climbers, the wolves, the fox and the bear.
+- The 2D view stands on the flight's own land: the river and the lake now lie in front of the range, as in the flight.
+- A View dropdown above the prompt picks one of three backdrops: 2D, Parked (the flight's scene with the drone resting at home) or Flight. The right-click menu has a row for each other view.
+- The 2D view is sharp again, with its crisp trees: it pans about a quarter turn in place of all the way round. Its night sky no longer shows a huge pale-blue glow.
+- The terminal scene is sharper and softer: each cell draws 2 by 2 pixels with quadrant blocks, the curtains fade at their lower edge, and the rays are wider.
+- Claude Code in a terminal shows its own scene behind the chat: aurora curtains swaying over stars and a snowy ridge. It shows in the terminal's fullscreen layout, which `/tui` turns on.
 - A drag up or down on the bare mountains now tilts the view, toward the sky or back to the land, in both views. To zoom, tap and then press again at once and drag: up comes closer, down goes farther.
 - A big river winds down the valley behind home in the flight view, with four small sailing boats with red and blue hulls on it. The valley's village now stands on both its banks: red, yellow and blue painted houses, with the stave church on the west bank. Every third lap of the flight flies low down that valley, over the river and the village.
 - The sky shows no pale wedge when the view turns away from the Milky Way, in the 2D view and the flight.

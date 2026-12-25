@@ -1,7 +1,7 @@
 // The picture, put together each frame in three steps. The sky with its lights, clouds and far ranges
 // is soft, so it is drawn at half size, and so are the veils in front: summit clouds, mist, rain and snow.
 // That leaves the frame's time for the land, its pines and the stars, drawn as sharp as the screen. The camera turns slowly and leans toward the mouse (`pan`, `drift`): the land slides, the sky half as far.
-// Last comes the film look: the far land read a little soft, the bright sky's glow over the ridges, and the grade. Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines, treeshadow, forest, fog, fireflies, wisps, highclouds, summitclouds, storm, rainbow, snow, atmosphere, clouds, aurora, night, milkyway, daylight (the clock), weather (each day's draw), seasons, veils and film.
+// Last comes the film look: the far land read a little soft, the bright sky's glow over the ridges, and the grade. `crowd` then paints the houses, boats, people and beasts on top. Engines: terrain (the land), relief (its march), landlight, ranges (the far ridgelines), pines, treeshadow, forest, fog, fireflies, wisps, highclouds, summitclouds, storm, rainbow, snow, atmosphere, clouds, aurora, night, milkyway, daylight (the clock), weather (each day's draw), seasons, veils and film.
 import { buffer, dot, length, max, min, mix, picture, shader, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { halo, moon, skyColor, sunDisc } from './atmosphere'
@@ -14,34 +14,38 @@ import { FADE_IN, lean } from './drift'
 import { shadeLand } from './landlight'
 import { galaxy, milkyWay, stars } from './milkyway'
 import { meteors } from './night'
-import { around, farPoint, HEADING, landUV, SHIFT } from './pan'
-import { step01 } from './noise'
+import { farPoint, landUV } from './pan'
+import { step01 } from '../shader/noise'
 import { fbmTile } from './noisetex'
 import { shadePines } from './pinelight'
-import { pines } from './pines'
+import { crowd } from './crowd'
+import { order } from './order'
+import { pines, SOLIDS } from './pines'
 import { farRanges } from './ranges'
 import { rainbow } from './rainbow'
+import { SHEET } from './sheet'
 import { relief, surface } from './relief'
 import { AURORA_SEASON } from './seasons'
 import { sunlit } from './shadows'
 import { lightning, overcast } from './storm'
-import { BAKE, bakedView, turnedBy, view } from './terrain'
+import { bakedView, MARGIN, view } from './terrain'
 import { treeshade } from './treeshadow'
 import { veils } from './veils'
+import { waters } from './waters'
 import { AURORA_POWER } from './weather'
 
 /** The sky and all that stands in it: rgb, and in a how clearly the stars show through. */
 const heavens: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
   const at = farPoint(p.point)
-  const rd = turnedBy(view(at), HEADING)
+  const rd = view(at)
   const base = skyColor(rd)
   const ring = halo(rd)
   const haze = vec3(base + ring * 0.5)
-  const lights = vec3(vec4(aurora.sample(p.uv)).rgb * 1.15 * NIGHT * AURORA_POWER * AURORA_SEASON)
+  const lights = vec3(vec4(aurora.sample(p.uv)).rgb * 1.2 * NIGHT * AURORA_POWER * AURORA_SEASON)
   const open = vec3(base + lights + milkyWay(rd))
   let col = vec3(rainbow(vec3(overcast(rd, vec3(moon(rd, open, vec3(base + lights), vec3(0, 0, 1)) + sunDisc(rd) + ring), haze, p.uv.y)), rd))
   // The lightning strikes far off: the ranges and the land in front hide it.
-  col = vec3(farRanges(vec3(lightning(col, at.x / size.y + SHIFT, at.y / size.y, size.x / size.y)), haze, fogTint(haze), around(at.x / size.y + SHIFT - size.x / size.y / 2) + size.x / size.y / 2, at.y / size.y))
+  col = vec3(farRanges(vec3(lightning(col, at.x / size.y, at.y / size.y, size.x / size.y)), haze, fogTint(haze), at.x / size.y, at.y / size.y))
 
   return vec4(col, 1 - smoothstep(0.02, 0.12, length(vec3(col - open))))
 })
@@ -75,13 +79,12 @@ const sky = picture(p => {
   const X = p.point.x / size.y
   const Y = p.point.y / size.y
   const back = farPoint(p.point)
-  const ray = turnedBy(view(back), HEADING)
   const far = vec4(heavens.sample(p.uv))
-  let col = vec3(far.rgb + (stars(ray) + meteors(X + SHIFT, Y, W)) * NIGHT * far.a)
+  let col = vec3(far.rgb + (stars(view(back)) + meteors(X, Y, W)) * NIGHT * far.a)
   // The land's layer slides as the camera turns. Four reads soften it, wider up the frame, where the far range stands.
   const at = landUV(p.uv)
   const soft = mix(0.25, 1, smoothstep(0.25, 0.6, Y))
-  const r = vec2(vec2(soft / size.y) * BAKE)
+  const r = vec2(soft / size.x / MARGIN, soft / size.y)
   const land = vec4((landscape.sample(vec2(at + r)) + landscape.sample(vec2(at - r)) + landscape.sample(vec2(at + vec2(r.x, -r.y))) + landscape.sample(vec2(at + vec2(-r.x, r.y)))) * (at.y < 1 ? 0.25 : 0))
   col = vec3(col * (1 - land.a) + land.rgb)
   const veil = vec4(veils.sample(p.uv))
@@ -91,7 +94,7 @@ const sky = picture(p => {
   const bloom = vec3(vec4(glow.sample(p.uv)).rgb * 0.4 + (vec4(glow.sample(vec2(p.uv + g))).rgb + vec4(glow.sample(vec2(p.uv - g))).rgb + vec4(glow.sample(vec2(p.uv + vec2(g.x, -g.y)))).rgb + vec4(glow.sample(vec2(p.uv + vec2(-g.x, g.y)))).rgb) * 0.15)
   col = vec3(col + bloom * 0.45 * (1 - min(col, vec3(1))))
 
-  return vec4(grade(col, p.uv, ray, far.rgb) * FADE_IN, FADE_IN)
+  return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, aurora, galaxy, lean, heavens, veils, landscape, glow, sky] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, SOLIDS, order, SHEET, treeshade, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky, crowd] })

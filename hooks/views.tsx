@@ -1,12 +1,12 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import { toggleFlight } from './backdrop'
+import { pickView, readView, VIEWS } from './backdrop'
+import type { View } from './backdrop'
 import { EMPTY, base, duration } from './stats'
 
 // Change the tag when Session's fields change, so an old stored value is declined.
 const session = atom({ plugin: 'aurora', key: 'session' } as const, EMPTY, { shape: 'session-1' })
-const isFlying = atom({ plugin: 'aurora', key: 'isFlying' } as const, false)
 const isBandHidden = atom({ plugin: 'aurora', key: 'isBandHidden' } as const, false)
 
 const PANE = 'aurora-dashboard'
@@ -32,10 +32,9 @@ export function registerViews(on: Parameters<Register>[0]) {
       return next(e)
     }
 
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Select, Text } = $.ui.resolve(e)
     const t = s.last
-    // The button names the view it goes to.
-    const view = <Button key="view" label={(await read($, isFlying)) ? '2D view' : 'Fly'} onPress={() => toggleFlight($)} />
+    const view = <Select key="view" label="View" options={VIEWS} value={await readView($)} onSelect={value => pickView($, value as View)} />
 
     if (t === null) return <Box flexDirection="row">{view}</Box>
 
