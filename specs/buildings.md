@@ -40,7 +40,7 @@ In app captures of 2D, Parked and Flight by day:
 ## Limits
 
 - **Order** falling snow, rain and fireflies in the flight are drawn before the figures, so they pass behind them. The 2D view lays its veil of weather over the figures.
-- **Cover** the app drops a whole draw once its cards fill more than its `cover`. It counts the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. Measured in Parked over 130 seconds, each capture with figures is at 0.152 or less and each without at 0.153 or more. `cover` is 0.2 in 2D and 0.18 in Parked and Flight.
+- **Cover** the app drops a whole draw once its cards fill more than its `cover`. It likely counts only the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. This isn't proven. In Parked over 130 seconds each capture with figures is at 0.152 or less and each without at 0.153 or more, but whole cards fit almost as well, and `specs/panorama.md` says off-screen parts count. `cover` is 0.2 in 2D and 0.18 in Parked and Flight.
 - **Close by** a card that would fill the window fades out and is then left out. The fade is short: with a long one, two houses near the parked camera stayed half see-through. Cards off to the side are left out too. `CLOSEST` in `shader/sketch.ts` sets how near a card may come: nearer in Parked and 2D, where the camera stands still. Beasts have wide cards, so they go sooner.
 - **Packed size** the flight sits just under 65,536 bytes. A new part needs an old one to go.
 - **Sharpness** 0.72 in 2D and 0.50 in Parked and Flight. The app refuses a shader under 0.50.
@@ -86,4 +86,4 @@ In app captures of 2D, Parked and Flight by day:
 - **Docs** `README.md`, `CHANGELOG.md`, the top of this spec.
 - **Size** a stave church was about 6 times as tall as a house and is now about 4 times. Both are a little smaller.
 - **Cost** `cover` is 0.18 in Parked and Flight, from 0.2, and 0.2 in 2D, from 0.25. A card is as wide as its building looks from the camera, and `CLOSEST` is 0.125 in Flight and 0.175 in Parked and 2D. 2D sharpness is 0.72, from 0.70.
-- **Measured** in the render, the largest share of the window over a day: Parked 0.147, zoomed in 0.178. Flight goes over its `cover` in 2 % of a sweep, near 990 seconds, from 3 % before.
+- **Measured** in the render, the largest share of the window over a day: Parked 0.147, zoomed in 0.178. In Flight the parts inside the window peak at 0.169, at 965 seconds, under the `cover` of 0.18. Counted as whole cards, Flight goes over it in 2 % of a sweep, near 990 seconds, from 3 % of a sweep over 0.2 before.
