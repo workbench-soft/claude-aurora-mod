@@ -2,7 +2,7 @@
 
 ## One-pager
 
-- **What** the village houses, the quay, the climbers' hut and the stave church are real solids: they turn with the camera, each face takes its own light, and each throws a shadow away from the sun.
+- **What** the village houses, the pier, the climbers' hut and the stave church are real solids: they turn with the camera, each face takes its own light, and each throws a shadow away from the sun.
 - **Where** 2D, Parked and Flight, from the same files in `shader/`.
 - **How** a building is a few boxes with pitched roofs. Each pixel follows its line of sight to the first box it meets.
 - **Style** the wooden houses look like those of Lofoten: red, ochre and white boards, narrow white trim, slate or turf roofs, a stone footing.
@@ -106,4 +106,4 @@ In app captures of 2D, Parked and Flight by day:
 - **Changes** the sun and the sky light a face apart, so sunlit walls are warm and shaded ones cool. A shadow is sharp at the wall and soft at its far end. The ground is dark close to each wall. Paint is weathered, trim and windows are smaller, the chimney is slim. Houses take the haze of their place.
 - **Files** `shader/houses.ts`, `shader/figurelight.ts`, `shader/sketch.ts`, both `crowd.ts`, `scripts/pack-parts.mts`.
 - **Place** the houses move to the roads of `specs/village.md`. The painted village and its second stave church go.
-- **Cards measured** in the render, as whole cards: Flight 0.163 over 6,600 seconds, Parked 0.101, zoomed in 0.109, and 0.128 zoomed in at 1100 by 945 points. A card is left out by the picture's real lower edge, since many hung below it and still counted.
+- **Cards measured** in the render, as whole cards: Flight 0.163 over 6,600 seconds in 6 second steps, which missed a peak of 0.19 (`specs/village.md`), Parked 0.101, zoomed in 0.109, and 0.128 zoomed in at 1100 by 945 points. A card is left out by the picture's real lower edge, since many hung below it and still counted.

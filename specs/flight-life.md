@@ -2,7 +2,7 @@
 
 ## One-pager
 
-- **What** the drone flight gets people, beasts and a village: boats that sail round the lake, an eagle that sweeps close past the drone and one that circles the left summit, three rams over the coast road, a snow leopard on the slope at the lake's east end, a wolf pack, two foxes and a bear on the meadows and the shore, two fishers on the quay, a fishing village with a stave church (`specs/village.md`), and a hut with three climbers who climb the left summit over six days and plant a flag on it.
+- **What** the drone flight gets people, beasts and a village: boats that sail round the lake, an eagle that sweeps close past the drone and one that circles the left summit, three rams over the coast road, a snow leopard on the slope at the lake's east end, a wolf pack, two foxes and a bear on the meadows and the shore, two fishers on the pier, a fishing village with a stave church (`specs/village.md`), and a hut with three climbers who climb the left summit over six days and plant a flag on it.
 - **How** each figure is one upright card in one shapes pass, `crowd`, painted onto the finished picture. `cast` places each figure every frame. Beasts, people and boats are read from a sheet of small pictures of 3D bodies, drawn once (`shader/bodies.ts`, `shader/plates.ts`).
 - **Flag lap** while the flag stands, every other lap of the drone flies a fifth route that swings round it.
 - **Cost** the crowd pass costs about 0.27 ms a frame on a fast GPU. The validator's sharpness on a fast GPU is 0.51.

@@ -14,7 +14,9 @@ import { riverZ, WATER } from './terrain'
 
 /** Figure `i`: where it stands, its heading over the ground, its size, its kind, four numbers for its pose, and whether it is out. */
 export const cast = (i: number) => {
-  const home = vec4(homeOf(i))
+  // The rowing boats lie beside the pier's two lengths.
+  const rowed = i > 50 && i < 53 ? 1 : 0
+  const home = vec4(homeOf(i - 2 * rowed) + vec4(0.13, -0.08, 0, 0) * rowed)
   // `xz` and `lift` for a figure on the ground; `air` for one that is not, as boats and eagles.
   let xz = vec2(0)
   let lift = 0
@@ -84,7 +86,7 @@ export const cast = (i: number) => {
   } else if (i < 10) {
     xz = vec2(HUT)
     scale = 0.13
-    kind = 9
+    kind = 10
     pose = vec4(0, 0.9, 0.44, 0)
   } else if (i < 13) {
     // The climbers, roped a little apart: waiting at the hut door, on the climb, or on the top waving round the flag.
@@ -103,14 +105,14 @@ export const cast = (i: number) => {
     pose = vec4(7, 7, 0, 0)
     hide = FLAG <= 0
   } else if (i < 16) {
-    // Two fishers on the jetty and the quay, each casting at its own time.
-    xz = vec2(i < 15 ? vec2(-1.4, 9.8) : vec2(-1.62, 10.2))
-    floor0 = WATER + 0.025
-    dir = vec2(i < 15 ? 1 : -1, -0.35)
+    // Two fishers on the pier's head, each casting at its own time.
+    xz = vec2(4.8 - 0.45 * i, 9.75)
+    floor0 = WATER + 0.045
+    dir = vec2(29 - 2 * i, -0.3)
     scale = 0.042
     kind = 6
     const c = fract((T + 6 * (i - 14)) / 16)
-    pose = vec4(5, 6, smoothstep(0.8, 0.84, c) * (1 - smoothstep(0.88, 0.9, c)), i < 15 ? 1 : 2)
+    pose = vec4(5, 6, smoothstep(0.8, 0.84, c) * (1 - smoothstep(0.88, 0.9, c)), i - 13)
   } else if (i < 20) {
     // The wolf pack trots a loop round the flat meadow by the farms, one behind the other.
     const k = i - 16
@@ -147,26 +149,25 @@ export const cast = (i: number) => {
     beast = 1
     stride = (dir.x < 0 ? -1 : 1) * xz.x * 30
     hide = COLD > 0.9
-  } else if (i > 49) {
-    // Four fishing boats: two at the jetty, one along the quay and one on its way up the river.
+  } else if (i > 50 || (i > 47 && i < 49)) {
+    // A fishing boat and two rowing boats moored at the pier, and a fishing boat on its way up the river.
     const way = T * 0.03
-    air = vec3(i > 52 ? vec2(2.4 + 1.5 * cos(way), riverZ(2.4 + 1.5 * cos(way)) + 0.2 * sin(way)) : home.xy, 0).xzy + vec3(0, WATER + 0.002 * sin(T * 1.3 + i), 0)
+    air = vec3(i > 52 ? vec2(2.4 + 1.5 * cos(way), riverZ(2.4 + 1.5 * cos(way)) + 0.2 * sin(way)) : home.xy, 0).xzy + vec3(0, WATER + 0.002 * sin(T * 1.7 + i * 2), 0)
     flies = true
-    dir = vec2(i > 52 ? vec2(-1.5 * sin(way), 0.2 * cos(way)) : home.zw)
-    scale = 0.16
-    kind = 7
+    dir = vec2(i > 52 ? vec2(-sin(way), 0.2 * cos(way)) : home.zw)
+    scale = 0.16 - 0.04 * rowed
+    kind = 7 + 2 * rowed
     pose = vec4(0, 0, 0, i % 3)
-    hide = COLD > 0.985 && i > 52
   } else {
     // The buildings, each where `homeOf` puts it. The number in the pose picks the kind and the paint (`houses`).
     const luck = fract(i * 0.37)
     const cabin = i > 33 && i < 40
     xz = vec2(home.xy)
-    kind = 9
-    scale = i > 46 ? (i < 49 ? 0.49 : 0.16) : i > 39 && i < 41 ? 0.26 : cabin ? 0.13 + 0.02 * luck : 0.15 + 0.03 * luck
-    floor0 = i > 46 && i < 49 ? WATER - 0.004 : WATER + 0.02
+    kind = 10
+    scale = i > 46 ? (i > 48 ? 0.49 : 0.16) : i > 39 && i < 41 ? 0.26 : cabin ? 0.14 : 0.15 + 0.03 * luck
+    floor0 = i > 48 ? WATER - 0.004 : WATER + 0.02
     // Red most of all, then white, a few ochre ones and grey sheds.
-    pose = vec4(i > 39 && i < 41 ? 7 : i > 46 ? (i < 49 ? 8 : 3) : cabin ? 10 : luck < 0.5 ? 0 : luck < 0.8 ? 1 : luck < 0.9 ? 2 : 3, home.zw, 0)
+    pose = vec4(i > 39 && i < 41 ? 7 : i > 46 ? (i > 48 ? 8 : 3) : cabin ? 10 : luck < 0.5 ? 0 : luck < 0.8 ? 1 : luck < 0.9 ? 2 : 3, home.zw, 0)
   }
   // A beast stands on the mean of the ground under its chest and its rump, and tips with the slope between them.
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))

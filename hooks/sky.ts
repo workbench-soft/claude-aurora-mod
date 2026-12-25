@@ -398,8 +398,8 @@ const WAY = table([
   [21120, 41792, 2511488, 41779],
   [794677, 206368, 4202549, 206368],
   [3499648, 57792, 4198550, 118784],
-  [2130944, 41391, 3523072, 16384],
-  [1319052, 28674, 4993164, 24578],
+  [2130944, 41391, 3523072, 20480],
+  [1319053, 32770, 4993165, 28674],
 ])
 const STARS = WAY
 const draw = (lap: number) => floor(fract(sin(lap * 127.1) * 43758.5453) * 4)
@@ -640,7 +640,7 @@ const forestFloor = (albedo: vec3, height: number, up: number, grain: number) =>
 // ---- shader/atlas.ts
 const ATLAS_CORNER = vec2(-32, -32)
 const ATLAS_SPAN = vec2(64, 68)
-const atlas: Buffer = buffer({ once: true, size: [1680, 1840], filter: 'linear', float: 16 }, p => {
+const atlas: Buffer = buffer({ once: true, size: [1640, 1820], filter: 'linear', float: 16 }, p => {
   const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
   const e = 0.02
   let dx = 0
@@ -754,7 +754,7 @@ const personBody = (at: vec3, frame: number) => {
   if (frame > 6) {
     const cloth = max(max(abs(at.x - 28) - 27.3, abs(at.y - 80) - 16), abs(at.z) - 0.8)
     const cross = min(abs(at.x - 20), abs(at.y - 80))
-    return vec2(min(cloth, bone(at, vec3(0), vec3(0, 100, 0), 1.2, 1)), at.x < 1.5 ? 1 : cross < 2.5 ? 0 : cross < 5 ? 1 : 0.5)
+    return vec2(min(cloth, bone(at, vec3(0), vec3(0, 100, 0), 1.2, 1)), at.x < 1.5 ? 1 : cross < 4 ? 0.95 : 0.5)
   }
   const fishes = frame > 4 ? 1 : 0
   const a = frame * 1.55
@@ -768,29 +768,29 @@ const personBody = (at: vec3, frame: number) => {
     const knee = vec3(step * k * 0.6 + 4, 24, k * 4)
     dark = min(dark, min(bone(p, vec3(0, 46.5, k * 4), knee, 6, 5), bone(p, knee, vec3(step * k, 3, k * 4), 5, 4)))
   }
-  dark = min(dark, bone(p, vec3(-11, 57.31, 0), vec3(-10, 70, 0), 6, 6) + 40 * fishes)
   const cast = frame > 5 ? vec3(-50, 38, 0) : vec3(100, 40.5, 0)
-  dark = min(dark, fishes > 0.5 ? bone(p, vec3(hand - cast * 0.1), vec3(hand + cast), 1.1, 0.6) : bone(p, hand, vec3(hand + (frame > 3 ? vec3(2, 5, 0) : vec3(8, -50, 0))), 1, 1))
+  dark = min(dark, bone(p, hand, vec3(hand + cast * fishes), 1, 0.6))
   const elbow = vec3((vec3(1, 75, 7) + hand) * 0.5 + vec3(-4, -5, 2))
   const coated = joined(bone(p, hip, vec3(1, 75, 0), 8, 8), min(bone(p, vec3(1, 75, 7), elbow, 4, 3.5), bone(p, elbow, hand, 3.5, 3)), 3)
   const pale = bone(p, vec3(3, 90, 0), vec3(3, 91, 0), 5.5, 6)
-  const hat = joined(bone(p, vec3(2, 93, 0), vec3(2, 93, 0), 6.4, 6), bone(vec3(p.x, p.y * 2 - 93, p.z), vec3(2, 93, 0), vec3(3, 93, 0), 8.5, 8.5), 2)
+  const hat = bone(p, vec3(2, 93, 0), vec3(3, 93, 0), 7, 7)
   const d = min(min(dark, coated), min(pale, hat))
-  return vec2(d, d === dark ? 0.08 : d === coated ? 0.5 : d === hat ? (fishes > 0.5 ? 0.5 : 0.9) : 0.8)
+  return vec2(d, d === dark ? 0.08 : d === coated ? 0.5 : d === hat ? 0.9 : 0.8)
 }
 const crate = (p: vec3, c: vec3, h: vec3) => {
   const q = vec3(abs(p - c) - h)
   return max(q.x, max(q.y, q.z)) - 0.6
 }
-const boatBody = (at: vec3, turn: number, sails: number) => {
+const boatBody = (eye: vec3, turn: number, sails: number, oars: number) => {
   const side = sqrt(1 - turn * turn)
+  const at = vec3(eye.x, eye.y + 0.4 * oars * eye.z, eye.z)
   const p = vec3(at.x * side + at.z * turn, at.y, at.z * side - at.x * turn)
-  const L = mix(60, 40, sails)
+  const L = mix(60, 40, sails) - 10 * oars
   const u = clamp(p.x / L, -1, 1)
   const rail = mix(15, 9, sails) + 9 * u * u * (u > 0 ? 1.5 : 0.4)
   const beam = mix(19, 11, sails) * (1 - (u > 0 ? u * u * u : 0.3 * u * u)) * (0.62 + 0.38 * clamp(p.y / rail, 0, 1))
-  const hull = max(max(abs(p.z) - beam, max(p.y - rail, -6 - p.y)) * 0.75, abs(p.x + (1 - p.y / rail) * 5 * (u > 0 ? 1 : 0)) - L)
-  const inside = max(max(abs(p.z) - beam + 2.5, rail - 5 - p.y), abs(p.x) - L + 4)
+  const hull = max(max(abs(p.z) - beam, max(p.y - rail, 6 * oars - 6 - p.y)) * 0.75, abs(p.x + (1 - p.y / rail) * 5 * (u > 0 ? 1 : 0)) - L)
+  const inside = max(max(abs(p.z) - beam + 2.5, rail - 5 - 6 * oars - p.y), abs(p.x) - L + 4)
   let d = max(hull, -inside)
   let tone = p.y < 2.5 ? 0.05 : p.y > rail - 2.5 ? 0.95 : p.y > rail - 5 && inside < 1 ? 0.75 : 0.5
   if (sails > 0.5) {
@@ -802,12 +802,17 @@ const boatBody = (at: vec3, turn: number, sails: number) => {
     const rig = min(mast, bone(p, vec3(4, 14, 0), vec3(-33.3, 14, 0), 1, 0.8))
     tone = cloth < min(d, rig) ? 0.95 : rig < d ? 0.2 : tone
     d = min(d, min(cloth, rig))
+  } else if (oars > 0.5) {
+    const seat = max(max(min(abs(p.x), abs(abs(p.x) - 24)) - 2.5, abs(p.y - 10) - 1.2), abs(p.z) - beam + 1)
+    const oar = bone(vec3(p.x, p.y, abs(p.z)), vec3(-40, 13, 5), vec3(30, 13, 6), 1.4, 0.6)
+    tone = oar < min(seat, d) ? 0.95 : seat < d ? 0.6 : inside < 1 && p.y < rail - 1 ? 0.3 : tone * 0.8
+    d = min(d, min(seat, oar))
   } else {
     const house = crate(p, vec3(-27.3, 27.3, 0), vec3(12, 15, 10))
     const roof = crate(p, vec3(-25.7, 44.5, 0), vec3(15, 0.6, 12))
-    const rig = min(min(bone(p, vec3(-27.3, 40.5, 0), vec3(-27.3, 70, 0), 1.2, 0.8), bone(p, vec3(18, 12, 0), vec3(18, 57.31, 0), 1.4, 0.9)), bone(p, vec3(18, 57.2958, 0), vec3(57.31, 27.3, 0), 0.5, 0.5))
-    const glass = p.y > 31 && p.y < 38 && fract((p.x + abs(p.z)) * 0.13) > 0.25 ? 0.05 : 0.93
-    tone = roof < min(d, house) ? 0.5 : house < d ? glass : tone
+    const rig = min(bone(p, vec3(-27.3, 40.5, 0), vec3(-27.3, 70, 0), 1.2, 0.8), bone(p, vec3(18, 12, 0), vec3(18, 57.31, 0), 1.2, 0.8))
+    const glass = p.y > 31 && p.y < 38 ? 0.05 : 0.95
+    tone = min(roof, house) < d ? glass : tone
     tone = rig < min(d, min(house, roof)) ? 0.6 : tone
     d = min(d, min(min(house, roof), rig))
   }
@@ -823,15 +828,15 @@ const bodyAt = (p: vec3, row: number, frame: number) => {
     const a = frame * 0.9
     return eagleBody(p, frame > 6 ? 0.15 : sin(a), frame > 6 ? 0.12 : sin(a - 0.9))
   }
-  return vec2(row < 7 ? personBody(p, frame) : boatBody(p, (frame - 3.5) * 0.28, row > 7 ? 1 : 0))
+  return vec2(row < 7 ? personBody(p, frame) : boatBody(p, (frame - 3.5) * 0.28, row > 7 && row < 9 ? 1 : 0, row > 8 ? 1 : 0))
 }
 const coatOf = (p: vec3, row: number, frame: number) => coat(p, buildOf(row), foxOf(row), row < 1 && frame > 5 ? 1 : 0)
 
 // ---- shader/plates.ts
 const PLATE = vec2(150, 72)
-const PLATES = vec2(1200, 648)
+const PLATES = vec2(1200, 720)
 const DOTS = 65
-const cornerOf = (row: number) => vec2(-1.25, row > 4 && row < 6 ? -0.5 : row > 5 && row < 7 ? -0.02 : -0.06)
+const cornerOf = (row: number) => vec2(-1.25, (row > 4 && row < 6) || row > 8 ? -0.5 : row > 5 && row < 7 ? -0.02 : -0.06)
 const plateAt = (cell: vec2) => {
   const row = floor(cell.y / PLATE.y)
   const frame = floor(cell.x / PLATE.x)
@@ -860,7 +865,7 @@ const plateAt = (cell: vec2) => {
 // ---- shader/heights.ts
 const HEIGHTS_SIZE = vec2(1200, 1280)
 const HEIGHTS_STEP = ATLAS_SPAN.x / 1200
-const heights: Buffer = buffer({ once: true, size: [1200, 1928], float: 16, filter: 'linear' }, p => {
+const heights: Buffer = buffer({ once: true, size: [1200, 2000], float: 16, filter: 'linear' }, p => {
   if (p.cell.y > HEIGHTS_SIZE.y - 0.5) {
     return plateAt(vec2(p.cell - vec2(0, HEIGHTS_SIZE.y)))
   }
@@ -884,7 +889,7 @@ const heights: Buffer = buffer({ once: true, size: [1200, 1928], float: 16, filt
   return vec4(eighths, three, two - eighths, four)
 })
 const heightsAt = (xz: vec2) => {
-  const wide = vec4(heights.sample(vec2(((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE) * vec2(1, 1280 / 1928)), 0))
+  const wide = vec4(heights.sample(vec2(((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE) * vec2(1, 1280 / 2000)), 0))
   return vec4(mix(vec3(PLAIN), vec3(wide.x + wide.z, wide.yw), mapped(xz)), 0)
 }
 
@@ -1752,7 +1757,8 @@ const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) =>
   const slope = vec2(up.y + up.wz * (at.zw - abs(q)) - p.y)
   const roofed = up.z + up.w > 0 ? 1 : 0
   const high = roofed * min(up.w > 0 ? slope.x : 9, up.z > 0 ? slope.y : 9) + 9 * (1 - roofed)
-  const tiled = high < 0.004 ? 1 : 0
+  const deck = quay && p.y > 0.099
+  const tiled = high < 0.004 || deck ? 1 : 0
   const alongX = tiled > 0.5 ? (up.w > 0 && (up.z < 0.01 || slope.x < slope.y) ? 1 : 0) : wall.x > wall.y ? 1 : 0
   const steep = max(up.z, up.w)
   const facing = vec3(normalize(vec3(alongX * sign(q.x), 0, (1 - alongX) * sign(q.y)) * (tiled > 0.5 ? steep : 1) + vec3(0, tiled, 0)))
@@ -1771,15 +1777,15 @@ const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) =>
   const inside = roofed > 0.5 || (abs((cell + 0.5) * gap) < width - 0.05 && up.x < 0.7) && !quay ? 0 : 1
   col = vec3(mix(col, trim, fill(pane - 0.008 + inside, e)))
   col = vec3(mix(col, LAMP, fill(pane + inside, e)))
-  const door = up.x < 0 && (church ? roofed > 0.5 && at.w < 0.12 : roofed < 0.5 && alongX < 0.5) ? 0 : 1
+  const door = up.x < 0 && (church ? roofed > 0.5 && at.w < 0.12 : roofed < 0.5 && alongX < 0.5 && !quay) ? 0 : 1
   col = vec3(mix(col, WOOD, fill(box(vec2(u, p.y - 0.1), vec2(0), vec2(0.03, 0.08)) + door, e)))
   const pile = posts ? 0.15 + smoothstep(0.62, 0.7, abs(fract(u * 9) * 2 - 1)) : 1
-  col = vec3(mix(col, STONE * pile * (posts ? 0.35 : 0.8), min(fill(p.y - (quay ? 0.07 : 0.03), e) + (!church && !quay && up.x > 0 && roofed < 0.5 ? 1 : 0), 1)))
-  const deep = mix(1, 0.55, smoothstep(0.09, 0, up.y - p.y) * (1 - roofed)) * mix(0.7, 1, smoothstep(0, 0.12, p.y))
+  col = vec3(mix(col, STONE * pile * (posts ? 0.5 : 0.8), min(fill(p.y - (quay ? 0.07 : 0.03), e) + (!church && !quay && up.x > 0 && roofed < 0.5 ? 1 : 0), 1)))
+  const deep = mix(1, 0.55, smoothstep(0.09, 0, up.y - p.y) * (quay ? 0 : 1 - roofed)) * mix(0.7, 1, smoothstep(0, 0.12, p.y))
   const laid = vec3(mix(mix(SLATE, TURF, pose.x > 1.5 && pose.x < 2.5 ? 1 : 0), WOOD * 0.55, church ? 1 : 0))
   const roof = vec3(COLD > 0.6 ? vec3(0.72, 0.75, 0.8) : laid * (worn - 0.25 * fine * fract(p.y * 30)))
-  col = vec3(tiled > 0.5 ? roof : col * deep)
-  return { own: vec3(col), cover: cov, far: met.x, facing: vec3(facing.x * pose.y - facing.z * pose.z, facing.y, facing.x * pose.z + facing.z * pose.y) }
+  col = vec3(tiled > 0.5 && !deck ? roof : col * deep)
+  return { own: vec3(col), cover: cov * (quay && p.y < 0.07 ? 0.3 + pile : 1), far: met.x, facing: vec3(facing.x * pose.y - facing.z * pose.z, facing.y, facing.x * pose.z + facing.z * pose.y) }
 }
 
 // ---- shader/boats.ts
@@ -1787,7 +1793,7 @@ const sail = (i: number) => {
   const way = i > 1.5 ? -1 : 1
   const turn = way * T * (0.03 + 0.008 * i) + i * 2.15
   const r = vec2(1.5 - 0.3 * i, 0.8 - 0.15 * i)
-  const at = vec3(-2.6 + 0.25 * i + r.x * cos(turn), WATER + 0.002 * sin(T * 1.7 + i * 2), 9 + r.y * sin(turn))
+  const at = vec3(-2.6 + 0.25 * i + r.x * cos(turn), WATER + 0.002 * sin(T * 1.7 + i * 2), 8.85 + r.y * sin(turn))
   return vec4(at, turn)
 }
 const sailing = (i: number, turn: number) => vec2(vec2(-(1.5 - 0.3 * i) * sin(turn), (0.8 - 0.15 * i) * cos(turn)) * (i > 1.5 ? -1 : 1))
@@ -1795,26 +1801,27 @@ const sailing = (i: number, turn: number) => vec2(vec2(-(1.5 - 0.3 * i) * sin(tu
 // ---- shader/roster.ts
 const CAST = 55
 const cardOf = (k: number) =>
-  vec4(k > 7 ? vec4(-0.42, 0.42, -0.6, 1.02) : k > 6 ? vec4(-0.65, 0.65, -0.35, 0.74) : k > 5 ? vec4(-0.5, 1.4, -0.02, 1.05) : k > 4 ? vec4(-1, 1, -0.45, 0.58)
+  vec4(k > 8 ? vec4(-0.6, 0.6, -0.3, 0.45) : k > 7 ? vec4(-0.42, 0.42, -0.6, 1.02) : k > 6 ? vec4(-0.65, 0.65, -0.35, 0.74) : k > 5 ? vec4(-0.5, 1.4, -0.02, 1.05) : k > 4 ? vec4(-1, 1, -0.45, 0.58)
     : k % 2 > 0.5 ? vec4(-1.2, 0.85, -0.25, 0.8) : vec4(-0.75, 0.9, -0.25, 1.1))
 const beside = (x: number, off: number) => vec4(x, roadZ(x) + off, vec2(normalize(vec2(0.2, roadZ(x + 0.1) - roadZ(x - 0.1)))))
 const homeOf = (i: number) => {
   const j = i - 22
   const luck = fract(i * 0.37)
-  const round = 3.14159 + 0.36 * (i - 34) + (i > 36 ? 0.62 : 0)
+  const round = 3.14159 + 0.36 * (i - 34) + (i > 36 ? 0.9 : 0)
   const out = vec2(cos(round), sin(round))
   return vec4(i < 29 ? beside(-2.78 + 0.37 * j + (j > 3 ? 0.12 : 0), 0.15 + 0.03 * luck)
     : i < 34 ? beside(-2.6 + 0.36 * (j - 7) + (j > 8 ? 0.14 : 0), -0.16 - 0.03 * luck)
     : i < 40 ? vec4(HEADLAND.xy + HEADLAND.zw * out * 0.93, out)
     : i < 41 ? vec4(-1.2, 11.5, 0.95, 0.31)
     : i < 47 ? beside(3 + 0.36 * (i - 41), 0.17 - 0.34 * (i % 2))
-    : i < 48 ? vec4(-1.7, 10.2, 1, 0) : i < 49 ? vec4(-1.4, 10.0, 0, 1) : i < 50 ? vec4(-2.15, 10.35, 0.2, 0.985)
-    : vec4(i < 52 ? vec2(-1.5 + 0.16 * (i - 50), 9.93) : vec2(-2 + 0.23 * (i - 52), 10.07), i < 52 ? 0.12 : 1, i < 52 ? 1 : 0.06))
+    : i < 48 ? vec4(-2.15, 10.35, 0.2, 0.985) : i < 49 ? vec4(-1.95, 10, 1, 0)
+    : i < 50 ? vec4(-1.6, 10, 0.5, -0.866) : vec4(-1.7, 9.75, 1, 0))
 }
 
 // ---- shader/cast.ts
 const cast = (i: number) => {
-  const home = vec4(homeOf(i))
+  const rowed = i > 50 && i < 53 ? 1 : 0
+  const home = vec4(homeOf(i - 2 * rowed) + vec4(0.13, -0.08, 0, 0) * rowed)
   let xz = vec2(0)
   let lift = 0
   let floor0 = -9
@@ -1877,7 +1884,7 @@ const cast = (i: number) => {
   } else if (i < 10) {
     xz = vec2(HUT)
     scale = 0.13
-    kind = 9
+    kind = 10
     pose = vec4(0, 0.9, 0.44, 0)
   } else if (i < 13) {
     const k = i - 10
@@ -1894,13 +1901,13 @@ const cast = (i: number) => {
     pose = vec4(7, 7, 0, 0)
     hide = FLAG <= 0
   } else if (i < 16) {
-    xz = vec2(i < 15 ? vec2(-1.4, 9.8) : vec2(-1.62, 10.2))
-    floor0 = WATER + 0.025
-    dir = vec2(i < 15 ? 1 : -1, -0.35)
+    xz = vec2(4.8 - 0.45 * i, 9.75)
+    floor0 = WATER + 0.045
+    dir = vec2(29 - 2 * i, -0.3)
     scale = 0.042
     kind = 6
     const c = fract((T + 6 * (i - 14)) / 16)
-    pose = vec4(5, 6, smoothstep(0.8, 0.84, c) * (1 - smoothstep(0.88, 0.9, c)), i < 15 ? 1 : 2)
+    pose = vec4(5, 6, smoothstep(0.8, 0.84, c) * (1 - smoothstep(0.88, 0.9, c)), i - 13)
   } else if (i < 20) {
     const k = i - 16
     const a = T * 0.06 - k * 0.17
@@ -1934,23 +1941,22 @@ const cast = (i: number) => {
     beast = 1
     stride = (dir.x < 0 ? -1 : 1) * xz.x * 30
     hide = COLD > 0.9
-  } else if (i > 49) {
+  } else if (i > 50 || (i > 47 && i < 49)) {
     const way = T * 0.03
-    air = vec3(i > 52 ? vec2(2.4 + 1.5 * cos(way), riverZ(2.4 + 1.5 * cos(way)) + 0.2 * sin(way)) : home.xy, 0).xzy + vec3(0, WATER + 0.002 * sin(T * 1.3 + i), 0)
+    air = vec3(i > 52 ? vec2(2.4 + 1.5 * cos(way), riverZ(2.4 + 1.5 * cos(way)) + 0.2 * sin(way)) : home.xy, 0).xzy + vec3(0, WATER + 0.002 * sin(T * 1.7 + i * 2), 0)
     flies = true
-    dir = vec2(i > 52 ? vec2(-1.5 * sin(way), 0.2 * cos(way)) : home.zw)
-    scale = 0.16
-    kind = 7
+    dir = vec2(i > 52 ? vec2(-sin(way), 0.2 * cos(way)) : home.zw)
+    scale = 0.16 - 0.04 * rowed
+    kind = 7 + 2 * rowed
     pose = vec4(0, 0, 0, i % 3)
-    hide = COLD > 0.985 && i > 52
   } else {
     const luck = fract(i * 0.37)
     const cabin = i > 33 && i < 40
     xz = vec2(home.xy)
-    kind = 9
-    scale = i > 46 ? (i < 49 ? 0.49 : 0.16) : i > 39 && i < 41 ? 0.26 : cabin ? 0.13 + 0.02 * luck : 0.15 + 0.03 * luck
-    floor0 = i > 46 && i < 49 ? WATER - 0.004 : WATER + 0.02
-    pose = vec4(i > 39 && i < 41 ? 7 : i > 46 ? (i < 49 ? 8 : 3) : cabin ? 10 : luck < 0.5 ? 0 : luck < 0.8 ? 1 : luck < 0.9 ? 2 : 3, home.zw, 0)
+    kind = 10
+    scale = i > 46 ? (i > 48 ? 0.49 : 0.16) : i > 39 && i < 41 ? 0.26 : cabin ? 0.14 : 0.15 + 0.03 * luck
+    floor0 = i > 48 ? WATER - 0.004 : WATER + 0.02
+    pose = vec4(i > 39 && i < 41 ? 7 : i > 46 ? (i > 48 ? 8 : 3) : cabin ? 10 : luck < 0.5 ? 0 : luck < 0.8 ? 1 : luck < 0.9 ? 2 : 3, home.zw, 0)
   }
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))
   const fore = vec4(heightsAt(vec2(xz + reach))).x
@@ -1974,7 +1980,7 @@ const dyed = (row: number, tone: number, hue: number) => {
 }
 
 // ---- shader/sketch.ts
-const CLOSEST = (0.1 + 0.06 * PARKED) * min(1, size.x / (1.5 * size.y))
+const CLOSEST = (0.09 + 0.07 * PARKED) * min(1, size.x / (1.5 * size.y))
 const sketch = (spot: Spot, behind: vec4, look: vec3) => {
   const depth = spot.a.z
   const kind = floor(spot.a.w + 0.0001)
@@ -1987,7 +1993,7 @@ const sketch = (spot: Spot, behind: vec4, look: vec3) => {
   let own = vec3(0)
   let cover = 0
   let facing = vec3(0, 1, 0)
-  if (kind > 8.5 && kind < 11.5) {
+  if (kind > 9.5 && kind < 11.5) {
     const side = vec2(vec2(THROWN.y, -THROWN.x) / length(THROWN) * p.x + THROWN * p.y)
     const solid = building(vec3(flat > 0.5 ? vec3(side.x, 0, side.y) : RIGHT * p.x + vec3(0, p.y, 0)), vec3(flat > 0.5 ? vec3(-THROWN.x, 1, -THROWN.y) : look / dot(look, AHEAD)), e, b, flat)
     own = vec3(solid.own)
@@ -1997,7 +2003,9 @@ const sketch = (spot: Spot, behind: vec4, look: vec3) => {
   } else {
     const row = kind - 20 * flat * (kind > 19.5 ? 1 : 0)
     const beast = row < 4.5 ? 1 : 0
-    const afloat = row > 6.5 && p.y < 0 ? 1 : 0
+    const wet = row > 6.5 && p.y < 0 ? 1 : 0
+    const rowed = row > 8.5 ? 1 : 0
+    const afloat = wet * (1 - rowed)
     const tip = b.w * beast * (1 - flat)
     const at = vec2(afloat > 0.5 ? vec2(p.x + 0.02 * sin(p.y * 70 + T * 3), p.y * -1.4) : vec2(p.x + p.y * tip, p.y - p.x * tip))
     const seen = vec4(plate(at, row, abs(b.x) - 1, b.y, b.z, e + flat * (0.03 + 0.12 * max(p.y, 0)) + 0.03 * afloat))
@@ -2006,8 +2014,8 @@ const sketch = (spot: Spot, behind: vec4, look: vec3) => {
     own = vec3(dyed(row, seen.z / w, beast > 0.5 ? 0 : b.w) * (1 - 0.35 * afloat))
     own = vec3(own * (0.62 + 0.38 * smoothstep(-0.7, 0.3, n.y)))
     facing = vec3(RIGHT * n.x * (b.x < 0 ? -1 : 1) + vec3(0, n.y, 0) - AHEAD * sqrt(max(1 - dot(n, n), 0)))
-    cover = flat > 0.5 ? max(seen.w * CAST_SHADE, 0.4 * smoothstep(1, 0, length(vec2(p.x / 0.5, p.y / 0.14)))) : seen.w * (1 - afloat * (1 - 0.5 * smoothstep(0.7, 0, at.y) * (1 - COLD)))
-    ground = depth - (row > 6.5 ? 0.2 + 0.12 * depth * afloat : 0.5)
+    cover = flat + rowed > 0.5 ? max(seen.w * mix(1, CAST_SHADE, flat), 0.4 * smoothstep(1, 0, length(vec2(p.x / 0.5, p.y / 0.14)))) : seen.w * (1 - afloat * (1 - 0.5 * smoothstep(0.7, 0, at.y) * (1 - COLD)))
+    ground = depth - (row > 6.5 ? 0.2 + 0.12 * depth * wet : 0.5)
   }
   const clear = smoothstep(CLOSEST, CLOSEST - 0.01, scale / depth) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.02, 0.02, ground - behind.x))
   return { own, cover: clamp(cover, 0, 1) * clear, facing, lying: flat }
@@ -2020,8 +2028,8 @@ const PLACED = CAST + SHADOWS
 const placed = (vertex: number, instance: number) => {
   const flat = instance < SHADOWS
   const n = instance - BUILDINGS
-  const who = cast(!flat ? instance - SHADOWS : n < -2 ? instance + 22 : n < -1 ? 49 : n < 0 ? 9 : n < 5.5 ? n + 16 : n < 9.5 ? n - 1 : 54)
-  const built = who.kind > 8.5
+  const who = cast(!flat ? floor((instance - SHADOWS + 5.5) % CAST) : n < -1 ? instance + 22 : n < 0 ? 9 : n < 5.5 ? n + 16 : n < 9.5 ? n - 1 : 54)
+  const built = who.kind > 9.5
   const boat = who.kind > 6.5 && !built
   const church = built && abs(who.pose.x - 7) < 0.5 ? 1 : 0
   const thrown = vec2(vec2(THROWN.y, -THROWN.x) / length(THROWN))
@@ -2029,9 +2037,9 @@ const placed = (vertex: number, instance: number) => {
   const across = vec2(flat ? vec2(built ? thrown : go) : RIGHT.xz)
   const long = dot(across, vec2(who.pose.yz))
   const deep = dot(across, vec2(-who.pose.z, who.pose.y))
-  const half = (0.5 + 0.14 * church) * abs(long) + 0.34 * abs(deep)
-  const annex = -0.2 * long - 0.3 * deep
   const quay = abs(who.pose.x - 8) < 0.5 ? 1 : 0
+  const half = (0.5 + 0.14 * church + 0.07 * quay) * abs(long) + 0.34 * abs(deep)
+  const annex = -0.2 * long - 0.3 * deep
   const card = vec4(built ? vec4(min(-half, annex - 0.24), max(half, annex + 0.24), flat ? -0.25 : -0.17, (flat ? 0.5 : 0.58) + 0.92 * church - 0.44 * quay) : flat ? vec4(cardOf(who.kind).xy, -0.14, 0.95) : vec4(cardOf(who.kind)))
   const side = dot(go, vec2(RIGHT.xz))
   const mid = vec3(who.at - EYE)
@@ -2176,7 +2184,7 @@ const grade = (col: vec3, uv: vec2, rd: vec3, air: vec3) => {
 
 // ---- shader/crowd.ts
 const crowd = shapes(
-  { count: 4, instances: PLACED, cover: 0.17, draw: 'strip', blend: 'over' },
+  { count: 4, instances: PLACED, cover: 0.16, draw: 'strip', blend: 'over' },
   (vertex, instance) => {
     const who = placed(vertex, instance)
     return {

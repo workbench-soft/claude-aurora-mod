@@ -63,7 +63,7 @@ export const HEADLAND = vec4(-1.75, 10.92, 1.32, 0.74)
 /** How far out on the headland a spot is: 0 in its middle, about 1 at the water, with a ragged edge of small coves. */
 export const outOnHeadland = (p: vec2) =>
   length(vec2((p - HEADLAND.xy) / HEADLAND.zw)) + 0.05 * sin(p.x * 7 + p.y * 5)
-/** The land with the valleys carved in it, under the water too. The headland rises gently from its quay to the slope behind. */
+/** The land with the valleys carved in it, under the water too. The headland rises gently from its pier to the slope behind. */
 export const bed = (p: vec2, detail: number) =>
   mix(mix(dry(p, detail), WATER - 0.06, valley(p)), 0.31 + 0.27 * smoothstep(10.35, 11.75, p.y), smoothstep(1.2, 0.8, outOnHeadland(p)))
 /** The water's level along the valleys, and far under the land elsewhere. */

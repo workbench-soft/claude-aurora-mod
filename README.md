@@ -20,10 +20,10 @@ living mountain scene behind the chat and adds a session dashboard.
 - **Life in every view** boats sail round the lake. An eagle sometimes sweeps
   past close to the camera. On the lake's far shore a fishing village stands on a low
   headland: red, ochre and white houses along a gravel road, red cabins on posts at the
-  water, a quay with fishing boats, hay fields and a stave church like Borgund's
+  water, a wooden pier with rowing boats, hay fields and a stave church like Borgund's
   (`specs/village.md`). A farm stands east on the same road. Three rams graze over the
   road, a bear walks the water's edge, a snow leopard prowls the slope at the lake's east
-  end, a wolf pack trots by the farm and two foxes hunt mice. Fishers cast from the quay.
+  end, a wolf pack trots by the farm and two foxes hunt mice. Fishers cast from the pier.
   The buildings are solids that turn with the camera, and the beasts, people and boats are
   pictures of 3D bodies. By day they throw soft shadows away from the sun
   (`specs/buildings.md`). Three climbers leave their hut, climb the left summit over six

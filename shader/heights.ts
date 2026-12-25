@@ -14,7 +14,7 @@ export const HEIGHTS_SIZE = vec2(1200, 1280)
 /** One point of the map, in world units. */
 export const HEIGHTS_STEP = ATLAS_SPAN.x / 1200
 
-export const heights: Buffer = buffer({ once: true, size: [1200, 1928], float: 16, filter: 'linear' }, p => {
+export const heights: Buffer = buffer({ once: true, size: [1200, 2000], float: 16, filter: 'linear' }, p => {
   if (p.cell.y > HEIGHTS_SIZE.y - 0.5) {
     return plateAt(vec2(p.cell - vec2(0, HEIGHTS_SIZE.y)))
   }
@@ -42,7 +42,7 @@ export const heights: Buffer = buffer({ once: true, size: [1200, 1928], float: 1
 
 /** The reaches are centred half a point past their own point: read them there. Past the map, the level plain. */
 export const heightsAt = (xz: vec2) => {
-  const wide = vec4(heights.sample(vec2(((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE) * vec2(1, 1280 / 1928)), 0))
+  const wide = vec4(heights.sample(vec2(((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE) * vec2(1, 1280 / 2000)), 0))
 
   return vec4(mix(vec3(PLAIN), vec3(wide.x + wide.z, wide.yw), mapped(xz)), 0)
 }

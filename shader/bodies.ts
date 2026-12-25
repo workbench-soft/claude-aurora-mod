@@ -1,7 +1,7 @@
 // The bodies of the beasts, the eagle, the people and the boats, each modelled once in 3D from rounded limbs. `plates` draws them
 // into a sheet of small pictures on the first frame. A body is about 1 long and seen from its side: x forward, y up from the ground,
 // z toward the eye. All sizes are in hundredths, since a shader holds only so many bits of numbers and whole ones are small.
-// Kinds: 0 a ram, 1 the snow leopard, 2 a wolf, 3 a fox, 4 the bear, 5 an eagle, 6 the people and the flag, 7 a fishing boat, 8 a sailing boat.
+// Kinds: 0 a ram, 1 the snow leopard, 2 a wolf, 3 a fox, 4 the bear, 5 an eagle, 6 the people and the flag, 7 a fishing boat, 8 a sailing boat, 9 a rowing boat.
 import { abs, atan, clamp, dot, floor, fract, length, max, min, mix, sin, smoothstep, sqrt, step, vec2, vec3, vec4 } from 'claude-code/shader'
 import { noise2 } from './noise'
 
@@ -114,13 +114,13 @@ const eagleBody = (p: vec3, beat: number, late: number) => {
 }
 
 /** The people and the flag, by `frame`: 0 to 3 a climber's steps, 4 one waving, 5 a fisher at rest, 6 one casting, 7 the flag. x the distance, y the tone:
- * dark for trousers, boots and packs, the jacket's color in the middle, pale for skin and helmets. */
+ * dark for trousers and boots, the jacket's color in the middle, pale for skin and helmets. */
 const personBody = (at: vec3, frame: number) => {
   if (frame > 6) {
     const cloth = max(max(abs(at.x - 28) - 27.3, abs(at.y - 80) - 16), abs(at.z) - 0.8)
     const cross = min(abs(at.x - 20), abs(at.y - 80))
 
-    return vec2(min(cloth, bone(at, vec3(0), vec3(0, 100, 0), 1.2, 1)), at.x < 1.5 ? 1 : cross < 2.5 ? 0 : cross < 5 ? 1 : 0.5)
+    return vec2(min(cloth, bone(at, vec3(0), vec3(0, 100, 0), 1.2, 1)), at.x < 1.5 ? 1 : cross < 4 ? 0.95 : 0.5)
   }
   const fishes = frame > 4 ? 1 : 0
   const a = frame * 1.55
@@ -135,18 +135,16 @@ const personBody = (at: vec3, frame: number) => {
     const knee = vec3(step * k * 0.6 + 4, 24, k * 4)
     dark = min(dark, min(bone(p, vec3(0, 46.5, k * 4), knee, 6, 5), bone(p, knee, vec3(step * k, 3, k * 4), 5, 4)))
   }
-  // The climber's pack, the axe and the rod.
-  dark = min(dark, bone(p, vec3(-11, 57.31, 0), vec3(-10, 70, 0), 6, 6) + 40 * fishes)
+  // The fisher's rod.
   const cast = frame > 5 ? vec3(-50, 38, 0) : vec3(100, 40.5, 0)
-  dark = min(dark, fishes > 0.5 ? bone(p, vec3(hand - cast * 0.1), vec3(hand + cast), 1.1, 0.6) : bone(p, hand, vec3(hand + (frame > 3 ? vec3(2, 5, 0) : vec3(8, -50, 0))), 1, 1))
+  dark = min(dark, bone(p, hand, vec3(hand + cast * fishes), 1, 0.6))
   const elbow = vec3((vec3(1, 75, 7) + hand) * 0.5 + vec3(-4, -5, 2))
   const coated = joined(bone(p, hip, vec3(1, 75, 0), 8, 8), min(bone(p, vec3(1, 75, 7), elbow, 4, 3.5), bone(p, elbow, hand, 3.5, 3)), 3)
   const pale = bone(p, vec3(3, 90, 0), vec3(3, 91, 0), 5.5, 6)
-  // A helmet or a sou'wester with a brim.
-  const hat = joined(bone(p, vec3(2, 93, 0), vec3(2, 93, 0), 6.4, 6), bone(vec3(p.x, p.y * 2 - 93, p.z), vec3(2, 93, 0), vec3(3, 93, 0), 8.5, 8.5), 2)
+  const hat = bone(p, vec3(2, 93, 0), vec3(3, 93, 0), 7, 7)
   const d = min(min(dark, coated), min(pale, hat))
 
-  return vec2(d, d === dark ? 0.08 : d === coated ? 0.5 : d === hat ? (fishes > 0.5 ? 0.5 : 0.9) : 0.8)
+  return vec2(d, d === dark ? 0.08 : d === coated ? 0.5 : d === hat ? 0.9 : 0.8)
 }
 
 /** Distance to a box round `c`, `h` its half size. */
@@ -155,18 +153,20 @@ const crate = (p: vec3, c: vec3, h: vec3) => {
 
   return max(q.x, max(q.y, q.z)) - 0.6
 }
-/** A boat turned about the upright, `turn` how far its bow points toward the eye, -1 to 1, and toward +x at 0: a fishing boat with its wheelhouse aft, or with `sails` a small sloop.
+/** A boat turned about the upright, `turn` how far its bow points toward the eye, -1 to 1, and toward +x at 0: a fishing boat with its wheelhouse aft, with `sails` a small sloop, or with `oars`
+ * an open rowing boat, seen a little from above so its seats and oars show.
  * x the distance, y the tone: dark for windows and tyres, the hull's color in the middle, pale for the house, the deck and the sails. */
-const boatBody = (at: vec3, turn: number, sails: number) => {
+const boatBody = (eye: vec3, turn: number, sails: number, oars: number) => {
   const side = sqrt(1 - turn * turn)
+  const at = vec3(eye.x, eye.y + 0.4 * oars * eye.z, eye.z)
   const p = vec3(at.x * side + at.z * turn, at.y, at.z * side - at.x * turn)
-  const L = mix(60, 40, sails)
+  const L = mix(60, 40, sails) - 10 * oars
   // The sides swell amidships, meet at the bow and flare toward the rail; the rail sweeps up to the bow.
   const u = clamp(p.x / L, -1, 1)
   const rail = mix(15, 9, sails) + 9 * u * u * (u > 0 ? 1.5 : 0.4)
   const beam = mix(19, 11, sails) * (1 - (u > 0 ? u * u * u : 0.3 * u * u)) * (0.62 + 0.38 * clamp(p.y / rail, 0, 1))
-  const hull = max(max(abs(p.z) - beam, max(p.y - rail, -6 - p.y)) * 0.75, abs(p.x + (1 - p.y / rail) * 5 * (u > 0 ? 1 : 0)) - L)
-  const inside = max(max(abs(p.z) - beam + 2.5, rail - 5 - p.y), abs(p.x) - L + 4)
+  const hull = max(max(abs(p.z) - beam, max(p.y - rail, 6 * oars - 6 - p.y)) * 0.75, abs(p.x + (1 - p.y / rail) * 5 * (u > 0 ? 1 : 0)) - L)
+  const inside = max(max(abs(p.z) - beam + 2.5, rail - 5 - 6 * oars - p.y), abs(p.x) - L + 4)
   let d = max(hull, -inside)
   let tone = p.y < 2.5 ? 0.05 : p.y > rail - 2.5 ? 0.95 : p.y > rail - 5 && inside < 1 ? 0.75 : 0.5
   if (sails > 0.5) {
@@ -178,12 +178,18 @@ const boatBody = (at: vec3, turn: number, sails: number) => {
     const rig = min(mast, bone(p, vec3(4, 14, 0), vec3(-33.3, 14, 0), 1, 0.8))
     tone = cloth < min(d, rig) ? 0.95 : rig < d ? 0.2 : tone
     d = min(d, min(cloth, rig))
+  } else if (oars > 0.5) {
+    // Three seats across, and the oars laid along them.
+    const seat = max(max(min(abs(p.x), abs(abs(p.x) - 24)) - 2.5, abs(p.y - 10) - 1.2), abs(p.z) - beam + 1)
+    const oar = bone(vec3(p.x, p.y, abs(p.z)), vec3(-40, 13, 5), vec3(30, 13, 6), 1.4, 0.6)
+    tone = oar < min(seat, d) ? 0.95 : seat < d ? 0.6 : inside < 1 && p.y < rail - 1 ? 0.3 : tone * 0.8
+    d = min(d, min(seat, oar))
   } else {
     const house = crate(p, vec3(-27.3, 27.3, 0), vec3(12, 15, 10))
     const roof = crate(p, vec3(-25.7, 44.5, 0), vec3(15, 0.6, 12))
-    const rig = min(min(bone(p, vec3(-27.3, 40.5, 0), vec3(-27.3, 70, 0), 1.2, 0.8), bone(p, vec3(18, 12, 0), vec3(18, 57.31, 0), 1.4, 0.9)), bone(p, vec3(18, 57.2958, 0), vec3(57.31, 27.3, 0), 0.5, 0.5))
-    const glass = p.y > 31 && p.y < 38 && fract((p.x + abs(p.z)) * 0.13) > 0.25 ? 0.05 : 0.93
-    tone = roof < min(d, house) ? 0.5 : house < d ? glass : tone
+    const rig = min(bone(p, vec3(-27.3, 40.5, 0), vec3(-27.3, 70, 0), 1.2, 0.8), bone(p, vec3(18, 12, 0), vec3(18, 57.31, 0), 1.2, 0.8))
+    const glass = p.y > 31 && p.y < 38 ? 0.05 : 0.95
+    tone = min(roof, house) < d ? glass : tone
     tone = rig < min(d, min(house, roof)) ? 0.6 : tone
     d = min(d, min(min(house, roof), rig))
   }
@@ -207,7 +213,7 @@ export const bodyAt = (p: vec3, row: number, frame: number) => {
     return eagleBody(p, frame > 6 ? 0.15 : sin(a), frame > 6 ? 0.12 : sin(a - 0.9))
   }
 
-  return vec2(row < 7 ? personBody(p, frame) : boatBody(p, (frame - 3.5) * 0.28, row > 7 ? 1 : 0))
+  return vec2(row < 7 ? personBody(p, frame) : boatBody(p, (frame - 3.5) * 0.28, row > 7 && row < 9 ? 1 : 0, row > 8 ? 1 : 0))
 }
 /** The tone of a beast's coat where the ray met it. */
 export const coatOf = (p: vec3, row: number, frame: number) => coat(p, buildOf(row), foxOf(row), row < 1 && frame > 5 ? 1 : 0)

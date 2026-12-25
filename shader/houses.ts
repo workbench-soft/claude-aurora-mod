@@ -1,7 +1,7 @@
 // The buildings as solids: the houses by the lake and the river, the climbers' hut and the stave churches. Each is a few boxes,
 // some under a pitched roof, and a pixel shows the first one its line of sight meets. So a building turns with the camera,
 // each face takes the sun by the way it looks, and the same solids throw the shadow. All sizes are in the building's own length.
-// The pose's x picks one: 0 a red house, 1 a white one, 2 an ochre one, 3 a shed of bare boards, 7 the stave church, 8 the quay, and 10 a red cabin on posts.
+// The pose's x picks one: 0 a red house, 1 a white one, 2 an ochre one, 3 a shed of bare boards, 7 the stave church, 8 a length of the pier, and 10 a red cabin on posts.
 import { abs, dot, floor, fract, max, min, mix, normalize, sign, sin, smoothstep, step, vec2, vec3, vec4 } from 'claude-code/shader'
 import { box, DRIFTWOOD, FALU, fill, LAMP, LIME, OCHRE, oneOf, SLATE, STONE, TURF, WOOD } from './figure'
 import { SOLID_ROW, SOLIDS } from './pines'
@@ -67,7 +67,8 @@ export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: num
   const slope = vec2(up.y + up.wz * (at.zw - abs(q)) - p.y)
   const roofed = up.z + up.w > 0 ? 1 : 0
   const high = roofed * min(up.w > 0 ? slope.x : 9, up.z > 0 ? slope.y : 9) + 9 * (1 - roofed)
-  const tiled = high < 0.004 ? 1 : 0
+  const deck = quay && p.y > 0.099
+  const tiled = high < 0.004 || deck ? 1 : 0
   const alongX = tiled > 0.5 ? (up.w > 0 && (up.z < 0.01 || slope.x < slope.y) ? 1 : 0) : wall.x > wall.y ? 1 : 0
   const steep = max(up.z, up.w)
   const facing = vec3(normalize(vec3(alongX * sign(q.x), 0, (1 - alongX) * sign(q.y)) * (tiled > 0.5 ? steep : 1) + vec3(0, tiled, 0)))
@@ -88,18 +89,18 @@ export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: num
   col = vec3(mix(col, trim, fill(pane - 0.008 + inside, e)))
   col = vec3(mix(col, LAMP, fill(pane + inside, e)))
   // A house's door is on its long side, a church's in the gable of each porch.
-  const door = up.x < 0 && (church ? roofed > 0.5 && at.w < 0.12 : roofed < 0.5 && alongX < 0.5) ? 0 : 1
+  const door = up.x < 0 && (church ? roofed > 0.5 && at.w < 0.12 : roofed < 0.5 && alongX < 0.5 && !quay) ? 0 : 1
   col = vec3(mix(col, WOOD, fill(box(vec2(u, p.y - 0.1), vec2(0), vec2(0.03, 0.08)) + door, e)))
   // A stone footing, or dark posts with the water's dark between them.
   const pile = posts ? 0.15 + smoothstep(0.62, 0.7, abs(fract(u * 9) * 2 - 1)) : 1
-  col = vec3(mix(col, STONE * pile * (posts ? 0.35 : 0.8), min(fill(p.y - (quay ? 0.07 : 0.03), e) + (!church && !quay && up.x > 0 && roofed < 0.5 ? 1 : 0), 1)))
+  col = vec3(mix(col, STONE * pile * (posts ? 0.5 : 0.8), min(fill(p.y - (quay ? 0.07 : 0.03), e) + (!church && !quay && up.x > 0 && roofed < 0.5 ? 1 : 0), 1)))
   // Dark close under the eaves and at the ground.
-  const deep = mix(1, 0.55, smoothstep(0.09, 0, up.y - p.y) * (1 - roofed)) * mix(0.7, 1, smoothstep(0, 0.12, p.y))
+  const deep = mix(1, 0.55, smoothstep(0.09, 0, up.y - p.y) * (quay ? 0 : 1 - roofed)) * mix(0.7, 1, smoothstep(0, 0.12, p.y))
   // The roof: rows of slate or shingle, turf on some houses, snow in the cold.
   const laid = vec3(mix(mix(SLATE, TURF, pose.x > 1.5 && pose.x < 2.5 ? 1 : 0), WOOD * 0.55, church ? 1 : 0))
   const roof = vec3(COLD > 0.6 ? vec3(0.72, 0.75, 0.8) : laid * (worn - 0.25 * fine * fract(p.y * 30)))
-  col = vec3(tiled > 0.5 ? roof : col * deep)
+  col = vec3(tiled > 0.5 && !deck ? roof : col * deep)
 
   // The way the face looks, turned back into the world.
-  return { own: vec3(col), cover: cov, far: met.x, facing: vec3(facing.x * pose.y - facing.z * pose.z, facing.y, facing.x * pose.z + facing.z * pose.y) }
+  return { own: vec3(col), cover: cov * (quay && p.y < 0.07 ? 0.3 + pile : 1), far: met.x, facing: vec3(facing.x * pose.y - facing.z * pose.z, facing.y, facing.x * pose.z + facing.z * pose.y) }
 }

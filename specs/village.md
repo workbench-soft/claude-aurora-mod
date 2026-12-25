@@ -2,7 +2,7 @@
 
 ## One-pager
 
-- **What** the houses by the lake form one village: a main road, lanes, a quay with boats, a church on its own plot, and hay fields.
+- **What** the houses by the lake form one village: a main road, lanes, a wooden pier with rowing boats, a church on its own plot, and hay fields.
 - **Where** a low headland on the lake's far shore, seen from 2D, Parked and Flight.
 - **How** the headland is part of the land (`shader/terrain.ts`), the roads are painted into the ground, and `shader/roster.ts` lines the houses up along them.
 - **Model** Reine and Hamnøy in Lofoten: red cabins on posts at the water, larger houses along the road behind, steep rock above.
@@ -11,7 +11,7 @@
 ## What it does for the person
 
 The person sees a place where people live. The coast road comes along the shore, crosses the headland and goes on west.
-Houses stand along it with their long side to the road. Lanes lead down to the quay, where fishing boats lie, and up to the
+Houses stand along it with their long side to the road. Lanes lead down to the pier, where two rowing boats and a fishing boat lie, and up to the
 stave church. Mown hay fields lie between them. A small farm stands east along the same road.
 
 ## User flows
@@ -23,7 +23,8 @@ stave church. Mown hay fields lie between them. A small farm stands east along t
 ## How it works: modules, files, data
 
 - **Land** `HEADLAND` in `shader/terrain.ts` lays a gentle shelf into the steep shore, so houses stand on level ground.
-- **Quay** the quay and the jetty are solids like the houses (`scripts/pack-parts.mts`).
+- **Pier** its stem and its head are solids like the houses (`scripts/pack-parts.mts`). The stem runs slantwise, so 2D and Parked both see its length. `building` in `shader/houses.ts` lets the shaded water show between the posts.
+- **Rowing boats** kind 9 in `shader/bodies.ts`, seen a little from above so the seats and oars show. `shader/cast.ts` moors one beside each length of the pier.
 - **Roads** `shader/roads.ts` gives, for a spot on the ground, how much of it is road and how much is field. Both views' `landlight` paint it, and light a road as level ground, or a steep slope's creases show through the gravel.
 - **Houses** `shader/roster.ts` places each house along a road, turned to it.
 - **Trees** `clearing` in `shader/places.ts` keeps them off the village, the roads and the fields.
@@ -52,4 +53,7 @@ stave church. Mown hay fields lie between them. A small farm stands east along t
 - **Boats** two open rowing boats lie moored at the pier, with thwarts and oars laid inside. They take the places of two fishing boats. They are a new row in the sheet of pictures (`shader/bodies.ts`, `shader/plates.ts`).
 - **Other files** `shader/houses.ts`, `shader/roster.ts`, `shader/cast.ts`, `shader/boats.ts`, `shader/sketch.ts`, `shader/placed.ts`, `shader/dyes.ts`, `scripts/pack-parts.mts`.
 - **Steps** this entry, then the pier, then the boats.
-- **Docs** `README.md`, `CHANGELOG.md`, `specs/flight-life.md`.
+- **Room made** the ground map (`atlas`) is 1640 by 1820. The people have no pack, ice axe or hat brim, which were under a pixel wide. The fishing boat has a white roof and no stay.
+- **Found while building** a scan of each half second of Flight showed the cards at 0.19 of the window for a moment, over the 0.17 allowed, so the app dropped each figure. The 6 second scan before had missed it. `CLOSEST` in `shader/sketch.ts` is now 0.09 in Flight, the peak is 0.146 and `cover` is 0.16.
+- **Order** the sailing boats and the eagles are drawn last. Before, the pier hid a sail that passed in front of it.
+- **Docs** `README.md`, `CHANGELOG.md`, `specs/buildings.md`, `specs/flight-life.md`.

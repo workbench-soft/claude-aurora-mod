@@ -11,7 +11,7 @@ import { cardOf, CAST } from './roster'
 import { CLOSEST } from './sketch'
 import { THROWN } from './sunlight'
 
-/** The buildings of `roster` that stand on the ground: 22 to 46, the boathouse, 49, and the hut, 9. Then the beasts: 16 to 21, 5 to 8 and 54. */
+/** The buildings of `roster` that stand on the ground: 22 to 47 and the hut, 9. Then the beasts: 16 to 21, 5 to 8 and 54. */
 const BUILDINGS = 27
 const SHADOWS = 38
 export const PLACED = CAST + SHADOWS
@@ -21,8 +21,9 @@ export const PLACED = CAST + SHADOWS
 export const placed = (vertex: number, instance: number) => {
   const flat = instance < SHADOWS
   const n = instance - BUILDINGS
-  const who = cast(!flat ? instance - SHADOWS : n < -2 ? instance + 22 : n < -1 ? 49 : n < 0 ? 9 : n < 5.5 ? n + 16 : n < 9.5 ? n - 1 : 54)
-  const built = who.kind > 8.5
+  // The sailing boats and the eagles, 0 to 4, come last: they pass in front of the village. The half keeps 55 % 55 from rounding to 55.
+  const who = cast(!flat ? floor((instance - SHADOWS + 5.5) % CAST) : n < -1 ? instance + 22 : n < 0 ? 9 : n < 5.5 ? n + 16 : n < 9.5 ? n - 1 : 54)
+  const built = who.kind > 9.5
   const boat = who.kind > 6.5 && !built
   const church = built && abs(who.pose.x - 7) < 0.5 ? 1 : 0
   // A building's card is as wide as the building looks the way it is turned. A shadow's starts behind the building, so it takes in the ground under it.
@@ -31,10 +32,10 @@ export const placed = (vertex: number, instance: number) => {
   const across = vec2(flat ? vec2(built ? thrown : go) : RIGHT.xz)
   const long = dot(across, vec2(who.pose.yz))
   const deep = dot(across, vec2(-who.pose.z, who.pose.y))
-  // Its walls with the roof, and the annex or the porch on one side.
-  const half = (0.5 + 0.14 * church) * abs(long) + 0.34 * abs(deep)
-  const annex = -0.2 * long - 0.3 * deep
   const quay = abs(who.pose.x - 8) < 0.5 ? 1 : 0
+  // Its walls with the roof, and the annex or the porch on one side.
+  const half = (0.5 + 0.14 * church + 0.07 * quay) * abs(long) + 0.34 * abs(deep)
+  const annex = -0.2 * long - 0.3 * deep
   const card = vec4(built ? vec4(min(-half, annex - 0.24), max(half, annex + 0.24), flat ? -0.25 : -0.17, (flat ? 0.5 : 0.58) + 0.92 * church - 0.44 * quay) : flat ? vec4(cardOf(who.kind).xy, -0.14, 0.95) : vec4(cardOf(who.kind)))
   const side = dot(go, vec2(RIGHT.xz))
   const mid = vec3(who.at - EYE)

@@ -9,7 +9,7 @@ export const sail = (i: number) => {
   const way = i > 1.5 ? -1 : 1
   const turn = way * T * (0.03 + 0.008 * i) + i * 2.15
   const r = vec2(1.5 - 0.3 * i, 0.8 - 0.15 * i)
-  const at = vec3(-2.6 + 0.25 * i + r.x * cos(turn), WATER + 0.002 * sin(T * 1.7 + i * 2), 9 + r.y * sin(turn))
+  const at = vec3(-2.6 + 0.25 * i + r.x * cos(turn), WATER + 0.002 * sin(T * 1.7 + i * 2), 8.85 + r.y * sin(turn))
 
   return vec4(at, turn)
 }

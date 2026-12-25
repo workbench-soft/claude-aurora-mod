@@ -6,11 +6,11 @@ import { bodyAt, coatOf } from './bodies'
 
 /** One picture in texels, and how many texels a body's length takes. */
 export const PLATE = vec2(150, 72)
-/** The sheet's size: 8 pictures across, 9 kinds up. */
-export const PLATES = vec2(1200, 648)
+/** The sheet's size: 8 pictures across, 10 kinds up. */
+export const PLATES = vec2(1200, 720)
 export const DOTS = 65
-/** Where a picture's lower left corner lies on the body, by its row: an eagle's wings reach below it. */
-export const cornerOf = (row: number) => vec2(-1.25, row > 4 && row < 6 ? -0.5 : row > 5 && row < 7 ? -0.02 : -0.06)
+/** Where a picture's lower left corner lies on the body, by its row: an eagle's wings and a rowing boat's near side reach below it. */
+export const cornerOf = (row: number) => vec2(-1.25, (row > 4 && row < 6) || row > 8 ? -0.5 : row > 5 && row < 7 ? -0.02 : -0.06)
 
 /** The texel `cell` of the sheet: a ray through the body, and what it meets. */
 export const plateAt = (cell: vec2) => {

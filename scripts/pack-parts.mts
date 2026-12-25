@@ -35,11 +35,11 @@ const HOUSE: Solid[] = [
   [6, 0, 1, 1, 14, 29, 0, 0],
   [-10, -15, 8, 8, -8, 10, 3, 1],
 ]
-/** The quay and the jetty: a deck on posts, and two stacks of fish crates on it. */
+/** One length of the pier: a deck on posts, and two stacks of fish crates on it. */
 const QUAY: Solid[] = [
-  [0, 0, 28, 4, -8, 4, 0, 0],
-  [-16, -2, 2, 1, 4, 7, 0, 0],
-  [12, -2, 3, 1, 4, 6, 0, 0],
+  [0, 0, 28, 4, -8, 5, 0, 0],
+  [-16, -2, 2, 1, 5, 8, 0, 0],
+  [12, -2, 3, 1, 5, 7, 0, 0],
 ]
 
 // Two whole numbers a solid. The app counts a number's bits up to its last 1, so what is mostly 0 sits at the low end.

@@ -1,5 +1,5 @@
 // The village's roads and fields, painted into the ground by both views' `landlight`. The coast road follows the lake's far
-// shore and crosses the headland. One lane leads down to the quay, one runs along it, and one climbs to the church.
+// shore and crosses the headland. One lane leads down to the pier, one runs along it, and one climbs to the church.
 // `roster` stands the houses along the same lines.
 import { abs, clamp, dot, floor, fract, length, max, min, mix, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { AUTUMN_GOLD, COLD, GREEN } from './seasons'

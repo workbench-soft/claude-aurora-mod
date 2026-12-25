@@ -4,7 +4,7 @@ import { floor, fract, min, step, vec2, vec4 } from 'claude-code/shader'
 import { STARS } from './flight'
 import { STAR_FROM, STAR_ROWS } from './stars'
 
-/** Boxes in the stave church. A house has four, right after them, and the quay the last three. */
+/** Boxes in the stave church. A house has four, right after them, and the pier the last three. */
 export const CHURCH = 20
 /** How many of the church's packed solids are both walls and the wider roof over them. So is a house's first. */
 const WALLED = 6
