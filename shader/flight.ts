@@ -73,6 +73,16 @@ const WAY = table([
   [385342, 15952006, 10949014, 14275539],
   [6481222, 7826330, 9945698, 14341074],
   // The end of the real stars.
+  // The buildings' solids, written by scripts/pack-parts.mts.
+  [2557824, 25312, 2536717, 78688],
+  [2532124, 132160, 2507307, 217952],
+  [2498879, 254816, 5014157, 78912],
+  [2498889, 269920, 5416320, 25312],
+  [6312589, 62304, 6299927, 105056],
+  [21120, 41792, 2511488, 41779],
+  [794677, 206368, 4202549, 206368],
+  [3499648, 57792, 4071702, 131072],
+  [2130944, 41391, 0, 0],
 ])
 export const STARS = WAY
 /** The route a lap flies: a draw from its number, moved on by one when the lap before drew the same. The first lap is the figure of eight. */
@@ -82,14 +92,6 @@ const DRAWN = draw(LAP_NO) === draw(LAP_NO - 1) ? (draw(LAP_NO) + 1) % 4 : draw(
 // While the flag stands every other lap rounds it; else every third lap flies down the valley behind home, as well as its draws.
 const ROUTE = flagUpAt(LAP_NO * LAP) && LAP_NO % 2 < 0.5 ? 4 : LAP_NO % 3 > 1.5 ? 3 : DRAWN
 const way = (k: number) => vec4(WAY.at(ROUTE * STOPS + (k % STOPS)))
-
-/** Where a world point shows for a camera: x from the middle plus the pan, y from the bottom, in screen heights. Off screen when behind. */
-const seen = (world: vec3, cam: vec4) => {
-  const to = vec3(world - cam.xyz)
-  const depth = to.x * sin(cam.w) + to.z * cos(cam.w)
-
-  return depth < 1 ? vec2(99, 99) : vec2(((to.x * cos(cam.w) - to.z * sin(cam.w)) / depth + cam.w) * 1.5, (to.y / depth) * 1.5 + 0.305)
-}
 
 // A smooth curve through the waypoints. With reduced motion, and in the 2D view (`PARKED`), the camera stays home.
 const flown = () => {
@@ -115,7 +117,7 @@ const groveRow = (z: number, north: number) => {
 const ONE = { size: [1, 1], float: 32, filter: 'nearest' } as const
 /** How far the zoom moves the camera along its heading, and how far up: 1 forward when close, 3 back and 0.9 up, clear of the slopes behind, when far. */
 const DOLLY = vec2(max(ZOOM, 0) - max(-ZOOM, 0) * 3, max(ZOOM, 0) * 0.15 + max(-ZOOM, 0) * 0.9)
-/** The camera for this frame, each worked out once: where it is and its heading, the heading's sine with the sky overhead, the two summits on screen. */
+/** The camera for this frame, each worked out once: where it is and its heading. */
 export const pose: Buffer = buffer(ONE, () => {
   // Parked stands low over the lake's east end, on the flight's own low run, and looks back west along the water: the
   // village on the far shore is 4.5 away, and the left summit behind it still fits under the top of the view.
@@ -125,11 +127,11 @@ export const pose: Buffer = buffer(ONE, () => {
 
   return vec4(f + vec4(sin(w) * DOLLY.x, LEAN.y * 0.07 + DOLLY.y, cos(w) * DOLLY.x, LEAN.x * 0.15 + SPIN))
 })
-/** Five texels in one pass: the heading's sine with the sky overhead, the two summits on screen, how far the camera has flown (`travel`), where it was with the trees' first row (`groveRow`), the lightning's place. */
+/** Five texels in one pass: the heading's sine with the sky overhead, a free one, how far the camera has flown (`travel`), where it was with the trees' first row (`groveRow`), the lightning's place. */
 export const heading: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
 
-  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, groveRow(cam.z, cos(cam.w)), 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, groveRow(cam.z, cos(cam.w)), 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
@@ -137,7 +139,6 @@ const HEADING = vec4(heading.at(vec2(0, 0)))
 const TURN = vec2(cos(CAMERA.w), sin(CAMERA.w))
 /** The sky straight overhead: it lights the land, the trees and the water. */
 export const OVERHEAD = vec3(HEADING.yzw)
-const SUMMITS = vec4(heading.at(vec2(1, 0)))
 
 /** Where the camera is, and its heading. */
 export const EYE = vec3(CAMERA.xyz)
@@ -151,9 +152,3 @@ export const PAN = 1.5 * YAW
 /** The ray through a screen point, 1.5 long forward: `EYE + lens * depth / 1.5` is the point `depth` ahead. The horizon starts under the screen and rises to its place (`drift`). */
 export const lens = (point: vec2) =>
   vec3(RIGHT * ((point.x - size.x * 0.5) / size.y) + vec3(0, point.y / size.y - HORIZON, 0) + AHEAD * 1.5)
-
-/** The two highest summits on the screen, for the clouds that sit on them. */
-export const SUMMIT_LEFT = vec2(SUMMITS.xy)
-export const SUMMIT_RIGHT = vec2(SUMMITS.zw)
-/** How far ahead of the camera each of the two stands. */
-export const SUMMIT_REACH = vec2(dot(vec3(vec3(-3.31, 3.93, 13.69) - EYE), AHEAD), dot(vec3(vec3(1.31, 3.63, 12.31) - EYE), AHEAD))

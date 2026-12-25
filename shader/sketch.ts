@@ -2,7 +2,7 @@
 // Both views draw their figures with it: the flight's `crowd` and the 2D view's (`shader-fixed/crowd.ts`).
 // `spot.a` holds the card's x and y, the depth and the kind plus the size, `spot.b` the pose. `behind` holds in x the depth
 // of the nearest land or tree there and in y how much it covers. It answers the color times the cover, and the cover.
-import { atan, dot, floor, length, max, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { atan, dot, floor, length, max, min, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Spot } from 'claude-code/shader'
 import { bearBody, bearHead, beastLegs, leopardBody, leopardHead, ramBody, ramHead } from './beasts'
 import { paintBoat } from './boats'
@@ -18,8 +18,9 @@ import { THROWN } from './sunlight'
 /** How narrow each kind may get seen end on: boats and beasts most, people and buildings less. */
 export const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
 
-/** The largest a card may be, its size over its depth, before it is left out: less in the flight, where many stand close at once. */
-export const CLOSEST = 0.125 + 0.05 * PARKED
+/** The largest a card may be, its size over its depth, before it is left out: less in the flight, where many stand close at once,
+ * and less in a narrow window, where a figure takes a larger share. */
+export const CLOSEST = (0.115 + 0.045 * PARKED) * min(1, size.x / (1.5 * size.y))
 
 /** How much larger a card counts for `CLOSEST` than it is: shadows, eagles and beasts have wide cards, so they go sooner. */
 export const nearness = (kind: number) => (kind > 7.5 || (kind > 0.5 && kind < 3.5) ? 1.5 : 1)

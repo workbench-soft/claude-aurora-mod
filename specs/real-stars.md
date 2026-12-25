@@ -2,7 +2,7 @@
 
 ## One-pager
 
-- **What** the fixed view's night sky shows the 192 brightest real stars, so the constellations a person knows show up.
+- **What** the fixed view's night sky shows the 177 brightest real stars, so the constellations a person knows show up.
 - **Look** each star has its true place, brightness and colour: blue-white Vega, orange Arcturus and Antares. No lines join them, as in a real sky.
 - **Sky** it is the summer sky from 52.5 degrees north, turned to line up with the Milky Way band: Scorpius and Sagittarius sit low beside its core.
 - **Filler** the random stars stay as a dim field of stars too faint to list, so they no longer hide the real patterns.

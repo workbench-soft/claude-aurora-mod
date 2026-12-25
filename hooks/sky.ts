@@ -161,6 +161,7 @@ const LENS = smoothstep(0.6, 0.85, daily(25.7)) * (1 - OPEN)
 const STORM = smoothstep(0.72, 0.9, daily(23.1))
 const SNOWFALL = smoothstep(0.4, 0.7, daily(27.3))
 const FALLS = max(STORM, 0.75 * smoothstep(0.72, 0.9, daily(23.1 - 13.7)))
+const RAYS = smoothstep(0.55, 0.75, daily(37.7)) * (1 - 0.5 * OPEN) * (1 - 0.6 * STORM)
 
 // ---- shader/seasons.ts
 const WINTER = vec4(0.7, 1, 0, 0)
@@ -304,20 +305,6 @@ const moon = (rd: vec3, under: vec3, sky: vec3, ahead: vec3) => {
   const red = vec3(vec3(0.62, 0.2, 0.09) * rock * (0.5 + 0.22 * p.x))
   return vec3(mix(under, mix(face, red, ECLIPSE), smoothstep(1.08, 0.74, d) * NIGHT) + halo)
 }
-const clouds = (rd: vec3, under: vec4) => {
-  if (rd.y < 0.004) {
-    return under
-  }
-  const drift = vec2(vec2(cos(WIND), sin(WIND)) * T * 0.002)
-  const at = vec2(rd.xz / (rd.y + 0.08) * 0.7 + vec2(3, 1) + drift)
-  const d = fbm2(vec2(at * 1.4)) * 0.65 + fbm2(vec2(at * 4.3)) * 0.35
-  const cover = smoothstep(1.05 - CLOUDS, 1.27 - CLOUDS, d) * smoothstep(0.004, 0.12, rd.y) * mix(1, 0.45, NIGHT)
-  const mu = max(dot(rd, SUN), 0)
-  let lit = vec3(vec3(1, 1, 1) * DAYLIGHT * 1.05 + mix(vec3(0.75, 0.35, 0.4), vec3(1, 0.55, 0.3), mu * mu) * TWILIGHT * 1.2 * FIRE)
-  lit = vec3(lit + vec3(0.025, 0.035, 0.07) * NIGHT)
-  lit = vec3(mix(lit * 0.7, lit * 1.15, smoothstep(0.55, 0.85, d)))
-  return vec4(mix(under, vec4(lit, 1), cover * 0.85))
-}
 
 // ---- shader/travel.ts
 const CELLS = 9
@@ -384,6 +371,15 @@ const WAY = table([
   [12789178, 14123650, 6533250, 13162968],
   [385342, 15952006, 10949014, 14275539],
   [6481222, 7826330, 9945698, 14341074],
+  [2557824, 25312, 2536717, 78688],
+  [2532124, 132160, 2507307, 217952],
+  [2498879, 254816, 5014157, 78912],
+  [2498889, 269920, 5416320, 25312],
+  [6312589, 62304, 6299927, 105056],
+  [21120, 41792, 2511488, 41779],
+  [794677, 206368, 4202549, 206368],
+  [3499648, 57792, 4071702, 131072],
+  [2130944, 41391, 0, 0],
 ])
 const STARS = WAY
 const draw = (lap: number) => floor(fract(sin(lap * 127.1) * 43758.5453) * 4)
@@ -391,11 +387,6 @@ const LAP_NO = floor(time / LAP)
 const DRAWN = draw(LAP_NO) === draw(LAP_NO - 1) ? (draw(LAP_NO) + 1) % 4 : draw(LAP_NO)
 const ROUTE = flagUpAt(LAP_NO * LAP) && LAP_NO % 2 < 0.5 ? 4 : LAP_NO % 3 > 1.5 ? 3 : DRAWN
 const way = (k: number) => vec4(WAY.at(ROUTE * STOPS + (k % STOPS)))
-const seen = (world: vec3, cam: vec4) => {
-  const to = vec3(world - cam.xyz)
-  const depth = to.x * sin(cam.w) + to.z * cos(cam.w)
-  return depth < 1 ? vec2(99, 99) : vec2(((to.x * cos(cam.w) - to.z * sin(cam.w)) / depth + cam.w) * 1.5, (to.y / depth) * 1.5 + 0.305)
-}
 const flown = () => {
   const at = fract(time / LAP) * (1 - max(still, PARKED)) * STOPS
   const leg = floor(at)
@@ -420,13 +411,12 @@ const pose: Buffer = buffer(ONE, () => {
 })
 const heading: Buffer = buffer({ size: [5, 1], float: 32, filter: 'nearest' }, p => {
   const cam = vec4(pose.at(vec2(0, 0)))
-  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 1.5 ? vec4(seen(vec3(-3.31, 3.93, 13.69), cam), seen(vec3(1.31, 3.63, 12.31), cam)) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, groveRow(cam.z, cos(cam.w)), 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
+  return p.cell.x < 0.5 ? vec4(sin(cam.w), skyColor(vec3(0, 1, 0))) : p.cell.x < 2.5 ? travelled(cam, vec4(heading.at(vec2(2, 0))), vec4(heading.at(vec2(3, 0)))) : p.cell.x < 3.5 ? vec4(cam.xz, groveRow(cam.z, cos(cam.w)), 0) : struck(cam, vec4(heading.at(vec2(4, 0))))
 })
 const CAMERA = vec4(pose.at(vec2(0, 0)))
 const HEADING = vec4(heading.at(vec2(0, 0)))
 const TURN = vec2(cos(CAMERA.w), sin(CAMERA.w))
 const OVERHEAD = vec3(HEADING.yzw)
-const SUMMITS = vec4(heading.at(vec2(1, 0)))
 const EYE = vec3(CAMERA.xyz)
 const YAW = CAMERA.w
 const RIGHT = vec3(TURN.x, 0, -TURN.y)
@@ -434,17 +424,12 @@ const AHEAD = vec3(TURN.y, 0, TURN.x)
 const PAN = 1.5 * YAW
 const lens = (point: vec2) =>
   vec3(RIGHT * ((point.x - size.x * 0.5) / size.y) + vec3(0, point.y / size.y - HORIZON, 0) + AHEAD * 1.5)
-const SUMMIT_LEFT = vec2(SUMMITS.xy)
-const SUMMIT_RIGHT = vec2(SUMMITS.zw)
-const SUMMIT_REACH = vec2(dot(vec3(vec3(-3.31, 3.93, 13.69) - EYE), AHEAD), dot(vec3(vec3(1.31, 3.63, 12.31) - EYE), AHEAD))
 
 // ---- shader/stars.ts
 const STAR_FROM = 95
 const STAR_ROWS = 28
 
 // ---- shader/highclouds.ts
-const CAP_LEFT = vec2(-0.363, 0.564)
-const CAP_RIGHT = vec2(0.198, 0.529)
 const LIGHT = vec3(vec3(1) * DAYLIGHT + vec3(0.95, 0.5, 0.33) * TWILIGHT * 1.2 * FIRE + vec3(0.03, 0.04, 0.08) * NIGHT)
 const cirrus = (rd: vec3, under: vec4) => {
   if (rd.y < 0.02) {
@@ -456,65 +441,61 @@ const cirrus = (rd: vec3, under: vec4) => {
   const cover = smoothstep(0.78 - 0.3 * CIRRUS, 1.02 - 0.3 * CIRRUS, streak) * smoothstep(0.02, 0.25, rd.y)
   return vec4(mix(under, vec4(LIGHT, 1), cover * 0.5))
 }
-const stack = (under: vec4, haze: vec3, x: number, Y: number, summit: vec2, seed: number) => {
-  let col = vec4(under)
-  for (let i = 0; i < 4; i += 1) {
-    const wisp = fbm2(vec2(x * 7 + seed + i * 3 - T * 0.005, Y * 30))
-    const wide = 0.15 - 0.027 * i + 0.02 * sin(T * 0.01 + i * 2 + seed)
-    const dx = (x - summit.x - 0.012 * i - 0.01 * sin(T * 0.025 + seed + i)) / wide
-    const dy = (Y - summit.y + 0.012 - 0.024 * i) / (0.0085 + 0.003 * noise1(x * 6 + i * 5 + seed + T * 0.005))
-    const down = dy > 0 ? dy : dy * 1.8
-    const cover = smoothstep(1, 0.25, dx * dx + down * down + (wisp - 0.5) * 0.5)
-    const shade = vec3(mix(mix(haze * 0.8, LIGHT * 0.6, 0.5), LIGHT * 1.15, clamp(0.05 + 0.5 * dy + wisp, 0, 1)))
-    col = vec4(mix(col, vec4(shade, 1), cover * 0.9 * LENS))
-  }
-  return col
-}
-const lensClouds = (under: vec4, haze: vec3, x: number, Y: number) => {
-  if (Y < 0.3 || Y > 0.9 || min(abs(Y - CAP_LEFT.y), abs(Y - CAP_RIGHT.y)) > 0.16) {
-    return under
-  }
-  return stack(stack(under, haze, x, Y, CAP_LEFT, 1.7), haze, x, Y, CAP_RIGHT, 4.1)
-}
 
 // ---- shader/summitclouds.ts
-const billows = (start: vec2) => {
-  let v = vec2(start)
-  let sum = 0
-  let gain = 0.5
-  for (let i = 0; i < 5; i += 1) {
-    const n = noise2(v)
-    sum += gain * (i < 1 ? n : abs(2 * n - 1))
-    v = vec2(v.x * 2.03 + 1.7, v.y * 2.03 - 0.9)
-    gain *= 0.5
+const FLOOR = 3.5
+const CEILING = 6.3
+const FARTHEST = 40
+const HOPS = 9
+const DRIFT = vec2(vec2(cos(WIND), sin(WIND)) * T * 0.012)
+const TO_LIGHT = vec3(normalize(vec3(SUN.x, max(SUN.y, 0) + 0.3, SUN.z)) * 0.45)
+const PEAK_LEFT = vec3(-3.31, 3.93, 13.69)
+const PEAK_RIGHT = vec3(1.31, 3.63, 12.31)
+const heap = (at: vec3) => {
+  const xz = vec2(at.xz + DRIFT)
+  const left = vec2(at.xz - PEAK_LEFT.xz)
+  const right = vec2(at.xz - PEAK_RIGHT.xz)
+  const held = CAPS * exp(-0.9 * min(dot(left, left), dot(right, right)))
+  const up = at.y - 4.6 + held
+  const wide = noise2(vec2(xz * 0.3)) * 0.6 + noise2(vec2(xz * 0.77 + 3.7)) * 0.4
+  return min(2 * (wide - 0.9 + 0.5 * CLOUDS + 0.35 * held) - 0.4 * max(up, 0), up * 0.8 - 0.12)
+}
+const bulges = (at: vec3) => abs(2 * noise2(vec2(at.xz * 1.7 + DRIFT + at.y * vec2(1.3, -1.6))) - 1) * 0.2 + abs(2 * noise2(vec2(at.xz * 4.3 + at.y * vec2(-3.7, 3.3))) - 1) * 0.09
+const lenses = (ray: vec3, found: vec4) => {
+  let sum = vec4(found)
+  for (let i = 0; i < 6; i += 1) {
+    const level = floor(i / 2)
+    const wide = vec3(1.6 - 0.35 * level, 0.13, 1.6 - 0.35 * level)
+    const off = vec3((EYE - (i % 2 < 0.5 ? PEAK_LEFT : PEAK_RIGHT) - vec3(0.15 * level, 0.1 + 0.27 * level, 0)) / wide)
+    const way = vec3(ray / wide)
+    const s = max(-dot(off, way) / dot(way, way), 0)
+    const near = vec3(off + way * s)
+    const cover = LENS * 0.92 * smoothstep(1, 0.35, dot(near, near)) * smoothstep(1, 3, 1.5 * s)
+    sum = vec4(mix(sum, vec4(smoothstep(-0.8, 0.7, near.y), 1.5 * s, 0, 1), cover))
   }
   return sum
 }
-const held = (x: number, Y: number, summit: vec2) => {
-  const ragged = (fbm2(vec2(x * 4 - T * 0.008, Y * 4)) - 0.5) * 0.7
-  const d = vec2((x - summit.x - 0.04) / 0.3 + ragged, (Y - summit.y + 0.03) / 0.11 + ragged)
-  return smoothstep(1, 0, dot(d, d))
-}
-const thickness = (x: number, Y: number, hold: number) => {
-  const wx = x - T * 0.003
-  const big = fbm2(vec2(wx * 1.5, Y * 3.5 + T * 0.001))
-  const fine = billows(vec2(wx * 5 + big * 1.5, Y * 8 + T * 0.002))
-  const h = Y - 0.475 - 0.035 * noise1(wx * 2.5 + 3)
-  return (big * 0.6 + fine * 0.4) * (1 + 0.5 * hold) + 0.14 * hold - 0.56 - 2.5 * max(h, 0) - 2.6 * max(-h, 0)
-}
-const summitClouds = (under: vec4, haze: vec3, x: number, Y: number) => {
-  if (Y < 0.3 || Y > 0.9 || min(abs(Y - CAP_LEFT.y), abs(Y - CAP_RIGHT.y)) > 0.24) {
-    return under
+const heaps = (ray: vec3, shift: number) => {
+  const climb = abs(ray.y) < 0.001 ? 0.001 : ray.y
+  const a = (FLOOR - EYE.y) / climb
+  const b = (CEILING - EYE.y) / climb
+  const from = max(min(a, b), 0.2)
+  const to = min(max(a, b), from + 6)
+  let sum = vec3(0)
+  if (to > from && from < FARTHEST / 1.5) {
+    const hop = (to - from) / HOPS
+    for (let i = 0; i < HOPS; i += 1) {
+      const s = from + hop * (i + 0.25 + shift)
+      const at = vec3(EYE + ray * s)
+      const thick = heap(at) + bulges(at)
+      if (thick > 0 && sum.z < 0.98) {
+        const lit = exp(-5 * max(heap(vec3(at + TO_LIGHT)) + 0.12, 0)) * (0.4 + 0.6 * smoothstep(4.5, 5.5, at.y + CAPS))
+        const more = (1 - sum.z) * (1 - exp(-16 * thick * hop)) * smoothstep(FARTHEST, FARTHEST * 0.5, 1.5 * s) * smoothstep(0.7, 2.5, 1.5 * s)
+        sum = vec3(sum + vec3(lit, 1.5 * s, 1) * more)
+      }
+    }
   }
-  const hold = max(held(x, Y, CAP_LEFT), held(x, Y, CAP_RIGHT))
-  const d = thickness(x, Y, hold)
-  if (d < -0.08) {
-    return under
-  }
-  const sunward = vec2(normalize(vec2(SUN.x, max(ELEV, 0) + 0.3)))
-  const lit = exp(-4 * max(thickness(x + sunward.x * 0.03, Y + sunward.y * 0.03, hold), 0))
-  const body = vec3(mix(mix(haze * 0.8, LIGHT * 0.6, 0.5), LIGHT * 1.15, lit))
-  return vec4(mix(under, vec4(body, 1), max(smoothstep(0, 0.08, d), 0.3 * smoothstep(-0.08, 0, d)) * 0.95 * CAPS))
+  return vec4(lenses(ray, vec4(sum.xy, 0, sum.z)))
 }
 
 // ---- shader/storm.ts
@@ -861,41 +842,43 @@ const rockmap: Buffer = buffer({ scale: SCALE, filter: 'linear', float: 16 }, p 
 })
 const roughly = (r: vec4) => vec3(normalize(vec3(r.x, sqrt(max(1 - r.x * r.x - r.y * r.y, 0.01)), r.y)))
 
+// ---- shader/godrays.ts
+const RAY_SIDE = vec3(normalize(vec3(-SUN.z, 0, SUN.x)))
+const RAY_OVER = vec3(-RAY_SIDE.z * SUN.y, RAY_SIDE.z * SUN.x - RAY_SIDE.x * SUN.z, RAY_SIDE.x * SUN.y)
+const RAY_LIGHT = vec3(SUN_COLOR * RAYS * smoothstep(0, 0.1, ELEV) * 0.5)
+const godRays = (rd: vec3) => {
+  const round = vec2(normalize(vec2(dot(rd, RAY_SIDE), dot(rd, RAY_OVER)) + vec2(0.0001)))
+  const shaft = noise2(vec2(round * 4.5 + T * 0.03)) * 0.6 + noise2(vec2(round * 13 - T * 0.05)) * 0.4
+  const toward = dot(rd, SUN)
+  return mix(0.5, smoothstep(0.38, 0.72, shaft), smoothstep(0.998, 0.96, toward)) * smoothstep(-0.1, 0.9, toward) * mix(1, 0.3, smoothstep(-0.05, 0.3, rd.y - SUN.y))
+}
+
 // ---- shader/veil.ts
 const WISPS = { scale: 0.27, float: 16, filter: 'linear' } as const
-const HEAPS = { scale: 0.3, float: 16, filter: 'linear' } as const
+const HEAPS = { scale: 0.27, float: 16, filter: 'linear' } as const
 const hazeAt = (rd: vec3) => vec3(skyColor(rd) + halo(rd) * 0.5)
-const SHEET_FROM = vec2(-3.31, 13.69)
-const SHEET_ALONG = vec2(0.958, -0.286)
-const SHEET_FACING = vec2(0.286, 0.958)
-const SHEET_UNIT = 8.6
-const sheetAt = (ray: vec3) => {
-  const toward = dot(vec2(ray.xz), SHEET_FACING)
-  const s = dot(vec2(SHEET_FROM - EYE.xz), SHEET_FACING) / (toward > 0.001 ? toward : 0.001)
-  const at = vec3(EYE + ray * s)
-  return toward > 0.001 && s > 0.66 ? vec3(dot(vec2(at.xz - SHEET_FROM), SHEET_ALONG) / SHEET_UNIT - 0.363, (at.y - 1.7) / SHEET_UNIT + 0.305, 1.5 * s) : vec3(0, -9, 99)
-}
 const backVeil: Buffer = buffer(WISPS, p => {
   if (p.uv.y < 0.34) {
     return vec4(0)
   }
   const rd = vec3(normalize(lens(p.point)))
-  return vec4(stormDeck(rd, vec4(clouds(rd, vec4(cirrus(rd, vec4(0))))), hazeAt(rd)))
+  return vec4(stormDeck(rd, vec4(cirrus(rd, vec4(0))), hazeAt(rd)))
 })
 const capVeil: Buffer = buffer(HEAPS, p => {
   const ray = vec3(lens(p.point))
-  const sheet = vec3(sheetAt(ray))
-  if (sheet.z > 90) {
-    return vec4(0)
-  }
-  const haze = hazeAt(vec3(normalize(ray)))
-  return vec4(lensClouds(vec4(summitClouds(vec4(0), haze, sheet.x, sheet.y)), haze, sheet.x, sheet.y) * smoothstep(1.5, 4, sheet.z))
+  return vec4(heaps(ray, 0.5 * ((floor(p.cell.x) + floor(p.cell.y)) % 2)) + vec4(0, 0, godRays(vec3(normalize(ray))), 0))
 })
 const veiled = (under: vec3, veil: vec4) => vec3(under * (1 - veil.a) + veil.rgb)
-const capShows = (uv: vec2, ray: vec3) => {
+const clouded = (under: vec3, haze: vec3, uv: vec2, much: number) => {
+  const apart = vec2(0.5 / (size.x * HEAPS.scale), 0)
+  const cloud = vec4((capVeil.sample(vec2(uv + apart)) + capVeil.sample(vec2(uv - apart))) * 0.5)
   const found = vec4(land.sample(uv))
-  const reach = sheetAt(ray).z
-  return mix(1, smoothstep(reach - 0.6, reach + 0.6, found.x), found.y)
+  const cover = max(cloud.a, 0.001)
+  const reach = cloud.y / cover
+  const shows = mix(1, smoothstep(reach - 0.6, reach + 0.6, found.x), found.y)
+  const body = vec3(mix(mix(haze * 0.6, LIGHT * 0.5, 0.5), LIGHT * 1.15, cloud.x / cover))
+  const air = mix(1, smoothstep(0, 16, found.x), found.y)
+  return vec3(mix(under, mix(body, haze, smoothstep(12, 40, reach) * 0.6), cloud.a * shows * much) + RAY_LIGHT * cloud.z * air * much)
 }
 
 // ---- shader/fog.ts
@@ -1381,6 +1364,25 @@ const drawTree = (a4: vec4, b4: vec4, cold: number) => {
   return vec4(vec4(z, mix(mix(sunny * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), 0.15 + mix(kind + larch + birch - 2 * broad, 5, tuft) * 0.35, 1) * max(cover, tuft))
 }
 
+// ---- shader/solids.ts
+const CHURCH = 20
+const WALLED = 6
+const solidAt = (cell: number) => {
+  const turn = floor(cell / 2)
+  const walled = turn < 2 * WALLED || (turn > CHURCH - 0.5 && turn < CHURCH + 1.5)
+  const part = turn < 2 * WALLED ? floor(turn / 2) : turn - WALLED - (turn > CHURCH + 0.5 ? 1 : 0)
+  const row = vec4(STARS.at(STAR_FROM + STAR_ROWS + min(floor(part / 2), 8)))
+  const pair = vec2(part % 2 < 0.5 ? row.xy : row.zw)
+  const low = vec4(floor(fract(pair.x / vec4(8388608, 131072, 4096, 128)) * vec4(64, 32, 32, 128)))
+  const tall = vec4(floor(fract(pair.y / vec4(524288, 4096, 128, 32)) * vec4(128, 32, 4, 32)))
+  const over = walled ? turn % 2 : 1
+  const wider = walled ? over * 0.04 : 0
+  const falls = tall.y * 0.25
+  return vec4(cell % 2 < 0.5
+    ? vec4(low.x * 0.02 - 0.52, tall.w * -0.02, low.yz * 0.02 + wider)
+    : vec4(wider > 0 ? tall.x * 0.02 - 0.02 : low.w * 0.02 - 0.16, tall.x * 0.02 + (1 - over) * 0.04 * falls, over * falls * vec2(step(1.5, tall.z), tall.z % 2)))
+}
+
 // ---- shader/pines.ts
 const ACROSS = 228
 const DEEP = 71
@@ -1388,7 +1390,11 @@ const TREE_GAP = 56 / ACROSS
 const GROVE_CORNER = vec2(-28, 6.4)
 const NEAREST = 1.5
 const COVER = 2
-const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], float: 32, filter: 'nearest' }, p => {
+const SOLID_ROW = DEEP + 125
+const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 126], float: 32, filter: 'nearest' }, p => {
+  if (p.cell.y > SOLID_ROW - 0.5) {
+    return solidAt(floor(p.cell.x))
+  }
   const w = vec2(p.cell - vec2(0, 125))
   const a = hash2(vec2(w + vec2(1.37, 17.3)))
   const b = hash2(vec2(w + vec2(2.91, 5.1)))
@@ -1403,6 +1409,7 @@ const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], float: 32
   const tall = (0.14 + 0.2 * b * b + 0.06 * c) * mix(0.4, 1, grows) * (kind > 4.5 ? 0.92 : kind > 3.5 ? 1.15 : 1) * (fract(c * 7.3) < 0.2 ? 0.45 : 1)
   return vec4(base, (grows < 0.15 ? 0 : tall) + 2 * kind, slope)
 })
+const SOLIDS = grove
 const pines: Buffer = buffer({ size: [640, 400], filter: 'linear', float: 16 })
 const cards = shapes(
   { count: 4, instances: ACROSS * DEEP, cover: COVER, draw: 'strip', into: pines, blend: 'over', clear: true },
@@ -1656,7 +1663,6 @@ const flag = (p: vec2, e: number, raise: number) => {
 }
 
 // ---- shader/houses.ts
-const PARTS = 9
 const own = (v: vec3, turn: vec2) => vec3(v.x * turn.x + v.z * turn.y, v.y, v.z * turn.x - v.x * turn.y)
 const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) => {
   const church = pose.x > 6.5 && pose.x < 8.5
@@ -1667,13 +1673,12 @@ const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) =>
   let up = vec4(0)
   const per = vec3(1 / line)
   const thin = vec3(abs(per))
-  for (let k = 0; k < PARTS; k += 1) {
-    const long = church ? (k < 0.5 ? 0.45 : k < 1.5 ? 0.5 : k < 2.5 ? 0.35 : k < 3.5 ? 0.4 : k < 4.5 ? 0.1 : k < 5.5 ? 0.15 : k < 6.5 ? 0.05 : 0.15) : k < 0.5 ? 0.45 : k < 1.5 ? 0.47 : k < 2.5 ? 0.05 : 0.15
-    const a = vec4(vec2(church ? vec2(k > 7.5 ? 0.45 : 0, k > 6.5 && k < 7.5 ? -0.4 : 0) : k < 1.5 ? vec2(0) : k < 2.5 ? vec2(0.1, 0) : vec2(-0.2, -0.3)), long, long - (church ? (k < 3.5 ? 0.1 : 0) : k < 0.5 ? 0.2 : k < 1.5 ? 0.17 : 0))
-    const foot = church ? (k < 0.5 || k > 6.5 ? -0.15 : k < 1.5 ? 0.15 : k < 2.5 ? 0.3 : k < 3.5 ? 0.6 : k < 4.5 ? 0.8 : k < 5.5 ? 1.12 : 1.3) : k < 0.5 || k > 2.5 ? -0.15 : 0.28
-    const roofed = church ? k > 4.5 || k - 2 * floor(k / 2) > 0.5 : k > 2.5 || (k > 0.5 && k < 1.5)
-    const steep = roofed ? (church ? (k > 5.5 && k < 6.5 ? 6 : 1.6) : 0.8) : 0
-    const b = vec4(foot, foot + (roofed && foot > 0 ? 0 : church || k > 0.5 ? 0.35 : 0.46), church && k > 6.5 && k < 7.5 ? 0 : church || k < 2.5 ? steep : 0, church ? (k > 2.5 && k < 3.5 || k > 7.5 ? 0 : steep) : k > 2.5 ? steep : 0)
+  for (let k = 0; k < CHURCH; k += 1) {
+    const cell = 2 * (church ? k : CHURCH + min(k, 3))
+    const a = vec4(SOLIDS.at(vec2(cell, SOLID_ROW)))
+    const b = vec4(SOLIDS.at(vec2(cell + 1, SOLID_ROW)))
+    const roofed = b.z + b.w > 0
+    const foot = b.x
     const mid = ((roofed ? 2 : b.y) + foot) * 0.5
     const o = vec3(start - vec3(a.x, mid, a.y))
     const reach = vec3(vec3(a.z, mid - foot, a.w) * thin)
@@ -1712,18 +1717,18 @@ const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) =>
   const width = alongX > 0.5 ? at.w : at.z
   const fine = smoothstep(0.02, 0.006, e)
   const third = pose.x - 3 * floor(pose.x / 3)
-  const paint = vec3(church ? WOOD * 1.1 : pose.x > 9.5 ? oneOf(third, LIME, LOFOTEN, OCHRE) : oneOf(third, LOFOTEN, OCHRE, LOFOTEN))
+  const paint = vec3(church ? WOOD * 0.95 : pose.x > 9.5 ? oneOf(third, LIME, LOFOTEN, OCHRE) : oneOf(third, LOFOTEN, OCHRE, LOFOTEN))
   const trim = vec3(church ? WOOD * 1.7 : LIME)
   const worn = fract(sin(floor((tiled > 0.5 ? p.y : u) * 30) * 7.1 + pose.x) * 437) * 0.25 + 0.8
   let col = vec3(paint * (worn - 0.2 * fine * smoothstep(0.7, 0.9, fract(u * 30))))
   col = vec3(mix(col, trim, fill(min(width - abs(u) - 0.012, high - 0.025), e)))
   const gap = church ? 0.1 : 0.2
   const cell = floor(u / gap)
-  const pane = box(vec2(roofed > 0.5 ? u : u - (cell + 0.5) * gap, p.y - (roofed > 0.5 ? up.y + (up.x > 0 ? 0.12 : -0.04) : church ? up.y - 0.1 : 0.17)), vec2(0), church ? vec2(0.012, 0.03) : vec2(0.026, 0.038))
+  const pane = box(vec2(roofed > 0.5 ? u : u - (cell + 0.5) * gap, p.y - (roofed > 0.5 ? up.y + (up.x > 0 ? 0.12 : -0.04) : church ? up.y - 0.06 : 0.17)), vec2(0), church ? vec2(0.012, 0.03) : vec2(0.026, 0.038))
   const inside = roofed > 0.5 || (abs((cell + 0.5) * gap) < width - 0.05 && up.x < 0.7) ? 0 : 1
   col = vec3(mix(col, trim, fill(pane - 0.01 + inside, e)))
   col = vec3(mix(col, LAMP, fill(pane + inside, e)))
-  const door = !church && up.x < 0 && roofed < 0.5 && alongX < 0.5 ? 0 : 1
+  const door = up.x < 0 && (church ? roofed > 0.5 && at.w < 0.12 : roofed < 0.5 && alongX < 0.5) ? 0 : 1
   col = vec3(mix(col, WOOD, fill(box(vec2(u, p.y - 0.1), vec2(0), vec2(0.03, 0.08)) + door, e)))
   col = vec3(mix(col, STONE * 0.5, fill(p.y - 0.03, e) + (!church && up.x > 0 && roofed < 0.5 ? 1 : 0)))
   const deep = mix(1, 0.55, smoothstep(0.09, 0, up.y - p.y) * (1 - roofed)) * mix(0.7, 1, smoothstep(0, 0.12, p.y))
@@ -1982,7 +1987,7 @@ const THROWN = vec2((AWAY / length(AWAY)) * clamp(length(vec2(SUN.xz)) / max(ELE
 
 // ---- shader/sketch.ts
 const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
-const CLOSEST = 0.125 + 0.05 * PARKED
+const CLOSEST = (0.115 + 0.045 * PARKED) * min(1, size.x / (1.5 * size.y))
 const nearness = (kind: number) => (kind > 7.5 || (kind > 0.5 && kind < 3.5) ? 1.5 : 1)
 const sketch = (spot: Spot, behind: vec4, look: vec3) => {
   const depth = spot.a.z
@@ -2053,19 +2058,24 @@ const placed = (vertex: number, instance: number) => {
   const church = built && abs(who.pose.x - 7.5) < 1 ? 1 : 0
   const across = vec2(flat ? vec2(THROWN.y, -THROWN.x) / length(THROWN) : RIGHT.xz)
   const wide = min(0.6 * abs(dot(across, vec2(who.pose.yz))) + 0.52 * abs(dot(across, vec2(-who.pose.z, who.pose.y))), 0.67)
-  const card = vec4(built ? vec4(-wide, wide, flat ? -0.36 : -0.17, 0.64 + 0.96 * church) : vec4(cardOf(who.kind)))
+  const card = vec4(built ? vec4(-wide, wide, flat ? -0.36 : -0.17, 0.64 + 0.88 * church) : vec4(cardOf(who.kind)))
   const side = dot(who.dir, vec2(RIGHT.xz)) / max(length(who.dir), 0.0001)
-  const top = floor(vertex / 2)
-  const x = (vertex % 2 < 0.5 ? card.x : card.y) * (1 - 0.45 * top * church)
-  const y = top < 0.5 ? card.z : card.w
-  const aside = x * who.scale * (built ? 1 : (side < 0 ? -1 : 1) * mix(narrowest(who.kind), 1, abs(side)))
-  const lies = vec2(who.at.xz + (vec2(THROWN.y, -THROWN.x) / length(THROWN)) * (x * who.scale) + THROWN * (y * who.scale))
-  const at = vec3(flat ? vec3(lies.x, vec4(heightsAt(lies)).x, lies.y) : vec3(who.at + RIGHT * aside + vec3(0, y * who.scale, 0)))
-  const from = vec3(at - EYE)
   const mid = vec3(who.at - EYE)
   const far = dot(mid, AHEAD)
+  const edge = (size.x / (3 * size.y) + 0.02) * far
+  const top = floor(vertex / 2)
+  const x = (vertex % 2 < 0.5 ? card.x : card.y) * (1 - 0.45 * top * church)
+  const narrow = built ? 1 : (side < 0 ? -1 : 1) * mix(narrowest(who.kind), 1, abs(side))
+  const place = dot(mid, RIGHT)
+  const reach = x * who.scale * narrow
+  const aside = flat || church > 0.5 ? reach : clamp(reach, -edge - place, edge - place)
+  const high = (top < 0.5 ? card.z : card.w) * who.scale
+  const up = flat ? high : clamp(high, -0.29 * far - mid.y, 0.6 * far - mid.y)
+  const lies = vec2(who.at.xz + (vec2(THROWN.y, -THROWN.x) / length(THROWN)) * reach + THROWN * up)
+  const at = vec3(flat ? vec3(lies.x, vec4(heightsAt(lies)).x, lies.y) : vec3(who.at + RIGHT * aside + vec3(0, up, 0)))
+  const from = vec3(at - EYE)
   const depth = dot(from, AHEAD)
-  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(x, y, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale * nearness(flat ? 11 : who.kind) > CLOSEST * far || abs(dot(mid, RIGHT)) > (size.x / (3 * size.y)) * far + (flat ? 3 : 1.3) * who.scale || (flat && ELEV < 0) }
+  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(aside / (who.scale * narrow), up / who.scale, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale * nearness(flat ? 11 : who.kind) > CLOSEST * far || abs(place) > edge + (flat ? 2 : built ? 0.67 : 1.3) * who.scale || mid.y + (flat ? 0.3 : card.w) * who.scale < -0.29 * far || (flat && ELEV < 0) }
 }
 
 // ---- shader/figurelight.ts
@@ -2183,7 +2193,7 @@ const grade = (col: vec3, uv: vec2, rd: vec3, air: vec3) => {
 
 // ---- shader/crowd.ts
 const crowd = shapes(
-  { count: 4, instances: PLACED, cover: 0.18, draw: 'strip', blend: 'over' },
+  { count: 4, instances: PLACED, cover: 0.17, draw: 'strip', blend: 'over' },
   (vertex, instance) => {
     const who = placed(vertex, instance)
     return {
@@ -2239,7 +2249,7 @@ const sky = picture(p => {
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, ray) * mix(1, smoothstep(0.3 + LIFT, 0.45 + LIFT, H), TILTING))))
+  col = vec3(clouded(vec3(mix(col, lit, ground.a)), haze, p.uv, mix(1, smoothstep(0.3 + LIFT, 0.45 + LIFT, H), TILTING)))
   col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
   if (H <= 0.2 + LIFT) {
     col = vec3(groundMist(col, tint, p.uv, Y))

@@ -16,6 +16,7 @@ import { hash2, noise2 } from './noise'
 import { clearing } from './places'
 import { COLD } from './seasons'
 import { ground } from './terrain'
+import { solidAt } from './solids'
 import { drawTree } from './treeshape'
 
 /** Trees across and in depth in one draw, the gap between them, and the corner of the belt ahead in the world.
@@ -28,8 +29,13 @@ const GROVE_CORNER = vec2(-28, 6.4)
 const NEAREST = 1.5
 const COVER = 2
 
+/** The row of `grove` after the trees': the buildings' solids (`solids`), as the shader has no pass left for them. */
+export const SOLID_ROW = DEEP + 125
 /** x the ground under the tree, y its height plus twice its kind, 0 where it doesn't grow, zw how the ground slopes east and north. */
-export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], float: 32, filter: 'nearest' }, p => {
+export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 126], float: 32, filter: 'nearest' }, p => {
+  if (p.cell.y > SOLID_ROW - 0.5) {
+    return solidAt(floor(p.cell.x))
+  }
   const w = vec2(p.cell - vec2(0, 125))
   const a = hash2(vec2(w + vec2(1.37, 17.3)))
   const b = hash2(vec2(w + vec2(2.91, 5.1)))
@@ -48,6 +54,8 @@ export const grove: Buffer = buffer({ once: true, size: [ACROSS, DEEP + 125], fl
 
   return vec4(base, (grows < 0.15 ? 0 : tall) + 2 * kind, slope)
 })
+
+export const SOLIDS = grove
 
 // The tree picture is a little under the size of the finished picture: a bigger one costs sharpness everywhere and shows no more.
 // Its size is fixed: the app counts the cards' fill in this picture's texels, so in one that grew with the window a large

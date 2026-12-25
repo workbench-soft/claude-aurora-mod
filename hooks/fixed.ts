@@ -263,6 +263,7 @@ const LENS = smoothstep(0.6, 0.85, daily(25.7)) * (1 - OPEN)
 const STORM = smoothstep(0.72, 0.9, daily(23.1))
 const SNOWFALL = smoothstep(0.4, 0.7, daily(27.3))
 const FALLS = max(STORM, 0.75 * smoothstep(0.72, 0.9, daily(23.1 - 13.7)))
+const RAYS = smoothstep(0.55, 0.75, daily(37.7)) * (1 - 0.5 * OPEN) * (1 - 0.6 * STORM)
 
 // ---- shader-fixed/seasons.ts
 const WINTER = vec4(0.7, 1, 0, 0)
@@ -621,7 +622,7 @@ const aurora: Buffer = buffer({ scale: 0.31, filter: 'linear' }, p => {
 
 // ---- shader-fixed/stars.ts
 const STAR_FROM = 0
-const STAR_ROWS = 64
+const STAR_ROWS = 59
 const STARS = table([
   [3901128, 15523076, 9220489, 16445959],
   [15406837, 3543321, 1388977, 7639470],
@@ -682,11 +683,15 @@ const STARS = table([
   [8889087, 12917231, 3028207, 4803906],
   [9948967, 13877311, 2148727, 4869444],
   [13199627, 534311, 16478831, 4543321],
-  [12827919, 11933775, 10163267, 5460829],
-  [10002815, 14571267, 15061023, 5591641],
-  [13297171, 7497151, 3421859, 5592147],
-  [15155951, 10252867, 6251403, 5658969],
-  [5968839, 2639687, 12598643, 5657688],
+  [2557824, 25312, 2536717, 78688],
+  [2532124, 132160, 2507307, 217952],
+  [2498879, 254816, 5014157, 78912],
+  [2498889, 269920, 5416320, 25312],
+  [6312589, 62304, 6299927, 105056],
+  [21120, 41792, 2511488, 41779],
+  [794677, 206368, 4202549, 206368],
+  [3499648, 57792, 4071702, 131072],
+  [2130944, 41391, 0, 0],
 ])
 
 // ---- shader-fixed/night.ts
@@ -1208,6 +1213,25 @@ const drawTree = (a4: vec4, b4: vec4, cold: number) => {
   return vec4(vec4(z, mix(mix(sunny * (1 - snow) + 8 * snow, 4.6, bark), blades, tuft), 0.15 + mix(kind + larch + birch - 2 * broad, 5, tuft) * 0.35, 1) * max(cover, tuft))
 }
 
+// ---- shader/solids.ts
+const CHURCH = 20
+const WALLED = 6
+const solidAt = (cell: number) => {
+  const turn = floor(cell / 2)
+  const walled = turn < 2 * WALLED || (turn > CHURCH - 0.5 && turn < CHURCH + 1.5)
+  const part = turn < 2 * WALLED ? floor(turn / 2) : turn - WALLED - (turn > CHURCH + 0.5 ? 1 : 0)
+  const row = vec4(STARS.at(STAR_FROM + STAR_ROWS + min(floor(part / 2), 8)))
+  const pair = vec2(part % 2 < 0.5 ? row.xy : row.zw)
+  const low = vec4(floor(fract(pair.x / vec4(8388608, 131072, 4096, 128)) * vec4(64, 32, 32, 128)))
+  const tall = vec4(floor(fract(pair.y / vec4(524288, 4096, 128, 32)) * vec4(128, 32, 4, 32)))
+  const over = walled ? turn % 2 : 1
+  const wider = walled ? over * 0.04 : 0
+  const falls = tall.y * 0.25
+  return vec4(cell % 2 < 0.5
+    ? vec4(low.x * 0.02 - 0.52, tall.w * -0.02, low.yz * 0.02 + wider)
+    : vec4(wider > 0 ? tall.x * 0.02 - 0.02 : low.w * 0.02 - 0.16, tall.x * 0.02 + (1 - over) * 0.04 * falls, over * falls * vec2(step(1.5, tall.z), tall.z % 2)))
+}
+
 // ---- shader-fixed/pines.ts
 const SLICES = 16
 const SPACING = 0.13
@@ -1251,6 +1275,8 @@ const pines: Buffer = buffer({ once: true, filter: 'linear', float: 16 }, p => {
   }
   return vec4(out.xy, out.x > 0.02 ? out.z : shade, out.w)
 })
+const SOLID_ROW = 0
+const SOLIDS: Buffer = buffer({ once: true, size: [2 * CHURCH + 8, 1], float: 32, filter: 'nearest' }, p => solidAt(floor(p.cell.x)))
 
 // ---- shader-fixed/treeshadow.ts
 const ROUNDS = 3
@@ -1553,7 +1579,6 @@ const flag = (p: vec2, e: number, raise: number) => {
 }
 
 // ---- shader/houses.ts
-const PARTS = 9
 const own = (v: vec3, turn: vec2) => vec3(v.x * turn.x + v.z * turn.y, v.y, v.z * turn.x - v.x * turn.y)
 const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) => {
   const church = pose.x > 6.5 && pose.x < 8.5
@@ -1564,13 +1589,12 @@ const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) =>
   let up = vec4(0)
   const per = vec3(1 / line)
   const thin = vec3(abs(per))
-  for (let k = 0; k < PARTS; k += 1) {
-    const long = church ? (k < 0.5 ? 0.45 : k < 1.5 ? 0.5 : k < 2.5 ? 0.35 : k < 3.5 ? 0.4 : k < 4.5 ? 0.1 : k < 5.5 ? 0.15 : k < 6.5 ? 0.05 : 0.15) : k < 0.5 ? 0.45 : k < 1.5 ? 0.47 : k < 2.5 ? 0.05 : 0.15
-    const a = vec4(vec2(church ? vec2(k > 7.5 ? 0.45 : 0, k > 6.5 && k < 7.5 ? -0.4 : 0) : k < 1.5 ? vec2(0) : k < 2.5 ? vec2(0.1, 0) : vec2(-0.2, -0.3)), long, long - (church ? (k < 3.5 ? 0.1 : 0) : k < 0.5 ? 0.2 : k < 1.5 ? 0.17 : 0))
-    const foot = church ? (k < 0.5 || k > 6.5 ? -0.15 : k < 1.5 ? 0.15 : k < 2.5 ? 0.3 : k < 3.5 ? 0.6 : k < 4.5 ? 0.8 : k < 5.5 ? 1.12 : 1.3) : k < 0.5 || k > 2.5 ? -0.15 : 0.28
-    const roofed = church ? k > 4.5 || k - 2 * floor(k / 2) > 0.5 : k > 2.5 || (k > 0.5 && k < 1.5)
-    const steep = roofed ? (church ? (k > 5.5 && k < 6.5 ? 6 : 1.6) : 0.8) : 0
-    const b = vec4(foot, foot + (roofed && foot > 0 ? 0 : church || k > 0.5 ? 0.35 : 0.46), church && k > 6.5 && k < 7.5 ? 0 : church || k < 2.5 ? steep : 0, church ? (k > 2.5 && k < 3.5 || k > 7.5 ? 0 : steep) : k > 2.5 ? steep : 0)
+  for (let k = 0; k < CHURCH; k += 1) {
+    const cell = 2 * (church ? k : CHURCH + min(k, 3))
+    const a = vec4(SOLIDS.at(vec2(cell, SOLID_ROW)))
+    const b = vec4(SOLIDS.at(vec2(cell + 1, SOLID_ROW)))
+    const roofed = b.z + b.w > 0
+    const foot = b.x
     const mid = ((roofed ? 2 : b.y) + foot) * 0.5
     const o = vec3(start - vec3(a.x, mid, a.y))
     const reach = vec3(vec3(a.z, mid - foot, a.w) * thin)
@@ -1609,18 +1633,18 @@ const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) =>
   const width = alongX > 0.5 ? at.w : at.z
   const fine = smoothstep(0.02, 0.006, e)
   const third = pose.x - 3 * floor(pose.x / 3)
-  const paint = vec3(church ? WOOD * 1.1 : pose.x > 9.5 ? oneOf(third, LIME, LOFOTEN, OCHRE) : oneOf(third, LOFOTEN, OCHRE, LOFOTEN))
+  const paint = vec3(church ? WOOD * 0.95 : pose.x > 9.5 ? oneOf(third, LIME, LOFOTEN, OCHRE) : oneOf(third, LOFOTEN, OCHRE, LOFOTEN))
   const trim = vec3(church ? WOOD * 1.7 : LIME)
   const worn = fract(sin(floor((tiled > 0.5 ? p.y : u) * 30) * 7.1 + pose.x) * 437) * 0.25 + 0.8
   let col = vec3(paint * (worn - 0.2 * fine * smoothstep(0.7, 0.9, fract(u * 30))))
   col = vec3(mix(col, trim, fill(min(width - abs(u) - 0.012, high - 0.025), e)))
   const gap = church ? 0.1 : 0.2
   const cell = floor(u / gap)
-  const pane = box(vec2(roofed > 0.5 ? u : u - (cell + 0.5) * gap, p.y - (roofed > 0.5 ? up.y + (up.x > 0 ? 0.12 : -0.04) : church ? up.y - 0.1 : 0.17)), vec2(0), church ? vec2(0.012, 0.03) : vec2(0.026, 0.038))
+  const pane = box(vec2(roofed > 0.5 ? u : u - (cell + 0.5) * gap, p.y - (roofed > 0.5 ? up.y + (up.x > 0 ? 0.12 : -0.04) : church ? up.y - 0.06 : 0.17)), vec2(0), church ? vec2(0.012, 0.03) : vec2(0.026, 0.038))
   const inside = roofed > 0.5 || (abs((cell + 0.5) * gap) < width - 0.05 && up.x < 0.7) ? 0 : 1
   col = vec3(mix(col, trim, fill(pane - 0.01 + inside, e)))
   col = vec3(mix(col, LAMP, fill(pane + inside, e)))
-  const door = !church && up.x < 0 && roofed < 0.5 && alongX < 0.5 ? 0 : 1
+  const door = up.x < 0 && (church ? roofed > 0.5 && at.w < 0.12 : roofed < 0.5 && alongX < 0.5) ? 0 : 1
   col = vec3(mix(col, WOOD, fill(box(vec2(u, p.y - 0.1), vec2(0), vec2(0.03, 0.08)) + door, e)))
   col = vec3(mix(col, STONE * 0.5, fill(p.y - 0.03, e) + (!church && up.x > 0 && roofed < 0.5 ? 1 : 0)))
   const deep = mix(1, 0.55, smoothstep(0.09, 0, up.y - p.y) * (1 - roofed)) * mix(0.7, 1, smoothstep(0, 0.12, p.y))
@@ -1879,7 +1903,7 @@ const THROWN = vec2((AWAY / length(AWAY)) * clamp(length(vec2(SUN.xz)) / max(ELE
 
 // ---- shader/sketch.ts
 const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
-const CLOSEST = 0.125 + 0.05 * PARKED
+const CLOSEST = (0.115 + 0.045 * PARKED) * min(1, size.x / (1.5 * size.y))
 const nearness = (kind: number) => (kind > 7.5 || (kind > 0.5 && kind < 3.5) ? 1.5 : 1)
 const sketch = (spot: Spot, behind: vec4, look: vec3) => {
   const depth = spot.a.z
@@ -1950,19 +1974,24 @@ const placed = (vertex: number, instance: number) => {
   const church = built && abs(who.pose.x - 7.5) < 1 ? 1 : 0
   const across = vec2(flat ? vec2(THROWN.y, -THROWN.x) / length(THROWN) : RIGHT.xz)
   const wide = min(0.6 * abs(dot(across, vec2(who.pose.yz))) + 0.52 * abs(dot(across, vec2(-who.pose.z, who.pose.y))), 0.67)
-  const card = vec4(built ? vec4(-wide, wide, flat ? -0.36 : -0.17, 0.64 + 0.96 * church) : vec4(cardOf(who.kind)))
+  const card = vec4(built ? vec4(-wide, wide, flat ? -0.36 : -0.17, 0.64 + 0.88 * church) : vec4(cardOf(who.kind)))
   const side = dot(who.dir, vec2(RIGHT.xz)) / max(length(who.dir), 0.0001)
-  const top = floor(vertex / 2)
-  const x = (vertex % 2 < 0.5 ? card.x : card.y) * (1 - 0.45 * top * church)
-  const y = top < 0.5 ? card.z : card.w
-  const aside = x * who.scale * (built ? 1 : (side < 0 ? -1 : 1) * mix(narrowest(who.kind), 1, abs(side)))
-  const lies = vec2(who.at.xz + (vec2(THROWN.y, -THROWN.x) / length(THROWN)) * (x * who.scale) + THROWN * (y * who.scale))
-  const at = vec3(flat ? vec3(lies.x, vec4(heightsAt(lies)).x, lies.y) : vec3(who.at + RIGHT * aside + vec3(0, y * who.scale, 0)))
-  const from = vec3(at - EYE)
   const mid = vec3(who.at - EYE)
   const far = dot(mid, AHEAD)
+  const edge = (size.x / (3 * size.y) + 0.02) * far
+  const top = floor(vertex / 2)
+  const x = (vertex % 2 < 0.5 ? card.x : card.y) * (1 - 0.45 * top * church)
+  const narrow = built ? 1 : (side < 0 ? -1 : 1) * mix(narrowest(who.kind), 1, abs(side))
+  const place = dot(mid, RIGHT)
+  const reach = x * who.scale * narrow
+  const aside = flat || church > 0.5 ? reach : clamp(reach, -edge - place, edge - place)
+  const high = (top < 0.5 ? card.z : card.w) * who.scale
+  const up = flat ? high : clamp(high, -0.29 * far - mid.y, 0.6 * far - mid.y)
+  const lies = vec2(who.at.xz + (vec2(THROWN.y, -THROWN.x) / length(THROWN)) * reach + THROWN * up)
+  const at = vec3(flat ? vec3(lies.x, vec4(heightsAt(lies)).x, lies.y) : vec3(who.at + RIGHT * aside + vec3(0, up, 0)))
+  const from = vec3(at - EYE)
   const depth = dot(from, AHEAD)
-  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(x, y, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale * nearness(flat ? 11 : who.kind) > CLOSEST * far || abs(dot(mid, RIGHT)) > (size.x / (3 * size.y)) * far + (flat ? 3 : 1.3) * who.scale || (flat && ELEV < 0) }
+  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(aside / (who.scale * narrow), up / who.scale, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale * nearness(flat ? 11 : who.kind) > CLOSEST * far || abs(place) > edge + (flat ? 2 : built ? 0.67 : 1.3) * who.scale || mid.y + (flat ? 0.3 : card.w) * who.scale < -0.29 * far || (flat && ELEV < 0) }
 }
 
 // ---- shader/figurelight.ts
@@ -2020,6 +2049,17 @@ const wisps = (X: number, Y: number, W: number) => {
   return col
 }
 
+// ---- shader/godrays.ts
+const RAY_SIDE = vec3(normalize(vec3(-SUN.z, 0, SUN.x)))
+const RAY_OVER = vec3(-RAY_SIDE.z * SUN.y, RAY_SIDE.z * SUN.x - RAY_SIDE.x * SUN.z, RAY_SIDE.x * SUN.y)
+const RAY_LIGHT = vec3(SUN_COLOR * RAYS * smoothstep(0, 0.1, ELEV) * 0.5)
+const godRays = (rd: vec3) => {
+  const round = vec2(normalize(vec2(dot(rd, RAY_SIDE), dot(rd, RAY_OVER)) + vec2(0.0001)))
+  const shaft = noise2(vec2(round * 4.5 + T * 0.03)) * 0.6 + noise2(vec2(round * 13 - T * 0.05)) * 0.4
+  const toward = dot(rd, SUN)
+  return mix(0.5, smoothstep(0.38, 0.72, shaft), smoothstep(0.998, 0.96, toward)) * smoothstep(-0.1, 0.9, toward) * mix(1, 0.3, smoothstep(-0.05, 0.3, rd.y - SUN.y))
+}
+
 // ---- shader-fixed/veils.ts
 const veiled = (under: vec3, haze: vec3, X: number, Y: number, W: number, H: number) => {
   let col = vec3(under)
@@ -2042,7 +2082,7 @@ const veils: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 }, p => {
   const haze = vec3(skyColor(rd) + halo(rd) * 0.5)
   const dark = veiled(vec3(0), haze, X, Y, W, p.uv.y)
   const light = veiled(vec3(1), haze, X, Y, W, p.uv.y)
-  return vec4(dark, dot(vec3(light - dark), vec3(0.3333)))
+  return vec4(dark + RAY_LIGHT * godRays(rd), dot(vec3(light - dark), vec3(0.3333)))
 })
 
 // ---- shader-fixed/film.ts
@@ -2066,7 +2106,7 @@ const blocker = (at: vec2, ahead: number) => {
   return vec4(min(r.z > 0.5 ? depthOf(r) * ahead : 1000, tree.x > 0.5 ? (tree.y * 32) / min(tree.x, 1) : 1000), max(r.z, tree.x), 0, 0)
 }
 const crowd = shapes(
-  { count: 4, instances: PLACED, cover: 0.2, draw: 'strip', blend: 'over' },
+  { count: 4, instances: PLACED, cover: 0.18, draw: 'strip', blend: 'over' },
   (vertex, instance) => {
     const who = placed(vertex, instance)
     const baked = vec2(((who.rel.x * 1.5 * size.y) / size.x) / MARGIN, (who.rel.y * 1.5 - 0.21 * who.rel.z) / MARGIN_Y)
@@ -2141,4 +2181,4 @@ const sky = picture(p => {
   col = vec3(col + bloom * 0.45 * (1 - min(col, vec3(1))))
   return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
 })
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky, crowd] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, SOLIDS, treeshade, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky, crowd] })

@@ -19,7 +19,7 @@ import { step01 } from '../shader/noise'
 import { fbmTile } from './noisetex'
 import { shadePines } from './pinelight'
 import { crowd } from './crowd'
-import { pines } from './pines'
+import { pines, SOLIDS } from './pines'
 import { farRanges } from './ranges'
 import { rainbow } from './rainbow'
 import { relief, surface } from './relief'
@@ -95,4 +95,4 @@ const sky = picture(p => {
   return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, treeshade, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky, crowd] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, SOLIDS, treeshade, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky, crowd] })

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The clouds in Parked and Flight have volume. They are heaps with a flat dark base and a lit round top, they drift on the wind, and their other sides show as the drone flies past. Mountains hide them. On some days a heap or a stack of lens clouds sits on the two summits.
+- On about one day in three god rays fan out from the sun over the land, in 2D, Parked and Flight.
+- The stave churches are modelled on the one at Borgund: an open gallery, aisles, a raised nave, a turret in two stages with a spire, a chancel, an apse with its own turret, two porches and dragon heads on the ridge.
+- Boats and other figures no longer vanish all at once. The app dropped them together when their cards filled too much of the window, so a card now ends at the window's edge and one outside the view is left out.
+- The 2D view shows the 177 brightest stars, from 192, to make room for the church. Its sharpness is 0.69, from 0.72.
 - The far mountains no longer break off at a straight vertical line when Flight or a turned Parked looks back, behind home.
 - In Flight the figures no longer blink out for about 4 seconds as the drone passes low over the lake village. A house or church fades out a little sooner as the drone comes close.
 - Parked keeps its houses, boats and beasts all day. Before, they vanished by day and came back, because their cards filled more than the app allows. A stave church and a house now take a smaller card, an eagle fades out sooner as it flies up close, and evening shadows are a little shorter. Sharpness in Parked and Flight is 0.50, from 0.51, and the aurora there is slightly softer.

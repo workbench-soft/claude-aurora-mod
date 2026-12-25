@@ -32,7 +32,7 @@ import { wisps } from './wisps'
 import { lightning, rainfall } from './storm'
 import { heights } from './heights'
 import { runs, skyline, strata } from './strata'
-import { backVeil, capShows, capVeil, veiled } from './veil'
+import { backVeil, capVeil, clouded, veiled } from './veil'
 import { AURORA_POWER } from './weather'
 
 const sky = picture(p => {
@@ -70,7 +70,7 @@ const sky = picture(p => {
   const ground = vec4(shadeLand(p.uv, ray, haze, above))
   const shine = dot(ground.rgb, vec3(0.3, 0.5, 0.2))
   const lit = vec3(ground.rgb + lights.rgb * smoothstep(0.35, 0.8, shine) * 0.35 * glow)
-  col = vec3(veiled(vec3(mix(col, lit, ground.a)), vec4(capVeil.sample(p.uv) * capShows(p.uv, ray) * mix(1, smoothstep(0.3 + LIFT, 0.45 + LIFT, H), TILTING))))
+  col = vec3(clouded(vec3(mix(col, lit, ground.a)), haze, p.uv, mix(1, smoothstep(0.3 + LIFT, 0.45 + LIFT, H), TILTING)))
   col = vec3(shadePines(col, p.uv, ray, haze, tint, above))
   if (H <= 0.2 + LIFT) {
     col = vec3(groundMist(col, tint, p.uv, Y))

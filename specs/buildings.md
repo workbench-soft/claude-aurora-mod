@@ -12,14 +12,14 @@
 
 By day each house has board walls in red, ochre or white, small windows, a door, a chimney, an annex under its own gable and a
 slate or turf roof. Houses stand at different angles. The faces toward the sun are light and the others are dark. The stave
-church is dark tarred timber: a gallery under a lean-to roof, a tall nave under a steep gable, a turret with a pointed roof and a
-spire, a porch and a chancel. It stands about four times as tall as a house. A shadow of the same shape lies on the ground,
+church is dark tarred timber, modelled on Borgund's: an open gallery, aisles, a raised nave, a turret in two stages with a
+spire, a chancel, an apse with its own turret, two porches and dragon heads. It stands about four times as tall as a house. A shadow of the same shape lies on the ground,
 long in the morning and evening and short at noon. At night the windows glow, and in the cold the roofs are white.
 
 ## How it works: modules, files, data
 
 - **Colors** `shader/figure.ts`. A material is a color. `over` lays one part on another by blending colors, so edges inside a figure are smooth too.
-- **Solids** `building` in `shader/houses.ts` tests the line of sight against up to 9 parts, each a box or a pitched roof. It keeps the nearest and paints the face hit: boards, trim, windows, door, footing or roof. Boards fade out where a pixel is larger than they are.
+- **Solids** `building` in `shader/houses.ts` tests the line of sight against up to 20 boxes, some under a pitched roof. `scripts/pack-parts.mts` holds their sizes and `shader/solids.ts` unpacks them. It keeps the nearest and paints the face hit: boards, trim, windows, door, footing or roof. Boards fade out where a pixel is larger than they are.
 - **Ground** the land's own depth hides the foot, so a building sinks into its slope.
 - **Cards** `shader/placed.ts` gives the corners of each card in the world: first one shadow per building, then every figure upright.
 - **Shadow** the shadow is a card that lies on the ground, each corner on the land's height there. A spot on it is dark where the line toward the sun meets the building. `shader/sunlight.ts` holds the way the shadows fall.
@@ -40,11 +40,11 @@ In app captures of 2D, Parked and Flight by day:
 ## Limits
 
 - **Order** falling snow, rain and fireflies in the flight are drawn before the figures, so they pass behind them. The 2D view lays its veil of weather over the figures.
-- **Cover** the app drops a whole draw once its cards fill more than its `cover`. It likely counts only the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. This isn't proven. In Parked over 130 seconds each capture with figures is at 0.152 or less and each without at 0.153 or more, but whole cards fit almost as well, and `specs/panorama.md` says off-screen parts count. `cover` is 0.2 in 2D and 0.18 in Parked and Flight.
+- **Cover** the app drops a whole draw once its cards fill more than its `cover`. It likely counts only the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. This isn't proven. In Parked over 130 seconds each capture with figures is at 0.152 or less and each without at 0.153 or more, but whole cards fit almost as well, and `specs/panorama.md` says off-screen parts count. `cover` is 0.18 in 2D and 0.17 in Parked and Flight. A figure's card ends at the window's edge, so both ways of counting stay under it.
 - **Close by** a card that would fill the window fades out and is then left out. The fade is short: with a long one, two houses near the parked camera stayed half see-through. Cards off to the side are left out too. `CLOSEST` in `shader/sketch.ts` sets how near a card may come: nearer in Parked and 2D, where the camera stands still. Beasts have wide cards, so they go sooner.
 - **Packed size** the flight sits just under 65,536 bytes. A new part needs an old one to go.
-- **Sharpness** 0.72 in 2D and 0.50 in Parked and Flight. The app refuses a shader under 0.50.
-- **Left out** chimney smoke, dragon heads and the cross on the spire, to fit the packed size and the frame time.
+- **Sharpness** 0.69 in 2D and 0.50 in Parked and Flight. The app refuses a shader under 0.50.
+- **Left out** chimney smoke and the cross on the spire, to fit the packed size and the frame time.
 - **Sun only** the moon throws no building shadow.
 
 ## Changes

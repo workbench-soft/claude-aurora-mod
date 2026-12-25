@@ -10,6 +10,7 @@ import { kindAt, stand, treelineAt } from '../shader/forest'
 import { heightAt } from './heightmap'
 import { hash1, step01 } from '../shader/noise'
 import { clearing } from '../shader/places'
+import { CHURCH, solidAt } from '../shader/solids'
 import { drawTree } from '../shader/treeshape'
 import { depthOf, relief } from './relief'
 import { bakedView, EYE } from './terrain'
@@ -65,3 +66,7 @@ export const pines: Buffer = buffer({ once: true, filter: 'linear', float: 16 },
 
   return vec4(out.xy, out.x > 0.02 ? out.z : shade, out.w)
 })
+
+/** The buildings' solids (`solids`), unpacked once. */
+export const SOLID_ROW = 0
+export const SOLIDS: Buffer = buffer({ once: true, size: [2 * CHURCH + 8, 1], float: 32, filter: 'nearest' }, p => solidAt(floor(p.cell.x)))

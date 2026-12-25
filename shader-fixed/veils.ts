@@ -5,6 +5,7 @@ import { halo, skyColor } from './atmosphere'
 import { TILTING } from './drift'
 import { fireflies } from './fireflies'
 import { fogTint, groundMist } from './fog'
+import { godRays, RAY_LIGHT } from '../shader/godrays'
 import { lensClouds } from './highclouds'
 import { nearPoint, PAN } from './pan'
 import { snowfall } from './snow'
@@ -40,5 +41,5 @@ export const veils: Buffer = buffer({ scale: 0.5, filter: 'linear', float: 16 },
   const dark = veiled(vec3(0), haze, X, Y, W, p.uv.y)
   const light = veiled(vec3(1), haze, X, Y, W, p.uv.y)
 
-  return vec4(dark, dot(vec3(light - dark), vec3(0.3333)))
+  return vec4(dark + RAY_LIGHT * godRays(rd), dot(vec3(light - dark), vec3(0.3333)))
 })

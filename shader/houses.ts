@@ -5,9 +5,10 @@
 import { abs, dot, floor, fract, max, min, mix, normalize, sign, sin, smoothstep, step, vec2, vec3, vec4 } from 'claude-code/shader'
 import { ELEV, SUN } from './daylight'
 import { box, fill, LAMP, LIME, LOFOTEN, OCHRE, oneOf, SLATE, STONE, TURF, WHITE, WOOD } from './figure'
+import { SOLID_ROW, SOLIDS } from './pines'
 import { COLD } from './seasons'
+import { CHURCH } from './solids'
 
-const PARTS = 9
 /** Turns `v` about the upright into the building's own frame, `turn` the way its long side runs. */
 const own = (v: vec3, turn: vec2) => vec3(v.x * turn.x + v.z * turn.y, v.y, v.z * turn.x - v.x * turn.y)
 
@@ -23,17 +24,12 @@ export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: num
   let up = vec4(0)
   const per = vec3(1 / line)
   const thin = vec3(abs(per))
-  for (let k = 0; k < PARTS; k += 1) {
-    // A part: its middle over the ground, its half length and half width. Then its foot, its height, and how steeply its roof
-    // falls along z and along x. With a roof the height is that of the eaves. In turn, a church is its gallery's walls and roof,
-    // the nave's walls and roof, the turret's walls and roof, the spire, the porch and the chancel. A house is its walls, its roof,
-    // the chimney and an annex.
-    const long = church ? (k < 0.5 ? 0.45 : k < 1.5 ? 0.5 : k < 2.5 ? 0.35 : k < 3.5 ? 0.4 : k < 4.5 ? 0.1 : k < 5.5 ? 0.15 : k < 6.5 ? 0.05 : 0.15) : k < 0.5 ? 0.45 : k < 1.5 ? 0.47 : k < 2.5 ? 0.05 : 0.15
-    const a = vec4(vec2(church ? vec2(k > 7.5 ? 0.45 : 0, k > 6.5 && k < 7.5 ? -0.4 : 0) : k < 1.5 ? vec2(0) : k < 2.5 ? vec2(0.1, 0) : vec2(-0.2, -0.3)), long, long - (church ? (k < 3.5 ? 0.1 : 0) : k < 0.5 ? 0.2 : k < 1.5 ? 0.17 : 0))
-    const foot = church ? (k < 0.5 || k > 6.5 ? -0.15 : k < 1.5 ? 0.15 : k < 2.5 ? 0.3 : k < 3.5 ? 0.6 : k < 4.5 ? 0.8 : k < 5.5 ? 1.12 : 1.3) : k < 0.5 || k > 2.5 ? -0.15 : 0.28
-    const roofed = church ? k > 4.5 || k - 2 * floor(k / 2) > 0.5 : k > 2.5 || (k > 0.5 && k < 1.5)
-    const steep = roofed ? (church ? (k > 5.5 && k < 6.5 ? 6 : 1.6) : 0.8) : 0
-    const b = vec4(foot, foot + (roofed && foot > 0 ? 0 : church || k > 0.5 ? 0.35 : 0.46), church && k > 6.5 && k < 7.5 ? 0 : church || k < 2.5 ? steep : 0, church ? (k > 2.5 && k < 3.5 || k > 7.5 ? 0 : steep) : k > 2.5 ? steep : 0)
+  for (let k = 0; k < CHURCH; k += 1) {
+    const cell = 2 * (church ? k : CHURCH + min(k, 3))
+    const a = vec4(SOLIDS.at(vec2(cell, SOLID_ROW)))
+    const b = vec4(SOLIDS.at(vec2(cell + 1, SOLID_ROW)))
+    const roofed = b.z + b.w > 0
+    const foot = b.x
     const mid = ((roofed ? 2 : b.y) + foot) * 0.5
     const o = vec3(start - vec3(a.x, mid, a.y))
     const reach = vec3(vec3(a.z, mid - foot, a.w) * thin)
@@ -74,7 +70,7 @@ export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: num
   const width = alongX > 0.5 ? at.w : at.z
   const fine = smoothstep(0.02, 0.006, e)
   const third = pose.x - 3 * floor(pose.x / 3)
-  const paint = vec3(church ? WOOD * 1.1 : pose.x > 9.5 ? oneOf(third, LIME, LOFOTEN, OCHRE) : oneOf(third, LOFOTEN, OCHRE, LOFOTEN))
+  const paint = vec3(church ? WOOD * 0.95 : pose.x > 9.5 ? oneOf(third, LIME, LOFOTEN, OCHRE) : oneOf(third, LOFOTEN, OCHRE, LOFOTEN))
   const trim = vec3(church ? WOOD * 1.7 : LIME)
   const worn = fract(sin(floor((tiled > 0.5 ? p.y : u) * 30) * 7.1 + pose.x) * 437) * 0.25 + 0.8
   // The walls: upright boards, a stone footing, corner boards, and a row of small windows, one of them a door.
@@ -82,11 +78,12 @@ export const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: num
   col = vec3(mix(col, trim, fill(min(width - abs(u) - 0.012, high - 0.025), e)))
   const gap = church ? 0.1 : 0.2
   const cell = floor(u / gap)
-  const pane = box(vec2(roofed > 0.5 ? u : u - (cell + 0.5) * gap, p.y - (roofed > 0.5 ? up.y + (up.x > 0 ? 0.12 : -0.04) : church ? up.y - 0.1 : 0.17)), vec2(0), church ? vec2(0.012, 0.03) : vec2(0.026, 0.038))
+  const pane = box(vec2(roofed > 0.5 ? u : u - (cell + 0.5) * gap, p.y - (roofed > 0.5 ? up.y + (up.x > 0 ? 0.12 : -0.04) : church ? up.y - 0.06 : 0.17)), vec2(0), church ? vec2(0.012, 0.03) : vec2(0.026, 0.038))
   const inside = roofed > 0.5 || (abs((cell + 0.5) * gap) < width - 0.05 && up.x < 0.7) ? 0 : 1
   col = vec3(mix(col, trim, fill(pane - 0.01 + inside, e)))
   col = vec3(mix(col, LAMP, fill(pane + inside, e)))
-  const door = !church && up.x < 0 && roofed < 0.5 && alongX < 0.5 ? 0 : 1
+  // A house's door is on its long side, a church's in the gable of each porch.
+  const door = up.x < 0 && (church ? roofed > 0.5 && at.w < 0.12 : roofed < 0.5 && alongX < 0.5) ? 0 : 1
   col = vec3(mix(col, WOOD, fill(box(vec2(u, p.y - 0.1), vec2(0), vec2(0.03, 0.08)) + door, e)))
   col = vec3(mix(col, STONE * 0.5, fill(p.y - 0.03, e) + (!church && up.x > 0 && roofed < 0.5 ? 1 : 0)))
   // Dark close under the eaves and at the ground.

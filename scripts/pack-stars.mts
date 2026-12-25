@@ -13,8 +13,8 @@ if (!input) {
   console.error('usage: node scripts/pack-stars.mts <stars.6.json>')
   process.exit(1)
 }
-/** Stars the fixed view holds: three to a row, and 64 rows, the most turns a loop may take. */
-const FIXED = 192
+/** Stars the fixed view holds, three to a row: what its data cap leaves room for next to the buildings' solids. */
+const FIXED = 177
 /** Stars the flight view holds, in the rows after its routes: what its data cap leaves room for. */
 const FLIGHT = 84
 /** The routes' rows in the flight view's table (`WAY` in shader/flight.ts): 5 routes of 19 stops. */
@@ -101,4 +101,5 @@ if (from < 0 || to < from) {
   process.exit(1)
 }
 writeFileSync(flightFile, code.slice(0, from + START.length) + pack(flight).map(r => `  ${r},\n`).join('') + code.slice(to))
+console.log('shader-fixed/stars.ts has lost the solids of the buildings: run node scripts/pack-parts.mts')
 console.log(`${fixed.length} stars to magnitude ${fixed.at(-1)!.mag}, pole ${pole} degrees`)

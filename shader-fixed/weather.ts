@@ -49,3 +49,5 @@ export const STORM = smoothstep(0.72, 0.9, daily(23.1))
 export const SNOWFALL = smoothstep(0.4, 0.7, daily(27.3))
 /** Waterfalls run down the summits on a storm day and through the day after it. */
 export const FALLS = max(STORM, 0.75 * smoothstep(0.72, 0.9, daily(23.1 - 13.7)))
+/** God rays fan out from the sun on about one day in three, fainter when the sky is clear or a storm shuts it. */
+export const RAYS = smoothstep(0.55, 0.75, daily(37.7)) * (1 - 0.5 * OPEN) * (1 - 0.6 * STORM)

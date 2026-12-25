@@ -5,8 +5,9 @@ living mountain scene behind the chat and adds a session dashboard.
 
 - **Backdrop** an aurora and the Milky Way over snowy mountains, drawn on the GPU.
   The night sky shows the 84 brightest real stars, so Scorpius and Sagittarius stand by the
-  Milky Way's core. The 2D view's sharp scene holds 192 (`specs/real-stars.md`). A day lasts
-  5 minutes and a season lasts 5 days. Each day has its own weather: clouds,
+  Milky Way's core. The 2D view's sharp scene holds 177 (`specs/real-stars.md`). A day lasts
+  5 minutes and a season lasts 5 days. Each day has its own weather: clouds
+  with volume (`specs/clouds.md`), god rays (`specs/god-rays.md`),
   fog, storms with lightning, rainbows, snow and blizzards. Now and then a ball
   of lightning floats low through a storm, and on some nights a pale wandering
   light drifts over the forest (`specs/night-lights.md`).
@@ -21,7 +22,7 @@ living mountain scene behind the chat and adds a session dashboard.
   leopard prowls the rocks above them and a bear walks the water's edge. East of them a wolf pack trots round a meadow and two foxes
   hunt mice. All are drawn large enough to show from home. Fishers cast from the shore, and a
   village stands on the lake's far shore between the two waterfalls. East of the lake a
-  village of red, ochre and white houses, painted like the fishing cabins of Lofoten, with a stave church stands on both banks of the
+  village of red, ochre and white houses, painted like the fishing cabins of Lofoten, with a stave church like Borgund's stands on both banks of the
   river, and four boats with red and blue hulls sail it. The buildings are solids that turn with
   the camera. By day each throws a shadow away from the sun (`specs/buildings.md`). Three
   climbers leave their hut, climb the
