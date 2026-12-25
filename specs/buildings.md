@@ -6,11 +6,12 @@
 - **Where** 2D, Parked and Flight, from the same files in `shader/`.
 - **Why they looked garbled** the paint was kept as one packed number in a small picture. Reading that picture blended the numbers, so a blue wall beside a white frame gave red and yellow lines.
 - **Fix** each figure is painted in real colors, straight onto the finished picture.
+- **Style** the wooden houses look like the fishing cabins of Lofoten: bright red, some ochre and white, white trim, dark roofs, posts under the floor.
 - **Limit** a house on the far shore is about 30 dots wide in the 2D view, so it shows walls, roof, door and windows and little more.
 
 ## What it does for the person
 
-By day each house has two walls, a tiled or turf roof, white corner boards, a framed door and framed windows. The wall
+By day each house has two bright plank walls, red more often than ochre or white, a dark slate or turf roof, white corner boards, a framed door and framed windows. The wall
 that faces the sun is light and the other one is dark. The stave church shows its three tiers, its dark shingle roofs over
 honey-brown walls, its turret and its spire. A shadow with the building's own outline lies on the ground. It is long in the
 morning and evening and short at noon. At night the windows glow.
@@ -24,6 +25,16 @@ morning and evening and short at noon. At night the windows glow.
 - **Shadow by the hour** its length is 0.9 to 2.2 building heights. It fades out as the sun sets. In the 2D view it also fades where a peak shades the ground.
 - **Light** `shader/figurelight.ts` lights a figure by the hour, with the haze and the fog, for both views. The film grade isn't applied to figures in Parked and Flight, to keep the shader under the packed size.
 - **Onto the picture** `crowd` in each view runs after `sky` and paints onto the finished picture. Nearer land and nearer trees hide a figure.
+
+- **Through the haze** buildings stand in half the haze of their distance, so their color shows across the lake.
+
+## Done means
+
+In app captures of 2D, Parked and Flight by day:
+
+- **Houses** read as bright Lofoten cabins with walls, roof, door and windows.
+- **Stave churches** read as dark tarred timber that stands out from the hill behind.
+- **Shadows** fall from each building, away from the sun.
 
 ## Limits
 
@@ -44,3 +55,10 @@ morning and evening and short at noon. At night the windows glow.
 - **Cut** scalloped shingles are now plain rows, to fit the packed size.
 - **Preview** the look by hour, by season and along the flight was checked in headless Chrome, with the shader turned into GLSL.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/tree-shadows.md`, `specs/flight-life.md`.
+
+### 2026-12-25 Lofoten colors
+
+- **Why** the owner said "and they should be lofoten bright style".
+- **Changes** `shader/houses.ts` picks the walls, roofs and posts, `shader/figure.ts` holds the brighter paints, both `crowd.ts` files thin the haze before a building. The stave churches keep their tarred timber, with more contrast.
+- **With it** `shader-fixed/treeshadow.ts`: a thin birch trunk threw a row of dots in 2D, since the walk stepped over it.
+- **Docs** `README.md`, `CHANGELOG.md`, `specs/tree-shadows.md`.
