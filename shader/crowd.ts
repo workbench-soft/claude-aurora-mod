@@ -5,12 +5,12 @@
 import { length, max, min, normalize, shapes, size, smoothstep, vec3, vec4 } from 'claude-code/shader'
 import { skyColor } from './atmosphere'
 import { FADE_IN, HORIZON } from './drift'
-import { lightOn } from './figurelight'
+import { caught, lightOn } from './figurelight'
 import { EYE, lens, OVERHEAD } from './flight'
 import { banks, fogAt, fogTint } from './fog'
 import { land } from './land'
 import { pines } from './pines'
-import { CAST_SHADE, placed, PLACED } from './placed'
+import { placed, PLACED } from './placed'
 import { sketch } from './sketch'
 
 export const crowd = shapes(
@@ -28,18 +28,19 @@ export const crowd = shapes(
   spot => {
     const wood = vec4(pines.sample(spot.uv))
     const ray = vec3(lens(spot.point))
-    const fig = vec4(sketch(spot, vec4(land.sample(spot.uv, 0)), ray) * (1 - min(wood.w, 1) * smoothstep(0, 0.1, spot.a.z - wood.x / max(wood.w, 0.001))) * FADE_IN)
-    if (fig.w < 0.004) {
+    const fig = sketch(spot, vec4(land.sample(spot.uv, 0)), ray)
+    const cover = fig.cover * (1 - min(wood.w, 1) * smoothstep(0, 0.1, spot.a.z - wood.x / max(wood.w, 0.001))) * FADE_IN
+    if (cover < 0.004) {
       return vec4(0)
     }
-    if (spot.a.w > 10.9) {
-      return vec4(vec4(0.02, 0.03, 0.06, 1) * (fig.w * CAST_SHADE))
+    if (fig.lying > 0.5) {
+      return vec4(vec4(0.03, 0.045, 0.075, 1) * cover)
     }
     const haze = skyColor(vec3(normalize(ray)))
     const t = (spot.a.z * length(ray)) / 1.5
     const y = EYE.y + (ray.y * spot.a.z) / 1.5
-    const col = lightOn(vec3(fig.rgb / fig.w), y, spot.a.w > 4 && spot.a.w < 5 ? t * 0.5 : t, vec3(OVERHEAD), haze, fogTint(haze), 0.6 * fogAt(y, t, banks.sample(spot.uv).x), 0.1)
+    const col = lightOn(fig.own, caught(fig.facing), y, t * 0.8, vec3(OVERHEAD), haze, fogTint(haze), 0.6 * fogAt(y, t, banks.sample(spot.uv).x), 0.1)
 
-    return vec4(vec4(col, 1) * fig.w)
+    return vec4(vec4(col, 1) * cover)
   },
 )

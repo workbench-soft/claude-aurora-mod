@@ -10,7 +10,7 @@ import { bed, flood, ground } from './terrain'
 export const ATLAS_CORNER = vec2(-32, -32)
 export const ATLAS_SPAN = vec2(64, 68)
 
-export const atlas: Buffer = buffer({ once: true, size: [1792, 1920], filter: 'linear', float: 16 }, p => {
+export const atlas: Buffer = buffer({ once: true, size: [1680, 1840], filter: 'linear', float: 16 }, p => {
   const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
   const e = 0.02
   // The four neighbours in one loop, and the top from the bed: the land is written out at each call, and the code has a size cap.

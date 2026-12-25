@@ -1,6 +1,6 @@
 // Lights the land every frame from what `relief` stored: the sun by the hour,
 // the moon and the aurora by night, snow and meadows by the season, haze and fog by distance.
-import { clamp, dot, exp, max, mix, pow, size, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
+import { clamp, dot, exp, max, mix, normalize, pow, size, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import { DAYLIGHT, ELEV, MOON, NIGHT, SUN, SUN_COLOR } from './daylight'
 import { fogAt, fogTint } from './fog'
 import { forestFloor } from '../shader/forest'
@@ -8,6 +8,7 @@ import { cloud2 } from './noisetex'
 import { depthOf, relief, surface } from './relief'
 import { sunOn } from './shadows'
 import { wetted } from './waters'
+import { settled } from '../shader/roads'
 import { AURORA_SEASON, AUTUMN_GOLD, GREEN, SNOWLINE } from './seasons'
 import { EYE } from './terrain'
 import { AURORA_POWER } from './weather'
@@ -21,7 +22,7 @@ export const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   const t = depthOf(r)
   const nx = s.x * 2 - 1
   const nz = s.y * 2 - 1
-  const n = vec3(nx, sqrt(max(1 - nx * nx - nz * nz, 0)), nz)
+  let n = vec3(nx, sqrt(max(1 - nx * nx - nz * nz, 0)), nz)
   const pos = vec3(EYE + rd * t)
   const height = pos.y
   const grain = s.z
@@ -39,6 +40,9 @@ export const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
   const pine = vec3(mix(vec3(0.008, 0.022, 0.014), vec3(0.17, 0.08, 0.02), AUTUMN_GOLD * smoothstep(0.55, 0.65, grain)))
   albedo = vec3(mix(albedo, pine, tree) * (1 - 0.45 * s.w * (1 - crown) * (1 - far) * (1 - snow)))
   albedo = vec3(mix(albedo, vec3(0.92, 0.95, 1), snow * (1 - 0.7 * tree * crown)))
+  const laid = vec4(settled(albedo, vec2(pos.xz), grain))
+  albedo = vec3(laid.xyz)
+  n = vec3(normalize(mix(n, vec3(0, 1, 0), laid.w * 0.9)))
   // The sun reaches a point once it clears the ridges around it: the peaks cast their shadows.
   const lit = sunOn(uv) * smoothstep(-0.035, 0.01, ELEV)
   const sun = vec3(SUN_COLOR * clamp(dot(n, SUN), 0, 1) * lit * 3.4 * (0.35 + 0.65 * smoothstep(0, 0.2, ELEV)))

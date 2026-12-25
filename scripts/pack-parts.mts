@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-/** A box with a roof, in fiftieths of the building's length: its middle along and across, half its length and half its width, its foot
+/** A box with a roof, in fiftieths of the building's length: its middle along and across (0 or below, as it is packed), half its length and half its width, its foot
  * and its eaves. `falls` is how steep the roof is, in quarters, and `ways` where it slopes: 2 across, 1 along, 3 both, 0 no roof. */
 type Solid = [middle: number, across: number, long: number, wide: number, foot: number, eaves: number, falls: number, ways: number]
 
@@ -32,12 +32,18 @@ const CHURCH: Solid[] = [
 /** A house: the walls with their roof, the chimney and the annex. */
 const HOUSE: Solid[] = [
   [0, 0, 22, 13, -8, 14, 3, 2],
-  [5, 0, 2, 2, 14, 32, 0, 0],
+  [6, 0, 1, 1, 14, 29, 0, 0],
   [-10, -15, 8, 8, -8, 10, 3, 1],
+]
+/** The quay and the jetty: a deck on posts, and two stacks of fish crates on it. */
+const QUAY: Solid[] = [
+  [0, 0, 28, 4, -8, 4, 0, 0],
+  [-16, -2, 2, 1, 4, 7, 0, 0],
+  [12, -2, 3, 1, 4, 6, 0, 0],
 ]
 
 // Two whole numbers a solid. The app counts a number's bits up to its last 1, so what is mostly 0 sits at the low end.
-const numbers = [...CHURCH, ...HOUSE].flatMap(([middle, across, long, wide, foot, eaves, falls, ways]) => [
+const numbers = [...CHURCH, ...HOUSE, ...QUAY].flatMap(([middle, across, long, wide, foot, eaves, falls, ways]) => [
   (((middle + 26) * 32 + long) * 32 + wide) * 128 + foot + 8,
   ((eaves * 32 + falls) * 4 + ways) * 32 - across,
 ])

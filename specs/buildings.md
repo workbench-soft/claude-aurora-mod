@@ -2,7 +2,7 @@
 
 ## One-pager
 
-- **What** the village houses, the painted houses, the climbers' hut and both stave churches are real solids: they turn with the camera, each face takes its own light, and each throws a shadow away from the sun.
+- **What** the village houses, the quay, the climbers' hut and the stave church are real solids: they turn with the camera, each face takes its own light, and each throws a shadow away from the sun.
 - **Where** 2D, Parked and Flight, from the same files in `shader/`.
 - **How** a building is a few boxes with pitched roofs. Each pixel follows its line of sight to the first box it meets.
 - **Style** the wooden houses look like those of Lofoten: red, ochre and white boards, narrow white trim, slate or turf roofs, a stone footing.
@@ -11,39 +11,39 @@
 ## What it does for the person
 
 By day each house has board walls in red, ochre or white, small windows, a door, a chimney, an annex under its own gable and a
-slate or turf roof. Houses stand at different angles. The faces toward the sun are light and the others are dark. The stave
+slate or turf roof. Houses stand along the village's road (`specs/village.md`). The faces toward the sun are light and the others are dark. The stave
 church is dark tarred timber, modelled on Borgund's: an open gallery, aisles, a raised nave, a turret in two stages with a
 spire, a chancel, an apse with its own turret, two porches and dragon heads. It stands about four times as tall as a house. A shadow of the same shape lies on the ground,
 long in the morning and evening and short at noon. At night the windows glow, and in the cold the roofs are white.
 
 ## How it works: modules, files, data
 
-- **Colors** `shader/figure.ts`. A material is a color. `over` lays one part on another by blending colors, so edges inside a figure are smooth too.
+- **Colors** `shader/figure.ts`. A material is a color.
 - **Solids** `building` in `shader/houses.ts` tests the line of sight against up to 20 boxes, some under a pitched roof. `scripts/pack-parts.mts` holds their sizes and `shader/solids.ts` unpacks them. It keeps the nearest and paints the face hit: boards, trim, windows, door, footing or roof. Boards fade out where a pixel is larger than they are.
 - **Ground** the land's own depth hides the foot, so a building sinks into its slope.
-- **Cards** `shader/placed.ts` gives the corners of each card in the world: first one shadow per building, then every figure upright.
-- **Shadow** the shadow is a card that lies on the ground, each corner on the land's height there. A spot on it is dark where the line toward the sun meets the building. `shader/sunlight.ts` holds the way the shadows fall.
+- **Cards** `shader/placed.ts` gives the corners of each card in the world: first one shadow per building and per beast, then every figure upright. A building's card is as wide as its boxes look from there, and no wider.
+- **Shadow** the shadow is a card that lies on the ground, each corner on the land's height there. A spot on it is dark where the line toward the sun meets the building. Its edge is sharp by the wall and soft far from it, and the ground close round the foot is dark even with no sun. `shader/sunlight.ts` holds the way the shadows fall.
 - **Shadow by the hour** its length is 0.9 to 1.9 building heights. It fades out as the sun sets. In the 2D view it also fades where a peak shades the ground.
 - **Light** `shader/figurelight.ts` lights a figure by the hour, with the haze and the fog, for both views. The film grade isn't applied to figures in Parked and Flight, to keep the shader under the packed size.
 - **Onto the picture** `crowd` in each view runs after `sky` and paints onto the finished picture. Nearer land and nearer trees hide a figure.
 
-- **Through the haze** buildings stand in half the haze of their distance, so their color shows across the lake.
+- **Through the haze** buildings stand in 0.8 of the haze of their distance: near the land's own, so they don't stand out like stickers.
 
 ## Done means
 
 In app captures of 2D, Parked and Flight by day:
 
 - **Houses** read as real Lofoten houses with walls, roof, door and windows.
-- **Stave churches** read as dark tarred timber that stands out from the hill behind.
+- **The stave church** reads as dark tarred timber that stands out from the hill behind.
 - **Shadows** fall from each building, away from the sun.
 
 ## Limits
 
 - **Order** falling snow, rain and fireflies in the flight are drawn before the figures, so they pass behind them. The 2D view lays its veil of weather over the figures.
-- **Cover** the app drops a whole draw once its cards fill more than its `cover`. It likely counts only the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. This isn't proven. In Parked over 130 seconds each capture with figures is at 0.152 or less and each without at 0.153 or more, but whole cards fit almost as well, and `specs/panorama.md` says off-screen parts count. `cover` is 0.18 in 2D and 0.17 in Parked and Flight. A figure's card ends at the window's edge, so both ways of counting stay under it.
+- **Cover** the app drops a whole draw once its cards fill more than its `cover`. It likely counts only the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. This isn't proven. In Parked over 130 seconds each capture with figures is at 0.152 or less and each without at 0.153 or more, but whole cards fit almost as well, and `specs/panorama.md` says off-screen parts count. `cover` is 0.1 in 2D and 0.17 in Parked and Flight. A figure's card ends at the window's edge, so both ways of counting stay under it.
 - **Close by** a card that would fill the window fades out and is then left out. The fade is short: with a long one, two houses near the parked camera stayed half see-through. Cards off to the side are left out too. `CLOSEST` in `shader/sketch.ts` sets how near a card may come: nearer in Parked and 2D, where the camera stands still. Beasts have wide cards, so they go sooner.
 - **Packed size** the flight sits just under 65,536 bytes. A new part needs an old one to go.
-- **Sharpness** 0.69 in 2D and 0.50 in Parked and Flight. The app refuses a shader under 0.50.
+- **Sharpness** 0.71 in 2D and 0.51 in Parked and Flight. The app refuses a shader under 0.50.
 - **Left out** chimney smoke and the cross on the spire, to fit the packed size and the frame time.
 - **Sun only** the moon throws no building shadow.
 
@@ -106,3 +106,4 @@ In app captures of 2D, Parked and Flight by day:
 - **Changes** the sun and the sky light a face apart, so sunlit walls are warm and shaded ones cool. A shadow is sharp at the wall and soft at its far end. The ground is dark close to each wall. Paint is weathered, trim and windows are smaller, the chimney is slim. Houses take the haze of their place.
 - **Files** `shader/houses.ts`, `shader/figurelight.ts`, `shader/sketch.ts`, both `crowd.ts`, `scripts/pack-parts.mts`.
 - **Place** the houses move to the roads of `specs/village.md`. The painted village and its second stave church go.
+- **Cards measured** in the render, as whole cards: Flight 0.163 over 6,600 seconds, Parked 0.101, zoomed in 0.109, and 0.128 zoomed in at 1100 by 945 points. A card is left out by the picture's real lower edge, since many hung below it and still counted.

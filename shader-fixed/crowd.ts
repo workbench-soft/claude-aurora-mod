@@ -2,8 +2,8 @@
 // card (`placed`): the same boats, eagles, beasts, people and villages, at the same places, with the buildings' shadows.
 // The cards stand before the standing camera and move with the baked land (`landUV`). Land or a tree nearer than a figure hides it.
 import { clamp, max, min, shapes, size, vec2, vec3, vec4 } from 'claude-code/shader'
-import { lightOn } from '../shader/figurelight'
-import { CAST_SHADE, placed, PLACED } from '../shader/placed'
+import { caught, lightOn } from '../shader/figurelight'
+import { placed, PLACED } from '../shader/placed'
 import { sketch } from '../shader/sketch'
 import { halo, skyColor } from './atmosphere'
 import { FADE_IN } from './drift'
@@ -26,7 +26,7 @@ const blocker = (at: vec2, ahead: number) => {
 }
 
 export const crowd = shapes(
-  { count: 4, instances: PLACED, cover: 0.18, draw: 'strip', blend: 'over' },
+  { count: 4, instances: PLACED, cover: 0.1, draw: 'strip', blend: 'over' },
   (vertex, instance) => {
     const who = placed(vertex, instance)
     // The flight's lens with the horizon at 0.29, on the baked frame, which is `MARGIN` wider and `MARGIN_Y` taller; then back through `landUV` to the screen.
@@ -39,19 +39,21 @@ export const crowd = shapes(
   spot => {
     const at = landUV(spot.uv)
     const rd = bakedView(vec2(at * size))
-    const fig = vec4(sketch(spot, blocker(at, rd.z), rd) * FADE_IN)
-    if (fig.w < 0.004) {
+    const fig = sketch(spot, blocker(at, rd.z), rd)
+    const cover = fig.cover * FADE_IN
+    if (cover < 0.004) {
       return vec4(0)
     }
-    if (spot.a.w > 10.9) {
-      return vec4(vec4(0.02, 0.03, 0.06, 1) * (fig.w * CAST_SHADE * sunOn(at)))
+    const sunny = sunOn(at)
+    if (fig.lying > 0.5) {
+      return vec4(vec4(0.03, 0.045, 0.075, 1) * (cover * (0.4 + 0.6 * sunny)))
     }
     const haze = vec3(skyColor(rd) + halo(rd) * 0.5)
     const t = spot.a.z / clamp(rd.z, 0.3, 1)
     const pos = vec3(EYE + rd * t)
-    const col = lightOn(vec3(fig.rgb / fig.w), pos.y, spot.a.w > 4 && spot.a.w < 5 ? t * 0.5 : t, skyColor(vec3(0, 1, 0)), haze, fogTint(haze), 0.6 * fogAt(pos.y, t, pos.xz), 0.1)
+    const col = lightOn(fig.own, vec2(caught(fig.facing) * vec2(sunny, 1)), pos.y, t * 0.8, skyColor(vec3(0, 1, 0)), haze, fogTint(haze), 0.6 * fogAt(pos.y, t, pos.xz), 0.1)
     const veil = vec4(veils.sample(spot.uv))
 
-    return vec4(vec4(grade(vec3(col * veil.a + veil.rgb), spot.uv, rd, haze), 1) * fig.w)
+    return vec4(vec4(grade(vec3(col * veil.a + veil.rgb), spot.uv, rd, haze), 1) * cover)
   },
 )

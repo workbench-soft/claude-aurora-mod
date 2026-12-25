@@ -2,12 +2,12 @@
 
 ## One-pager
 
-- **What** the drone flight gets people, beasts and a village: boats that sail round the lake, an eagle that sweeps close past the drone and one that circles the left summit, three rams and a snow leopard on the saddle between the summits, a wolf pack, a fox and a bear on the meadows and the river bank, two fishers on the lake shore, a village with a chapel on the lake's far shore between the waterfalls, and a hut with three climbers who climb the left summit over six days and plant a flag on it.
-- **How** each figure is one upright card in one new shapes pass, `crowd`, drawn into the trees' picture after the trees. `cast` places each figure every frame, and the figure engines paint it from simple parts.
+- **What** the drone flight gets people, beasts and a village: boats that sail round the lake, an eagle that sweeps close past the drone and one that circles the left summit, three rams over the coast road, a snow leopard on the slope at the lake's east end, a wolf pack, two foxes and a bear on the meadows and the shore, two fishers on the quay, a fishing village with a stave church (`specs/village.md`), and a hut with three climbers who climb the left summit over six days and plant a flag on it.
+- **How** each figure is one upright card in one shapes pass, `crowd`, painted onto the finished picture. `cast` places each figure every frame. Beasts, people and boats are read from a sheet of small pictures of 3D bodies, drawn once (`shader/bodies.ts`, `shader/plates.ts`).
 - **Flag lap** while the flag stands, every other lap of the drone flies a fifth route that swings round it.
-- **Cost** the crowd pass costs about 0.27 ms a frame on a fast GPU. The validator's sharpness on a fast GPU goes from 0.58 to 0.54.
+- **Cost** the crowd pass costs about 0.27 ms a frame on a fast GPU. The validator's sharpness on a fast GPU is 0.51.
 - **Size** the whole flight shader sits just under the engine's packed limit of 65536 bytes. A new figure needs an old part to go.
-- **Not checked** the look inside the Claude app: the engine's shader language runs only there. The figures were checked in an off-screen preview that runs the same sums. The fixed view and the demo pages have none of the figures.
+- **Not checked** the look inside the Claude app: the engine's shader language runs only there. The figures were checked in an off-screen preview that runs the same sums. The 2D view shows the same figures.
 
 ## 2026-12-22 Boats that sail, beasts, people, a village and a climb
 
@@ -86,3 +86,7 @@
 - **Room** the sheet sits in spare rows of a buffer the view draws once already, as the flight has no pass left.
 - **Files** new `shader/bodies.ts` and `shader/plates.ts` in place of `shader/beasts.ts`, `shader/canids.ts`, `shader/folk.ts`, `shader/eagle.ts` and the painting in `shader/boats.ts`.
 - **Docs** `README.md`, `CHANGELOG.md`.
+- **Also** `shader/dyes.ts` holds each kind's colors, `shader/picture.ts` reads the sheet, and `sheet.ts` says where each view keeps it: spare rows of `heights` in the flight, a buffer of its own in 2D.
+- **Leopard** it walks slantwise over the slope at the lake's east end, about 2 from the parked camera, so the person sees its side.
+- **Room made** the ground map (`atlas`) is 1680 by 1840, from 1792 by 1920. The rock and the clouds round the summits are drawn 5% and 7% smaller. The tails don't sway.
+- **Steep slopes** a beast on a steep slope throws no shadow: seen edge on, it was a thin dark line.

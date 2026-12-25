@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The houses by the lake form a real fishing village, after Reine and Hamnøy in Lofoten. A gravel road follows the shore, and lanes lead to the quay and the church. Red cabins stand on posts at the water, fishing boats lie at the quay and hay fields fill the rest. The stave church stands on a plot of its own. It replaces the painted village and the second church on the river.
+- The snow leopard, the rams, the wolves, the foxes, the bear, the eagles, the people and the boats have real 3D bodies with their own coats. They take the sun on one side and the sky's blue on the other. They are much smaller beside the houses than before.
+- The snow leopard walks the slope close to the Parked camera, seen from its side.
+- Shadows are soft far from what throws them and dark close to its foot. Beasts throw one too.
+- Houses have quieter paint, thinner trim and smaller windows, and the same haze as the land round them.
+- Sharpness is 0.71 in 2D, from 0.69, and 0.51 in Parked and Flight, from 0.50.
 - The clouds in Parked and Flight have volume. They are heaps with a flat dark base and a lit round top, they drift on the wind, and their other sides show as the drone flies past. Mountains hide them. On some days a heap or a stack of lens clouds sits on the two summits.
 - On about one day in three god rays fan out from the sun over the land, in 2D, Parked and Flight.
 - The stave churches are modelled on the one at Borgund: an open gallery, aisles, a raised nave, a turret in two stages with a spire, a chancel, an apse with its own turret, two porches and dragon heads on the ridge.

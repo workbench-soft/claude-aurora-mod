@@ -4,7 +4,7 @@ import { floor, fract, min, step, vec2, vec4 } from 'claude-code/shader'
 import { STARS } from './flight'
 import { STAR_FROM, STAR_ROWS } from './stars'
 
-/** Boxes in the stave church. A house has four, right after them. */
+/** Boxes in the stave church. A house has four, right after them, and the quay the last three. */
 export const CHURCH = 20
 /** How many of the church's packed solids are both walls and the wider roof over them. So is a house's first. */
 const WALLED = 6
@@ -15,7 +15,7 @@ export const solidAt = (cell: number) => {
   const turn = floor(cell / 2)
   const walled = turn < 2 * WALLED || (turn > CHURCH - 0.5 && turn < CHURCH + 1.5)
   const part = turn < 2 * WALLED ? floor(turn / 2) : turn - WALLED - (turn > CHURCH + 0.5 ? 1 : 0)
-  const row = vec4(STARS.at(STAR_FROM + STAR_ROWS + min(floor(part / 2), 8)))
+  const row = vec4(STARS.at(STAR_FROM + STAR_ROWS + min(floor(part / 2), 9)))
   const pair = vec2(part % 2 < 0.5 ? row.xy : row.zw)
   const low = vec4(floor(fract(pair.x / vec4(8388608, 131072, 4096, 128)) * vec4(64, 32, 32, 128)))
   const tall = vec4(floor(fract(pair.y / vec4(524288, 4096, 128, 32)) * vec4(128, 32, 4, 32)))

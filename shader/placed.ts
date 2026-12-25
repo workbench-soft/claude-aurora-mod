@@ -1,51 +1,68 @@
-// Where the corners of each card of the crowd stand in the world, for both views. The first cards are the buildings' shadows,
-// one a building, so every figure draws over them. Then each figure of `cast` stands upright, facing the camera.
-// A shadow lies on the ground: it starts at its building's foot, points away from the sun and holds the building's own
-// outline (`houses`), so it is long with a low sun. Each of its corners sits on the land there.
-import { abs, clamp, dot, floor, length, max, min, mix, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+// Where the corners of each card of the crowd stand in the world, for both views. The first cards are the shadows of the buildings
+// and the beasts, one each, so every figure draws over them. Then each figure of `cast` stands upright, facing the camera.
+// A shadow lies on the ground: it starts at its thing's foot, points away from the sun and holds the thing's own
+// outline (`sketch`), so it is long with a low sun. Each of its corners sits on the land there.
+import { abs, clamp, dot, floor, fract, length, max, min, mix, size, vec2, vec3, vec4 } from 'claude-code/shader'
 import { cast } from './cast'
-import { ELEV } from './daylight'
+import { HORIZON } from './drift'
 import { AHEAD, EYE, RIGHT } from './flight'
 import { heightsAt } from './heights'
 import { cardOf, CAST } from './roster'
-import { CLOSEST, narrowest, nearness } from './sketch'
+import { CLOSEST } from './sketch'
 import { THROWN } from './sunlight'
 
-/** The buildings of `roster`: 22 to 37, 42 to 53 and the hut, 9. */
-const BUILDINGS = 29
-export const PLACED = CAST + BUILDINGS
-/** How dark the shadows are: none once the sun is down. */
-export const CAST_SHADE = smoothstep(0, 0.06, ELEV) * 0.45
+/** The buildings of `roster` that stand on the ground: 22 to 46, the boathouse, 49, and the hut, 9. Then the beasts: 16 to 21, 5 to 8 and 54. */
+const BUILDINGS = 27
+const SHADOWS = 38
+export const PLACED = CAST + SHADOWS
 
-/** A corner: `rel` its place right of, above and ahead of the camera, and what `sketch` reads: `a` the card's x and y, the depth, the kind (11 a shadow) plus the size, `b` the pose. */
+/** A corner: `rel` its place right of, above and ahead of the camera, and what `sketch` reads: `a` the card's x and y, the depth, the kind plus the size
+ * (11 a building's shadow, 20 and up a beast's), `b` the pose. */
 export const placed = (vertex: number, instance: number) => {
-  const flat = instance < BUILDINGS
-  const who = cast(flat ? (instance < 15.5 ? instance + 22 : instance < 27.5 ? instance + 26 : 9) : instance - BUILDINGS)
-  const built = who.kind > 3.5 && who.kind < 4.5
-  const church = built && abs(who.pose.x - 7.5) < 1 ? 1 : 0
+  const flat = instance < SHADOWS
+  const n = instance - BUILDINGS
+  const who = cast(!flat ? instance - SHADOWS : n < -2 ? instance + 22 : n < -1 ? 49 : n < 0 ? 9 : n < 5.5 ? n + 16 : n < 9.5 ? n - 1 : 54)
+  const built = who.kind > 8.5
+  const boat = who.kind > 6.5 && !built
+  const church = built && abs(who.pose.x - 7) < 0.5 ? 1 : 0
   // A building's card is as wide as the building looks the way it is turned. A shadow's starts behind the building, so it takes in the ground under it.
-  const across = vec2(flat ? vec2(THROWN.y, -THROWN.x) / length(THROWN) : RIGHT.xz)
-  const wide = min(0.6 * abs(dot(across, vec2(who.pose.yz))) + 0.52 * abs(dot(across, vec2(-who.pose.z, who.pose.y))), 0.67)
-  const card = vec4(built ? vec4(-wide, wide, flat ? -0.36 : -0.17, 0.64 + 0.88 * church) : vec4(cardOf(who.kind)))
-  const side = dot(who.dir, vec2(RIGHT.xz)) / max(length(who.dir), 0.0001)
+  const thrown = vec2(vec2(THROWN.y, -THROWN.x) / length(THROWN))
+  const go = vec2(who.dir / max(length(who.dir), 0.0001))
+  const across = vec2(flat ? vec2(built ? thrown : go) : RIGHT.xz)
+  const long = dot(across, vec2(who.pose.yz))
+  const deep = dot(across, vec2(-who.pose.z, who.pose.y))
+  // Its walls with the roof, and the annex or the porch on one side.
+  const half = (0.5 + 0.14 * church) * abs(long) + 0.34 * abs(deep)
+  const annex = -0.2 * long - 0.3 * deep
+  const quay = abs(who.pose.x - 8) < 0.5 ? 1 : 0
+  const card = vec4(built ? vec4(min(-half, annex - 0.24), max(half, annex + 0.24), flat ? -0.25 : -0.17, (flat ? 0.5 : 0.58) + 0.92 * church - 0.44 * quay) : flat ? vec4(cardOf(who.kind).xy, -0.14, 0.95) : vec4(cardOf(who.kind)))
+  const side = dot(go, vec2(RIGHT.xz))
   const mid = vec3(who.at - EYE)
   const far = dot(mid, AHEAD)
   // The app drops the whole draw once its cards fill more than its `cover` of the window. So an upright card ends at the window's
   // edge, and a card is left out where it lies outside the view, or so close that it would fill a fifth of it: `sketch` has faded it out by then.
   const edge = (size.x / (3 * size.y) + 0.02) * far
+  // How far under the camera the window's lower edge is there, with a little room for a tip.
+  const sill = (HORIZON / 1.5 + 0.01) * far
   // A stave church's card narrows toward its spire: a smaller card leaves more of the draw's `cover` to the others.
   const top = floor(vertex / 2)
-  const x = (vertex % 2 < 0.5 ? card.x : card.y) * (1 - 0.45 * top * church)
-  const narrow = built ? 1 : (side < 0 ? -1 : 1) * mix(narrowest(who.kind), 1, abs(side))
+  const x = (vertex % 2 < 0.5 ? card.x : card.y) * (1 - 0.6 * top * church)
+  // A beast or a person seen end on looks shorter. A boat has a picture for each way it can lie.
+  const mirrored = side < 0 ? -1 : 1
+  const narrow = built || flat ? 1 : mirrored * (who.kind > 4.5 ? 1 : mix(0.55, 1, abs(side)))
   const place = dot(mid, RIGHT)
   const reach = x * who.scale * narrow
   const aside = flat || church > 0.5 ? reach : clamp(reach, -edge - place, edge - place)
   const high = (top < 0.5 ? card.z : card.w) * who.scale
-  const up = flat ? high : clamp(high, -0.29 * far - mid.y, 0.6 * far - mid.y)
-  const lies = vec2(who.at.xz + (vec2(THROWN.y, -THROWN.x) / length(THROWN)) * reach + THROWN * up)
+  const up = flat ? high : clamp(high, -sill - mid.y, 0.6 * far - mid.y)
+  const lies = vec2(who.at.xz + across * reach + THROWN * up)
   const at = vec3(flat ? vec3(lies.x, vec4(heightsAt(lies)).x, lies.y) : vec3(who.at + RIGHT * aside + vec3(0, up, 0)))
   const from = vec3(at - EYE)
   const depth = dot(from, AHEAD)
+  const swing = 3.5 - 3.49 * dot(go, vec2(AHEAD.xz))
+  const turned = vec3(boat ? vec3(floor(swing), floor(swing) + 1, fract(swing)) : who.pose.xyz)
+  const pose = vec4(built ? who.pose : vec4((turned.x + 1) * mirrored, turned.yz, who.pose.w))
 
-  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(aside / (who.scale * narrow), up / who.scale, depth, (flat ? 11 : who.kind) + who.scale), b: vec4(who.pose), hide: who.hide || depth < 0.4 || who.scale * nearness(flat ? 11 : who.kind) > CLOSEST * far || abs(place) > edge + (flat ? 2 : built ? 0.67 : 1.3) * who.scale || mid.y + (flat ? 0.3 : card.w) * who.scale < -0.29 * far || (flat && ELEV < 0) }
+  // On a steep slope a beast's shadow is seen edge on, as a thin dark line, so it is left out.
+  return { rel: vec3(dot(from, RIGHT), from.y, depth), a: vec4(aside / (who.scale * narrow), up / who.scale, depth, (flat ? (built ? 11 : 20 + who.kind) : who.kind) + who.scale), b: vec4(pose), hide: who.hide || (flat && !built && abs(who.pose.w) > 0.35) || depth < 0.4 || who.scale > CLOSEST * far || abs(place) > edge + (flat ? 1.5 : built ? 0.67 : 1.2) * who.scale || mid.y + (flat ? 0.3 : card.w) * who.scale < -sill }
 }

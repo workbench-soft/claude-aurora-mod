@@ -1,7 +1,7 @@
 // Where the forest grows on the land and the texture of its canopy from afar.
 // The pines themselves stand in `pines`.
 // The trees are planted by `stand`, and `forestFloor` lays earth and grass on the ground where they stand.
-import { abs, fract, length, max, mix, smoothstep, vec2, vec3 } from 'claude-code/shader'
+import { abs, fract, max, mix, smoothstep, vec2, vec3 } from 'claude-code/shader'
 import { fbm2, noise2, step01 } from './noise'
 import { AUTUMN_GOLD, COLD, GREEN } from './seasons'
 import { ground, WATER } from './terrain'
@@ -29,13 +29,13 @@ export const kindAt = (at: vec2, base: number, treeline: number, a: number, b: n
 
   return fract(a * 91) < 0.022 ? 5 : leaf
 }
-/** How well a tree grows at a spot: under the treeline, in clumps, in the ring round home, off the painted village by the river, above the water, on ground that is not steep. `luck` is the tree's own draw. */
+/** How well a tree grows at a spot: under the treeline, in clumps, in the ring round home, above the water, on ground that is not steep. `luck` is the tree's own draw. */
 export const stand = (at: vec2, base: number, steep: number, luck: number) => {
   const treeline = treelineAt(at)
   const clump = smoothstep(0.18, 0.4, noise2(vec2(at * 0.7 + vec2(3, 3))) + 0.3 * luck)
   // The ring is measured as the range's is, so ahead it is z, as the belt always was.
   const out = max(abs(at.y), abs(at.x) - 2)
-  const belt = smoothstep(6.4, 7.6, out) * (1 - smoothstep(22.2, 23.4, out)) * smoothstep(1.1, 1.4, length(vec2((at - vec2(4, 10)) / vec2(2, 1.5))))
+  const belt = smoothstep(6.4, 7.6, out) * (1 - smoothstep(22.2, 23.4, out))
 
   return smoothstep(treeline, treeline - 0.45, base) * clump * belt * step01(base - WATER - 0.03) * smoothstep(1.15, 0.75, steep)
 }

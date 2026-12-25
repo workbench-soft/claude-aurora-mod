@@ -3,17 +3,22 @@
 // point holds the highest ground within a small reach, so some sample always stands on a crest's full height.
 //   heights: x and z the highest ground in 2 by 2 points, as eighths and the rest, so 16 bits hold it finely near
 //   the camera; y the highest in 3 by 3 points, w in 4 by 4
+// The rows past the map hold the figures' pictures (`plates`, `sheet`).
 import { buffer, floor, max, mix, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 import { ATLAS_CORNER, ATLAS_SPAN, mapped, PLAIN } from './atlas'
+import { plateAt } from './plates'
 import { ground } from './terrain'
 
 export const HEIGHTS_SIZE = vec2(1200, 1280)
 /** One point of the map, in world units. */
 export const HEIGHTS_STEP = ATLAS_SPAN.x / 1200
 
-export const heights: Buffer = buffer({ once: true, size: [1200, 1280], float: 16, filter: 'linear' }, p => {
-  const at = vec2(ATLAS_CORNER + p.uv * ATLAS_SPAN)
+export const heights: Buffer = buffer({ once: true, size: [1200, 1928], float: 16, filter: 'linear' }, p => {
+  if (p.cell.y > HEIGHTS_SIZE.y - 0.5) {
+    return plateAt(vec2(p.cell - vec2(0, HEIGHTS_SIZE.y)))
+  }
+  const at = vec2(ATLAS_CORNER + ((p.cell + 0.5) / HEIGHTS_SIZE) * ATLAS_SPAN)
   let two = -1000
   let three = -1000
   let four = -1000
@@ -37,7 +42,7 @@ export const heights: Buffer = buffer({ once: true, size: [1200, 1280], float: 1
 
 /** The reaches are centred half a point past their own point: read them there. Past the map, the level plain. */
 export const heightsAt = (xz: vec2) => {
-  const wide = vec4(heights.sample(vec2((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE), 0))
+  const wide = vec4(heights.sample(vec2(((xz - ATLAS_CORNER) / ATLAS_SPAN - 0.5 / HEIGHTS_SIZE) * vec2(1, 1280 / 1928)), 0))
 
   return vec4(mix(vec3(PLAIN), vec3(wide.x + wide.z, wide.yw), mapped(xz)), 0)
 }

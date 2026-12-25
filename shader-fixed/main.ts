@@ -22,6 +22,7 @@ import { crowd } from './crowd'
 import { pines, SOLIDS } from './pines'
 import { farRanges } from './ranges'
 import { rainbow } from './rainbow'
+import { SHEET } from './sheet'
 import { relief, surface } from './relief'
 import { AURORA_SEASON } from './seasons'
 import { sunlit } from './shadows'
@@ -95,4 +96,4 @@ const sky = picture(p => {
   return vec4(grade(col, p.uv, view(back), far.rgb) * FADE_IN, FADE_IN)
 })
 
-export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, SOLIDS, treeshade, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky, crowd] })
+export default shader({ fps: 30, passes: [fbmTile, heights, reachNear, reachMid, skyline, relief, surface, sunlit, pines, SOLIDS, SHEET, treeshade, aurora, galaxy, lean, heavens, veils, waters, landscape, glow, sky, crowd] })

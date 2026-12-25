@@ -22,8 +22,9 @@ stave church. Mown hay fields lie between them. A small farm stands east along t
 
 ## How it works: modules, files, data
 
-- **Land** `headland` in `shader/terrain.ts` lays a gentle shelf into the steep shore, so houses stand on level ground.
-- **Roads** `shader/roads.ts` gives, for a spot on the ground, how much of it is road and how much is field. Both views' `landlight` paint it.
+- **Land** `HEADLAND` in `shader/terrain.ts` lays a gentle shelf into the steep shore, so houses stand on level ground.
+- **Quay** the quay and the jetty are solids like the houses (`scripts/pack-parts.mts`).
+- **Roads** `shader/roads.ts` gives, for a spot on the ground, how much of it is road and how much is field. Both views' `landlight` paint it, and light a road as level ground, or a steep slope's creases show through the gravel.
 - **Houses** `shader/roster.ts` places each house along a road, turned to it.
 - **Trees** `clearing` in `shader/places.ts` keeps them off the village, the roads and the fields.
 
@@ -41,3 +42,4 @@ stave church. Mown hay fields lie between them. A small farm stands east along t
 - **Changes** `shader/terrain.ts`, `shader/places.ts`, `shader/roster.ts`, `shader/cast.ts`, both `landlight.ts`, new `shader/roads.ts`.
 - **Steps** this spec, then the land with the roads, then the houses.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/buildings.md`.
+- **Moved while building** two houses stood on the steep slope between the village and the farm, on tall footings with a large dark shadow. They now stand at the farm.

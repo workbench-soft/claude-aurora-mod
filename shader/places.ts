@@ -1,14 +1,12 @@
-// Where the people and the beasts of the flight live, picked from the land's heights and slopes: the village on the gentle
-// slope of the lake's far shore, between the two waterfalls and clear of both, the hut on a shelf under the saddle, the climb from it along
-// the saddle's ridge to the left summit, and the climb's clock. `cast` places each figure, `grove` keeps the clearings free. The shore search is in `roster`.
+// Where the people and the beasts of the flight live, picked from the land's heights and slopes: the hut on a shelf under the saddle, the climb from it along
+// the saddle's ridge to the left summit, and the climb's clock. `cast` places each figure, `grove` keeps the clearings free.
 import { clamp, floor, fract, length, min, mix, smoothstep, vec2 } from 'claude-code/shader'
+import { roads } from './roads'
 import { DAY, DAY_NO, PHASE, DAY_START } from './daylight'
 
 /** The left summit, where the flag goes, and the climbers' hut. */
 export const SUMMIT = vec2(-3.31, 13.69)
 export const HUT = vec2(-2, 12.4)
-/** The middle of the village. */
-export const VILLAGE = vec2(-1.8, 11.25)
 
 // A climb takes six days: four of climbing by daylight, camped at night, a day at the top with the flag, and a day down.
 const CLIMB_DAY = DAY_NO - 6 * floor(DAY_NO / 6)
@@ -36,6 +34,5 @@ export const climbAt = (u: number) => {
   return vec2(mix(a, b, s - min(floor(s), 3)))
 }
 
-/** 1 where a tree may grow, 0 in the village and at the hut. */
-export const clearing = (at: vec2) =>
-  smoothstep(0.85, 1.1, length(vec2((at - VILLAGE) / vec2(1, 0.5)))) * smoothstep(0.16, 0.26, length(vec2(at - HUT)))
+/** 1 where a tree may grow, 0 in the village, on its roads and at the hut. */
+export const clearing = (at: vec2) => (1 - vec2(roads(at)).y) * smoothstep(0.16, 0.26, length(vec2(at - HUT)))

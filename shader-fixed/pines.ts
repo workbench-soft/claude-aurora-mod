@@ -69,4 +69,4 @@ export const pines: Buffer = buffer({ once: true, filter: 'linear', float: 16 },
 
 /** The buildings' solids (`solids`), unpacked once. */
 export const SOLID_ROW = 0
-export const SOLIDS: Buffer = buffer({ once: true, size: [2 * CHURCH + 8, 1], float: 32, filter: 'nearest' }, p => solidAt(floor(p.cell.x)))
+export const SOLIDS: Buffer = buffer({ once: true, size: [2 * CHURCH + 14, 1], float: 32, filter: 'nearest' }, p => solidAt(floor(p.cell.x)))

@@ -3,7 +3,7 @@
 // reads this same file, so both views stand on one land.
 // A river valley is carved across it and flooded to a level lake. Mountains stand all round home, and behind it,
 // to the south, a gentle valley runs between forested slopes, with a river and a village on its floor.
-import { abs, clamp, dot, exp, max, mix, sin, smoothstep, vec2 } from 'claude-code/shader'
+import { abs, clamp, dot, exp, length, max, mix, sin, smoothstep, vec2, vec4 } from 'claude-code/shader'
 import { eroded, ridged } from './noise'
 
 /** Low near the camera, full height in the middle distance, gone past it: the far ranges are `ranges`. */
@@ -47,18 +47,25 @@ const dry = (p: vec2, detail: number) => {
 /** The level of the lake, and the line the river ahead winds along from west to east. */
 export const WATER = 0.27
 export const riverZ = (x: number) => 10.2 + 0.9 * sin(0.3 * x - 2.02) + 0.35 * sin(0.75 * x)
+/** How wide the river's valley is at `x`: 1 along the river, over 2 at the lake. The coast road and the shore keep to it. */
+export const widthAt = (x: number) => 1 + 1.3 * exp(-((x + 2.5) / 2.2) * ((x + 2.5) / 2.2))
 /** The valleys the rivers carved: 1 along their lines, 0 on the banks. The river ahead widens into a lake left of the middle.
  * The big river behind home runs down the gorge's floor along `midline`, narrowing to nothing at both ends. Its banks drop
  * about 1 to 1, well under the slope that shimmers. */
 const valley = (p: vec2) => {
-  const x = (p.x + 2.5) / 2.2
   const s = -p.y
   const behind = smoothstep(0.75, 0.3, abs(p.x - midline(s))) * smoothstep(5.5, 7.5, s) * (1 - smoothstep(18.5, 21, s))
 
-  return max(smoothstep(1.6, 0.5, abs(p.y - riverZ(p.x)) / (1 + 1.3 * exp(-x * x))), behind)
+  return max(smoothstep(1.6, 0.5, abs(p.y - riverZ(p.x)) / widthAt(p.x)), behind)
 }
-/** The land with the valleys carved in it, under the water too. */
-export const bed = (p: vec2, detail: number) => mix(dry(p, detail), WATER - 0.06, valley(p))
+/** The village's headland, a low shelf that runs from the foot of the slope out into the lake: its middle and its half sizes. */
+export const HEADLAND = vec4(-1.75, 10.92, 1.32, 0.74)
+/** How far out on the headland a spot is: 0 in its middle, about 1 at the water, with a ragged edge of small coves. */
+export const outOnHeadland = (p: vec2) =>
+  length(vec2((p - HEADLAND.xy) / HEADLAND.zw)) + 0.05 * sin(p.x * 7 + p.y * 5)
+/** The land with the valleys carved in it, under the water too. The headland rises gently from its quay to the slope behind. */
+export const bed = (p: vec2, detail: number) =>
+  mix(mix(dry(p, detail), WATER - 0.06, valley(p)), 0.31 + 0.27 * smoothstep(10.35, 11.75, p.y), smoothstep(1.2, 0.8, outOnHeadland(p)))
 /** The water's level along the valleys, and far under the land elsewhere. */
 export const flood = (p: vec2) => WATER - 1 + smoothstep(0, 0.2, valley(p))
 /** The land as it is seen: the bed, flooded to the water's level along the valleys. */

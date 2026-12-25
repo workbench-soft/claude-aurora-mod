@@ -81,8 +81,9 @@ const WAY = table([
   [6312589, 62304, 6299927, 105056],
   [21120, 41792, 2511488, 41779],
   [794677, 206368, 4202549, 206368],
-  [3499648, 57792, 4071702, 131072],
-  [2130944, 41391, 0, 0],
+  [3499648, 57792, 4198550, 118784],
+  [2130944, 41391, 3523072, 16384],
+  [1319052, 28674, 4993164, 24578],
 ])
 export const STARS = WAY
 /** The route a lap flies: a draw from its number, moved on by one when the lap before drew the same. The first lap is the figure of eight. */

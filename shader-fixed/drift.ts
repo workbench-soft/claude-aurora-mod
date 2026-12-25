@@ -80,3 +80,5 @@ export const TILTING = smoothstep(0, 0.25, DIP)
 export const FADE_IN = max(still, smoothstep(0, 1.2, SPENT))
 /** The 2D view's camera stands still, as Parked's does. */
 export const PARKED = 1
+/** How far under the middle of its view the figures' cards may reach (`placed`): past the picture's lower edge wherever the mouse has it. */
+export const HORIZON = 0.42

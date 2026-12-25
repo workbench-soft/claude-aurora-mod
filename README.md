@@ -18,16 +18,16 @@ living mountain scene behind the chat and adds a session dashboard.
   The three show the same lake, river, waterfalls, six kinds of trees, figures, seasons and weather,
   each placed and painted by one file in `shader/`. The list by thing is in `specs/content-parity.md`.
 - **Life in every view** boats sail round the lake. An eagle sometimes sweeps
-  past close to the camera. On the lake's far shore three rams graze, a snow
-  leopard prowls the rocks above them and a bear walks the water's edge. East of them a wolf pack trots round a meadow and two foxes
-  hunt mice. All are drawn large enough to show from home. Fishers cast from the shore, and a
-  village stands on the lake's far shore between the two waterfalls. East of the lake a
-  village of red, ochre and white houses, painted like the fishing cabins of Lofoten, with a stave church like Borgund's stands on both banks of the
-  river, and four boats with red and blue hulls sail it. The buildings are solids that turn with
-  the camera. By day each throws a shadow away from the sun (`specs/buildings.md`). Three
-  climbers leave their hut, climb the
-  left summit over six days and plant a flag, and the drone then rounds it.
-  The plan is in `specs/flight-life.md`.
+  past close to the camera. On the lake's far shore a fishing village stands on a low
+  headland: red, ochre and white houses along a gravel road, red cabins on posts at the
+  water, a quay with fishing boats, hay fields and a stave church like Borgund's
+  (`specs/village.md`). A farm stands east on the same road. Three rams graze over the
+  road, a bear walks the water's edge, a snow leopard prowls the slope at the lake's east
+  end, a wolf pack trots by the farm and two foxes hunt mice. Fishers cast from the quay.
+  The buildings are solids that turn with the camera, and the beasts, people and boats are
+  pictures of 3D bodies. By day they throw soft shadows away from the sun
+  (`specs/buildings.md`). Three climbers leave their hut, climb the left summit over six
+  days and plant a flag, and the drone then rounds it. The plan is in `specs/flight-life.md`.
 - **Mouse drift** the camera wanders slowly by itself and leans toward the
   mouse, with the weight of a real camera.
 - **Film look** haze by distance, a thin mist in the valleys, a soft glow

@@ -1,29 +1,25 @@
-// Paints one figure of `cast` on its card: a boat, the eagle, a beast, a building, a climber, the flag or a fisher.
+// Paints one figure of `cast` on its card: a beast, the eagle, a person or a boat from its picture in the sheet (`picture`), a building from its
+// solids (`houses`), or the shadow one of them throws on the ground.
 // Both views draw their figures with it: the flight's `crowd` and the 2D view's (`shader-fixed/crowd.ts`).
-// `spot.a` holds the card's x and y, the depth and the kind plus the size, `spot.b` the pose. `behind` holds in x the depth
-// of the nearest land or tree there and in y how much it covers. It answers the color times the cover, and the cover.
-import { atan, dot, floor, length, max, min, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+// `spot.a` holds the card's x and y, the depth and the kind plus the size: 0 to 8 a row of the sheet, 9 a building, 11 a building's shadow,
+// 20 and up a beast's shadow. `spot.b` holds the pose: for a picture its number plus 1, below 0 when mirrored, the one it is mixed with, how
+// much of that, and the tip, or for people and boats the paint. `behind` holds in x the depth
+// of the nearest land or tree there and in y how much it covers.
+// It answers the color before any light, how much it covers, and the way the spot faces in the world.
+import { abs, clamp, dot, floor, length, max, min, sin, size, smoothstep, sqrt, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Spot } from 'claude-code/shader'
-import { bearBody, bearHead, beastLegs, leopardBody, leopardHead, ramBody, ramHead } from './beasts'
-import { paintBoat } from './boats'
-import { canidBody, canidHead, foxed, legOf } from './canids'
+import { T } from './daylight'
 import { PARKED } from './drift'
-import { eagle } from './eagle'
-import { BLUE, oneOf, RED, RUST, shadow, STONE, turned, WOOD } from './figure'
-import { climber, fisher, flag } from './folk'
+import { dyed } from './dyes'
 import { AHEAD, RIGHT } from './flight'
 import { building } from './houses'
-import { THROWN } from './sunlight'
-
-/** How narrow each kind may get seen end on: boats and beasts most, people and buildings less. */
-export const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
+import { plate } from './picture'
+import { COLD } from './seasons'
+import { CAST_SHADE, THROWN } from './sunlight'
 
 /** The largest a card may be, its size over its depth, before it is left out: less in the flight, where many stand close at once,
  * and less in a narrow window, where a figure takes a larger share. */
-export const CLOSEST = (0.115 + 0.045 * PARKED) * min(1, size.x / (1.5 * size.y))
-
-/** How much larger a card counts for `CLOSEST` than it is: shadows, eagles and beasts have wide cards, so they go sooner. */
-export const nearness = (kind: number) => (kind > 7.5 || (kind > 0.5 && kind < 3.5) ? 1.5 : 1)
+export const CLOSEST = (0.1 + 0.06 * PARKED) * min(1, size.x / (1.5 * size.y))
 
 /** `look` is the pixel's line of sight in the world. */
 export const sketch = (spot: Spot, behind: vec4, look: vec3) => {
@@ -31,63 +27,44 @@ export const sketch = (spot: Spot, behind: vec4, look: vec3) => {
   const kind = floor(spot.a.w + 0.0001)
   const scale = max(spot.a.w - kind, 0.01)
   const b = vec4(spot.b)
+  const p = vec2(spot.a.xy)
   const flat = kind > 10.5 ? 1 : 0
-  const beast = (kind > 7.5 && kind < 10.5) || (kind > 1.5 && kind < 3.5) ? 1 : 0
-  const p = vec2(turned(vec2(spot.a.xy), vec2(0), atan(b.w, 1) * beast))
-  if (kind < 0.5) {
-    return paintBoat(spot, vec2(p * scale), behind)
-  }
   // A shadow is seen at a slant, so a pixel takes in more of it.
   const e = (depth * (0.75 + 1.5 * flat)) / (size.y * scale)
-  let fig = vec4(0)
-  let ground = vec2(depth - 0.1 - 0.04 * depth, 0.05)
-  if (kind < 1.5) {
-    fig = vec4(eagle(p, e, b.x, b.y))
-  } else if (beast > 0.5) {
-    // The four-legged kinds share one drawing of the legs, far pair, body, near pair, head: x a ram, y the leopard, z a wolf or the fox, w the bear.
-    const o = vec4(kind < 2.5 ? 1 : 0, kind > 2.5 && kind < 3.5 ? 1 : 0, kind > 7.5 && kind < 9.5 ? 1 : 0, kind > 9.5 ? 1 : 0)
-    const fox = kind > 8.5 && kind < 9.5 ? 1 : 0
-    const q = vec2(foxed(p, fox))
-    const paint = oneOf(o.y + 2 * o.z, WOOD, STONE, legOf(q, fox))
-    fig = vec4(beastLegs(vec4(0), q, e, b.x, o, fox, 0, paint))
-    if (o.x > 0.5) {
-      fig = vec4(ramBody(fig, q, e))
-    } else if (o.y > 0.5) {
-      fig = vec4(leopardBody(fig, q, e, b.x))
-    } else if (o.z > 0.5) {
-      fig = vec4(canidBody(fig, q, e, b.x, fox))
-    } else {
-      fig = vec4(bearBody(fig, q, e, b.x))
-    }
-    fig = vec4(beastLegs(fig, q, e, b.x, o, fox, 1, paint))
-    if (o.x > 0.5) {
-      fig = vec4(ramHead(fig, q, e, b.y))
-    } else if (o.y > 0.5) {
-      fig = vec4(leopardHead(fig, q, e, b.x))
-    } else if (o.z > 0.5) {
-      fig = vec4(canidHead(fig, q, e, b.x, fox))
-    } else {
-      fig = vec4(bearHead(fig, q, e, b.x))
-    }
-  } else if (kind < 4.5 || flat > 0.5) {
+  // Land as near as this is the ground the figure stands on. A beast on a steep slope stands well into it.
+  let ground = depth - 0.2
+  let own = vec3(0)
+  let cover = 0
+  let facing = vec3(0, 1, 0)
+  if (kind > 8.5 && kind < 11.5) {
     // A building's card stands across the view. A shadow's is a spot on the ground, and the line from it toward the sun.
     const side = vec2(vec2(THROWN.y, -THROWN.x) / length(THROWN) * p.x + THROWN * p.y)
     const solid = building(vec3(flat > 0.5 ? vec3(side.x, 0, side.y) : RIGHT * p.x + vec3(0, p.y, 0)), vec3(flat > 0.5 ? vec3(-THROWN.x, 1, -THROWN.y) : look / dot(look, AHEAD)), e, b, flat)
-    fig = vec4(solid.fig)
+    own = vec3(solid.own)
+    cover = solid.cover
+    facing = vec3(solid.facing)
     // The ground hides what stands in it: its foot follows the slope.
-    ground = vec2(flat > 0.5 ? ground : vec2(depth + solid.far * scale - 0.005 - 0.005 * depth, 0.012))
-  } else if (kind < 5.5) {
-    fig = vec4(climber(p, e, b.x, b.y, b.z, oneOf(b.w, RED, BLUE, RUST)))
-  } else if (kind < 6.5) {
-    fig = vec4(flag(p, e, b.x))
+    ground = flat > 0.5 ? ground : depth + solid.far * scale - 0.01
   } else {
-    fig = vec4(fisher(p, e, b.x, oneOf(b.y, RED, BLUE, RUST)))
+    const row = kind - 20 * flat * (kind > 19.5 ? 1 : 0)
+    const beast = row < 4.5 ? 1 : 0
+    const afloat = row > 6.5 && p.y < 0 ? 1 : 0
+    // A beast tips with the slope. Under its waterline a boat stands on its head, squashed and wavering.
+    const tip = b.w * beast * (1 - flat)
+    const at = vec2(afloat > 0.5 ? vec2(p.x + 0.02 * sin(p.y * 70 + T * 3), p.y * -1.4) : vec2(p.x + p.y * tip, p.y - p.x * tip))
+    const seen = vec4(plate(at, row, abs(b.x) - 1, b.y, b.z, e + flat * (0.03 + 0.12 * max(p.y, 0)) + 0.03 * afloat))
+    const w = max(seen.w, 0.001)
+    const n = vec2(seen.xy / w)
+    own = vec3(dyed(row, seen.z / w, beast > 0.5 ? 0 : b.w) * (1 - 0.35 * afloat))
+    // What hangs under a body sees little of the sky.
+    own = vec3(own * (0.62 + 0.38 * smoothstep(-0.7, 0.3, n.y)))
+    facing = vec3(RIGHT * n.x * (b.x < 0 ? -1 : 1) + vec3(0, n.y, 0) - AHEAD * sqrt(max(1 - dot(n, n), 0)))
+    // In a shadow, a dark contact lies under the feet too.
+    cover = flat > 0.5 ? max(seen.w * CAST_SHADE, 0.4 * smoothstep(1, 0, length(vec2(p.x / 0.5, p.y / 0.14)))) : seen.w * (1 - afloat * (1 - 0.5 * smoothstep(0.7, 0, at.y) * (1 - COLD)))
+    ground = depth - (row > 6.5 ? 0.2 + 0.12 * depth * afloat : 0.5)
   }
   // A figure that comes close to the camera fades out before its card is left out (`placed`). The fade is short, or a house near the parked camera stays half drawn.
-  // Land as near as the figure is the ground it stands on.
-  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * nearness(kind)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-ground.y, ground.y, ground.x - behind.x))
-  // The soft dark at its foot lies under the figure.
-  const shade = kind > 1.5 && flat < 0.5 && (kind < 3.5 || kind > 4.5) ? shadow(spot.a.xy, 0.5) : 0
+  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, scale / depth) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.02, 0.02, ground - behind.x))
 
-  return vec4((fig + vec4(0, 0, 0, shade * (1 - fig.w))) * clear)
+  return { own, cover: clamp(cover, 0, 1) * clear, facing, lying: flat }
 }
