@@ -22,8 +22,8 @@ living mountain scene behind the chat and adds a session dashboard.
   hunt mice. All are drawn large enough to show from home. Fishers cast from the shore, and a
   village stands on the lake's far shore between the two waterfalls. East of the lake a
   village of red, ochre and white houses, painted like the fishing cabins of Lofoten, with a stave church stands on both banks of the
-  river, and four boats with red and blue hulls sail it. By day each building throws a shadow
-  away from the sun (`specs/buildings.md`). Three
+  river, and four boats with red and blue hulls sail it. The buildings are solids that turn with
+  the camera. By day each throws a shadow away from the sun (`specs/buildings.md`). Three
   climbers leave their hut, climb the
   left summit over six days and plant a flag, and the drone then rounds it.
   The plan is in `specs/flight-life.md`.

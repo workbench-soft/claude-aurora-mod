@@ -2,7 +2,7 @@
 // Both views draw their figures with it: the flight's `crowd` and the 2D view's (`shader-fixed/crowd.ts`).
 // `spot.a` holds the card's x and y, the depth and the kind plus the size, `spot.b` the pose. `behind` holds in x the depth
 // of the nearest land or tree there and in y how much it covers. It answers the color times the cover, and the cover.
-import { atan, floor, max, min, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { atan, dot, floor, length, max, size, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Spot } from 'claude-code/shader'
 import { bearBody, bearHead, beastLegs, leopardBody, leopardHead, ramBody, ramHead } from './beasts'
 import { paintBoat } from './boats'
@@ -11,18 +11,21 @@ import { PARKED } from './drift'
 import { eagle } from './eagle'
 import { BLUE, oneOf, RED, RUST, shadow, STONE, turned, WOOD } from './figure'
 import { climber, fisher, flag } from './folk'
+import { AHEAD, RIGHT } from './flight'
 import { building } from './houses'
+import { THROWN } from './sunlight'
 
 /** How narrow each kind may get seen end on: boats and beasts most, people and buildings less. */
 export const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
 
 /** The largest a card may be, its size over its depth, before it is left out: less in the flight, where many stand close at once. */
-export const CLOSEST = 0.14 + 0.07 * PARKED
+export const CLOSEST = 0.125 + 0.05 * PARKED
 
 /** How much larger a card counts for `CLOSEST` than it is: shadows, eagles and beasts have wide cards, so they go sooner. */
 export const nearness = (kind: number) => (kind > 7.5 || (kind > 0.5 && kind < 3.5) ? 1.5 : 1)
 
-export const sketch = (spot: Spot, behind: vec4) => {
+/** `look` is the pixel's line of sight in the world. */
+export const sketch = (spot: Spot, behind: vec4, look: vec3) => {
   const depth = spot.a.z
   const kind = floor(spot.a.w + 0.0001)
   const scale = max(spot.a.w - kind, 0.01)
@@ -36,6 +39,7 @@ export const sketch = (spot: Spot, behind: vec4) => {
   // A shadow is seen at a slant, so a pixel takes in more of it.
   const e = (depth * (0.75 + 1.5 * flat)) / (size.y * scale)
   let fig = vec4(0)
+  let ground = vec2(depth - 0.1 - 0.04 * depth, 0.05)
   if (kind < 1.5) {
     fig = vec4(eagle(p, e, b.x, b.y))
   } else if (beast > 0.5) {
@@ -65,7 +69,12 @@ export const sketch = (spot: Spot, behind: vec4) => {
       fig = vec4(bearHead(fig, q, e, b.x))
     }
   } else if (kind < 4.5 || flat > 0.5) {
-    fig = vec4(building(p, e, b.x, b.y, b.z, b.w))
+    // A building's card stands across the view. A shadow's is a spot on the ground, and the line from it toward the sun.
+    const side = vec2(vec2(THROWN.y, -THROWN.x) / length(THROWN) * p.x + THROWN * p.y)
+    const solid = building(vec3(flat > 0.5 ? vec3(side.x, 0, side.y) : RIGHT * p.x + vec3(0, p.y, 0)), vec3(flat > 0.5 ? vec3(-THROWN.x, 1, -THROWN.y) : look / dot(look, AHEAD)), e, b, flat)
+    fig = vec4(solid.fig)
+    // The ground hides what stands in it: its foot follows the slope.
+    ground = vec2(flat > 0.5 ? ground : vec2(depth + solid.far * scale - 0.005 - 0.005 * depth, 0.012))
   } else if (kind < 5.5) {
     fig = vec4(climber(p, e, b.x, b.y, b.z, oneOf(b.w, RED, BLUE, RUST)))
   } else if (kind < 6.5) {
@@ -75,9 +84,9 @@ export const sketch = (spot: Spot, behind: vec4) => {
   }
   // A figure that comes close to the camera fades out before its card is left out (`placed`). The fade is short, or a house near the parked camera stays half drawn.
   // Land as near as the figure is the ground it stands on.
-  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * nearness(kind)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
+  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * nearness(kind)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-ground.y, ground.y, ground.x - behind.x))
   // The soft dark at its foot lies under the figure.
-  const shade = kind > 1.5 && flat < 0.5 ? shadow(spot.a.xy, 0.5) : 0
+  const shade = kind > 1.5 && flat < 0.5 && (kind < 3.5 || kind > 4.5) ? shadow(spot.a.xy, 0.5) : 0
 
   return vec4((fig + vec4(0, 0, 0, shade * (1 - fig.w))) * clear)
 }

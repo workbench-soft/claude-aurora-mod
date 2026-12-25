@@ -19,13 +19,14 @@ import { veils } from './veils'
 /** The nearest land or tree at `at` on the baked frame, along the ray `ahead`: x its depth, y how much it covers. */
 const blocker = (at: vec2, ahead: number) => {
   const r = vec4(relief.sample(at))
+  // At a tree's edge the depth is blended with the empty sky's 0, as the cover is.
   const tree = vec4(pines.sample(at))
 
-  return vec4(min(r.z > 0.5 ? depthOf(r) * ahead : 1000, tree.x > 0.5 ? tree.y * 32 : 1000), max(r.z, tree.x), 0, 0)
+  return vec4(min(r.z > 0.5 ? depthOf(r) * ahead : 1000, tree.x > 0.5 ? (tree.y * 32) / min(tree.x, 1) : 1000), max(r.z, tree.x), 0, 0)
 }
 
 export const crowd = shapes(
-  { count: 4, instances: PLACED, cover: 0.25, draw: 'strip', blend: 'over' },
+  { count: 4, instances: PLACED, cover: 0.2, draw: 'strip', blend: 'over' },
   (vertex, instance) => {
     const who = placed(vertex, instance)
     // The flight's lens with the horizon at 0.29, on the baked frame, which is `MARGIN` wider and `MARGIN_Y` taller; then back through `landUV` to the screen.
@@ -38,7 +39,7 @@ export const crowd = shapes(
   spot => {
     const at = landUV(spot.uv)
     const rd = bakedView(vec2(at * size))
-    const fig = vec4(sketch(spot, blocker(at, rd.z)) * FADE_IN)
+    const fig = vec4(sketch(spot, blocker(at, rd.z), rd) * FADE_IN)
     if (fig.w < 0.004) {
       return vec4(0)
     }

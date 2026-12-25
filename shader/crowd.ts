@@ -14,7 +14,7 @@ import { CAST_SHADE, placed, PLACED } from './placed'
 import { sketch } from './sketch'
 
 export const crowd = shapes(
-  { count: 4, instances: PLACED, cover: 0.2, draw: 'strip', blend: 'over' },
+  { count: 4, instances: PLACED, cover: 0.18, draw: 'strip', blend: 'over' },
   (vertex, instance) => {
     const who = placed(vertex, instance)
 
@@ -28,7 +28,7 @@ export const crowd = shapes(
   spot => {
     const wood = vec4(pines.sample(spot.uv))
     const ray = vec3(lens(spot.point))
-    const fig = vec4(sketch(spot, vec4(land.sample(spot.uv, 0))) * (1 - min(wood.w, 1) * smoothstep(0, 0.1, spot.a.z - wood.x / max(wood.w, 0.001))) * FADE_IN)
+    const fig = vec4(sketch(spot, vec4(land.sample(spot.uv, 0)), ray) * (1 - min(wood.w, 1) * smoothstep(0, 0.1, spot.a.z - wood.x / max(wood.w, 0.001))) * FADE_IN)
     if (fig.w < 0.004) {
       return vec4(0)
     }

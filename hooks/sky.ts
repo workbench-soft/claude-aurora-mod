@@ -1450,9 +1450,9 @@ const WOOD = vec3(0.105, 0.064, 0.036)
 const BLUE = vec3(0.04, 0.09, 0.27)
 const BRIGHT = vec3(0.5, 0.07, 0.035)
 const SKYBLUE = vec3(0.06, 0.2, 0.52)
-const LOFOTEN = vec3(0.95, 0.06, 0.03)
-const OCHRE = vec3(1, 0.5, 0.05)
-const LIME = vec3(1, 1, 0.94)
+const LOFOTEN = vec3(0.75, 0.05, 0.03)
+const OCHRE = vec3(0.9, 0.45, 0.06)
+const LIME = vec3(0.9, 0.9, 0.84)
 const SLATE = vec3(0.045, 0.05, 0.06)
 const TURF = vec3(0.07, 0.1, 0.03)
 const LAMP = vec3(vec3(0.03, 0.03, 0.035) + vec3(1, 0.62, 0.28) * 3.5 * smoothstep(0, 0.6, NIGHT + TWILIGHT * 0.5))
@@ -1472,11 +1472,6 @@ const limb = (p: vec2, a: vec2, b: vec2, r: number, s: number) => {
 const box = (p: vec2, c: vec2, h: vec2) => {
   const q = vec2(abs(p - c) - h)
   return length(vec2(max(q, vec2(0)))) + min(max(q.x, q.y), 0)
-}
-const roof = (p: vec2, x0: number, x1: number, y0: number, top: number) => {
-  const half = (x1 - x0) * 0.5
-  const rise = top - y0
-  return max((abs(p.x - x0 - half) * rise + (p.y - top) * half) / length(vec2(rise, half)), y0 - p.y)
 }
 const edge = (p: vec2, a: vec2, b: vec2) => {
   const ab = vec2(b - a)
@@ -1661,86 +1656,83 @@ const flag = (p: vec2, e: number, raise: number) => {
 }
 
 // ---- shader/houses.ts
-const smoke = (drawn: vec4, p: vec2, c: vec2, e: number, t: number, thick: number) => {
-  let out = vec4(drawn)
-  for (let k = 0; k < 4; k += 1) {
-    const age = fract(t * 0.12 + k * 0.25)
-    const at = vec2(c + vec2(age * 0.35 + 0.05 * sin(age * 6 + k), age * 0.22))
-    out = vec4(over(out, smoothstep(1, -1, ellipse(p, at, vec2(0.04 + 0.07 * age)) / (0.03 + 0.05 * age)) * 0.4 * (1 - age) * smoothstep(0, 0.1, age) * thick, STONE, 0.95))
+const PARTS = 9
+const own = (v: vec3, turn: vec2) => vec3(v.x * turn.x + v.z * turn.y, v.y, v.z * turn.x - v.x * turn.y)
+const building = (from: vec3, way: vec3, e: number, pose: vec4, flat: number) => {
+  const church = pose.x > 6.5 && pose.x < 8.5
+  const line = vec3(own(way, pose.yz) + vec3(0.00001))
+  const start = vec3(own(from, pose.yz))
+  let met = vec2(9, 0)
+  let at = vec4(0)
+  let up = vec4(0)
+  const per = vec3(1 / line)
+  const thin = vec3(abs(per))
+  for (let k = 0; k < PARTS; k += 1) {
+    const long = church ? (k < 0.5 ? 0.45 : k < 1.5 ? 0.5 : k < 2.5 ? 0.35 : k < 3.5 ? 0.4 : k < 4.5 ? 0.1 : k < 5.5 ? 0.15 : k < 6.5 ? 0.05 : 0.15) : k < 0.5 ? 0.45 : k < 1.5 ? 0.47 : k < 2.5 ? 0.05 : 0.15
+    const a = vec4(vec2(church ? vec2(k > 7.5 ? 0.45 : 0, k > 6.5 && k < 7.5 ? -0.4 : 0) : k < 1.5 ? vec2(0) : k < 2.5 ? vec2(0.1, 0) : vec2(-0.2, -0.3)), long, long - (church ? (k < 3.5 ? 0.1 : 0) : k < 0.5 ? 0.2 : k < 1.5 ? 0.17 : 0))
+    const foot = church ? (k < 0.5 || k > 6.5 ? -0.15 : k < 1.5 ? 0.15 : k < 2.5 ? 0.3 : k < 3.5 ? 0.6 : k < 4.5 ? 0.8 : k < 5.5 ? 1.12 : 1.3) : k < 0.5 || k > 2.5 ? -0.15 : 0.28
+    const roofed = church ? k > 4.5 || k - 2 * floor(k / 2) > 0.5 : k > 2.5 || (k > 0.5 && k < 1.5)
+    const steep = roofed ? (church ? (k > 5.5 && k < 6.5 ? 6 : 1.6) : 0.8) : 0
+    const b = vec4(foot, foot + (roofed && foot > 0 ? 0 : church || k > 0.5 ? 0.35 : 0.46), church && k > 6.5 && k < 7.5 ? 0 : church || k < 2.5 ? steep : 0, church ? (k > 2.5 && k < 3.5 || k > 7.5 ? 0 : steep) : k > 2.5 ? steep : 0)
+    const mid = ((roofed ? 2 : b.y) + foot) * 0.5
+    const o = vec3(start - vec3(a.x, mid, a.y))
+    const reach = vec3(vec3(a.z, mid - foot, a.w) * thin)
+    const middle = vec3(o * per)
+    const s = vec4(b.w, -b.w, b.z, -b.z)
+    const over = vec4(o.xxzz * s + start.y - b.y - vec4(vec2(b.w > 0 ? b.w * a.z : 9), vec2(b.z > 0 ? b.z * a.w : 9)))
+    const fall = vec4(line.xxzz * s + line.y)
+    const goes = vec4(step(0, fall))
+    const t = vec4(over / fall)
+    const into = vec4(vec4(-9) * goes + t * (goes - 1))
+    const out = vec4(vec4(9) * (1 - goes) - t * goes)
+    const lo = vec3(max(vec3(vec3(0) - middle - reach), vec3(max(into.x, into.y), max(into.z, into.w), 9 * flat - 9)))
+    const hi = vec3(min(vec3(reach - middle), vec3(min(out.x, out.y), min(out.z, out.w), 9)))
+    const near = max(max(lo.x, lo.y), lo.z)
+    const thick = min(min(hi.x, hi.y), hi.z) - near
+    const first = thick > 0 && near < met.x
+    at = vec4(first ? a : at)
+    up = vec4(first ? b : up)
+    met = vec2(first ? near : met.x, max(met.y, thick))
   }
-  return out
-}
-const house = (p: vec2, e: number, kind: number, snow: number, t: number, sun: number) => {
-  const third = kind - 3 * floor(kind / 3)
-  const wall = vec3(kind > 9.5 ? oneOf(third, LIME, LOFOTEN, OCHRE) : oneOf(third, LOFOTEN, OCHRE, LOFOTEN))
-  const tiles = vec3(snow > 0.5 ? WHITE * 1.4 : third > 1.5 ? TURF : SLATE)
-  const h = 0.42 + 0.08 * fract(kind * 0.37)
-  const fine = smoothstep(0.03, 0.012, e)
-  const boards = 0.2 * fine * fract(p.y * 22)
-  const gable = 0.5 - 0.5 * sun
-  const long = 0.45 + 0.5 * sun
-  let drawn = vec4(ink(vec4(0), box(p, vec2(0.22, h * 0.5), vec2(0.28, h * 0.5)), e, wall, long + boards - 0.5 * smoothstep(h - 0.11, h - 0.02, p.y)))
-  drawn = vec4(ink(drawn, min(box(p, vec2(-0.28, h * 0.5), vec2(0.22, h * 0.5)), roof(p, -0.5, -0.06, h - 0.01, h + 0.25)), e, wall, gable + boards))
-  drawn = vec4(ink(drawn, box(p, vec2(0, 0.02), vec2(0.5, 0.05)), e, STONE, fract(p.x * 9) > 0.35 ? -0.5 : 0.3))
-  drawn = vec4(ink(drawn, box(p, vec2(-0.37, 0.15), vec2(0.07, 0.13)), e, LIME, 0.7))
-  drawn = vec4(ink(drawn, box(p, vec2(-0.37, 0.15), vec2(0.045, 0.105)), e, WOOD, 0.3))
-  const attic = p.y > h - 0.03 ? 1 : 0
-  const c = vec2(attic > 0.5 ? vec2(-0.28, h + 0.06) : vec2(p.x < -0.055 ? -0.18 : p.x < 0.22 ? 0.09 : 0.35, h * 0.52))
-  const half = vec2(vec2(0.045, 0.065) * (1 - 0.45 * attic))
-  const glass = box(p, c, half)
-  drawn = vec4(ink(drawn, glass - 0.024, e, LIME, 0.7))
-  drawn = vec4(ink(drawn, glass, e, LAMP, 0.4))
-  drawn = vec4(over(drawn, thin(max(min(abs(p.x - c.x), abs(p.y - c.y)), glass), 0.007, e), LIME, 0.6))
-  drawn = vec4(over(drawn, thin(max(min(abs(p.x + 0.055), abs(abs(p.x) - 0.49)), max(p.y - h, -p.y)), 0.018, e), LIME, 0.3 + 0.4 * gable))
-  drawn = vec4(ink(drawn, patch(p, vec2(-0.03, h - 0.04), vec2(0.56, h - 0.04), vec2(0.36, h + 0.3), vec2(-0.28, h + 0.3)), e, tiles, long + 0.25 * smoothstep(h, h + 0.3, p.y) + 0.2 * fine * fract(p.y * 22)))
-  drawn = vec4(ink(drawn, max(roof(p, -0.55, -0.01, h - 0.05, h + 0.31), -roof(p, -0.5, -0.06, h - 0.06, h + 0.25)), e, LIME, 0.6))
-  drawn = vec4(ink(drawn, box(p, vec2(0.24, h + 0.31), vec2(0.04, 0.08)), e, STONE, 0.3 + 0.4 * sun))
-  return vec4(smoke(drawn, p, vec2(0.24, h + 0.4), e, t + kind * 3, 0.5 + 0.5 * snow))
-}
-const stave = (p: vec2, f: number, snow: number, sun: number) => {
-  const q = vec2(p * 50)
-  const e = f * 50
-  const fine = smoothstep(0.8, 0.3, e)
-  const side = 0.35 + 0.012 * sun * q.x
-  const tone = side + 0.3 * fine * fract(q.y * 0.75)
-  const shingle = vec3(snow > 0.5 ? WHITE * 1.4 : WOOD * 0.3)
-  const timber = vec3(WOOD * 1.9)
-  const plank = side + 0.3 * fine * fract(q.x * 0.75)
-  let drawn = vec4(ink(vec4(0), box(q, vec2(0), vec2(31, 2)), e, STONE, 0.35))
-  drawn = vec4(ink(drawn, box(q, vec2(27, 8), vec2(5, 8)), e, timber, plank - 0.6 * smoothstep(10, 15, q.y)))
-  for (let k = 0; k < 3; k += 1) {
-    const half = 25 - 6.5 * k
-    const mid = 6 + 19.5 * k
-    const foot = mid + 5.5 - 1.5 * k
-    const nave = k > 0.5 && k < 1.5 ? 1 : 0
-    const low = k < 0.5 ? 1 : 0
-    const top = foot + 10 + 5 * nave
-    drawn = vec4(ink(drawn, box(q, vec2(-1, mid), vec2(half, 5 - 1.5 * k)), e, timber, plank - 0.6 * smoothstep(foot - 5, foot, q.y)))
-    const gap = 7 - 2 * low
-    const n = clamp(floor((q.x + 1) / gap + 0.5), k - 3 - low, 3 - k + 2 * low)
-    drawn = vec4(ink(drawn, ellipse(q, vec2(gap * n - 1 - 2.5 * low, mid), vec2(1.2, 2.4 - 0.5 * k)), e, nave > 0.5 ? LAMP : DARK, 0.4))
-    drawn = vec4(ink(drawn, patch(q, vec2(-3.5 - half, foot), vec2(1.5 + half, foot), vec2(half - 4.5, top), vec2(2.5 - half, top)), e, shingle, tone))
-    drawn = vec4(ink(drawn, box(q, vec2(-1, foot), vec2(half + 2.5, 0.5)), e, timber, 0.9))
-    const way = q.x < -1 ? -1 : 1
-    const end = vec2(way * (half - 3.5) - 1, top)
-    const neck = vec2(end + vec2(way * 3, 4))
-    drawn = vec4(ink(drawn, low > 0.5 ? 9 : min(limb(q, end, neck, 0.9, 0.6), limb(q, neck, vec2(neck + vec2(way * 4, 1)), 0.8, 0.3)), e, timber, 0.4))
+  const cov = smoothstep(0, (2 + flat) * e, met.y)
+  if (flat > 0.5 || cov < 0.004) {
+    return { fig: vec4(0, 0, 0, cov), far: 0 }
   }
-  drawn = vec4(ink(drawn, box(q, vec2(-1, 60), vec2(3, 2)), e, timber, 0.6))
-  for (let k = 0; k < 3; k += 1) {
-    const x = k < 0.5 ? 27 : -1
-    const w = 6 - 2 * k
-    const y = k < 0.5 ? 16 : 58 + 4 * k
-    drawn = vec4(ink(drawn, roof(q, x - w, x + w, y, y + (k < 0.5 ? 15 : 1 + 5 * k)), e, shingle, tone))
-  }
-  drawn = vec4(ink(drawn, min(box(q, vec2(-1, 78), vec2(0.4, 3)), box(q, vec2(-1, 78), vec2(1.5, 0.4))), e, timber, 0.9))
-  drawn = vec4(ink(drawn, box(q, vec2(-1, 7), vec2(5, 7)), e, timber, 0.9))
-  drawn = vec4(ink(drawn, min(box(q, vec2(-1, 4), vec2(2.4, 4)), ellipse(q, vec2(-1, 8), vec2(2.4))), e, DARK, 0.2))
-  drawn = vec4(ink(drawn, roof(q, -9, 7, 13, 24), e, timber, 1))
-  return vec4(ink(drawn, roof(q, -7, 5, 13, 21.5), e, shingle, tone))
+  const p = vec3(start + line * met.x)
+  const q = vec2(p.xz - at.xy)
+  const wall = vec2(abs(q) - at.zw)
+  const slope = vec2(up.y + up.wz * (at.zw - abs(q)) - p.y)
+  const roofed = up.z + up.w > 0 ? 1 : 0
+  const high = roofed * min(up.w > 0 ? slope.x : 9, up.z > 0 ? slope.y : 9) + 9 * (1 - roofed)
+  const tiled = high < 0.004 ? 1 : 0
+  const alongX = tiled > 0.5 ? (up.w > 0 && (up.z < 0.01 || slope.x < slope.y) ? 1 : 0) : wall.x > wall.y ? 1 : 0
+  const steep = max(up.z, up.w)
+  const facing = vec3(normalize(vec3(alongX * sign(q.x), 0, (1 - alongX) * sign(q.y)) * (tiled > 0.5 ? steep : 1) + vec3(0, tiled, 0)))
+  const u = alongX > 0.5 ? q.y : q.x
+  const width = alongX > 0.5 ? at.w : at.z
+  const fine = smoothstep(0.02, 0.006, e)
+  const third = pose.x - 3 * floor(pose.x / 3)
+  const paint = vec3(church ? WOOD * 1.1 : pose.x > 9.5 ? oneOf(third, LIME, LOFOTEN, OCHRE) : oneOf(third, LOFOTEN, OCHRE, LOFOTEN))
+  const trim = vec3(church ? WOOD * 1.7 : LIME)
+  const worn = fract(sin(floor((tiled > 0.5 ? p.y : u) * 30) * 7.1 + pose.x) * 437) * 0.25 + 0.8
+  let col = vec3(paint * (worn - 0.2 * fine * smoothstep(0.7, 0.9, fract(u * 30))))
+  col = vec3(mix(col, trim, fill(min(width - abs(u) - 0.012, high - 0.025), e)))
+  const gap = church ? 0.1 : 0.2
+  const cell = floor(u / gap)
+  const pane = box(vec2(roofed > 0.5 ? u : u - (cell + 0.5) * gap, p.y - (roofed > 0.5 ? up.y + (up.x > 0 ? 0.12 : -0.04) : church ? up.y - 0.1 : 0.17)), vec2(0), church ? vec2(0.012, 0.03) : vec2(0.026, 0.038))
+  const inside = roofed > 0.5 || (abs((cell + 0.5) * gap) < width - 0.05 && up.x < 0.7) ? 0 : 1
+  col = vec3(mix(col, trim, fill(pane - 0.01 + inside, e)))
+  col = vec3(mix(col, LAMP, fill(pane + inside, e)))
+  const door = !church && up.x < 0 && roofed < 0.5 && alongX < 0.5 ? 0 : 1
+  col = vec3(mix(col, WOOD, fill(box(vec2(u, p.y - 0.1), vec2(0), vec2(0.03, 0.08)) + door, e)))
+  col = vec3(mix(col, STONE * 0.5, fill(p.y - 0.03, e) + (!church && up.x > 0 && roofed < 0.5 ? 1 : 0)))
+  const deep = mix(1, 0.55, smoothstep(0.09, 0, up.y - p.y) * (1 - roofed)) * mix(0.7, 1, smoothstep(0, 0.12, p.y))
+  const cover = vec3(church ? WOOD * 0.5 : third > 1.5 ? TURF : SLATE)
+  const roof = vec3(COLD > 0.6 ? WHITE * 1.4 : cover * (worn - 0.25 * fine * fract(p.y * 30)))
+  col = vec3(tiled > 0.5 ? roof : col * deep)
+  const light = mix(0.6 + 0.2 * facing.y, 0.32 + 0.16 * facing.y + 0.95 * max(dot(facing, own(SUN, pose.yz)), 0), smoothstep(-0.02, 0.08, ELEV))
+  return { fig: vec4(vec4(col * light, 1) * cov), far: met.x }
 }
-const building = (p: vec2, e: number, kind: number, snow: number, t: number, sun: number) =>
-  vec4(kind > 6.5 && kind < 8.5 ? stave(p, e, snow, sun) : house(p, e, kind, snow, t, sun))
 
 // ---- shader/eagle.ts
 const wing = (p: vec2, root: vec2, wrist: vec2, tip: vec2) => {
@@ -1822,7 +1814,7 @@ const shoreAt = (x: number, side: number) => {
   return vec2(x, mid + side * (far + 0.03))
 }
 const cardOf = (k: number) =>
-  vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-1.25, 1.25, -0.75, 1.1) : k > 3.5 && k < 4.5 ? vec4(-0.68, 0.7, -0.05, 1.62)
+  vec4(k < 0.5 ? vec4(-0.36, 0.36, -0.56, 0.84) : k < 1.5 ? vec4(-1.25, 1.25, -0.75, 1.1)
     : k > 4.5 && k < 6.5 ? vec4(-0.52, 0.62, -0.06, 1.3) : k > 6.5 && k < 7.5 ? vec4(-0.45, 1.7, -0.15, 1.85) : vec4(-1.3, 1, -0.6, 1.3))
 const farBank = (x: number, back: number) => {
   const q = (x + 2.5) / 2.2
@@ -1839,7 +1831,6 @@ const shoreOf = (i: number) => {
 }
 
 // ---- shader/cast.ts
-const LIT_SIDE = clamp(1.4 * dot(vec2(SUN.xz), vec2(RIGHT.xz)) * (RIGHT.x < 0 ? -1 : 1), -1, 1)
 const cast = (i: number) => {
   const want = vec4(shoreOf(i))
   const shore = vec2(want.z > 0.5 ? vec2(shoreAt(want.x, want.y) + vec2(0, want.y * want.w)) : vec2(0))
@@ -1905,7 +1896,7 @@ const cast = (i: number) => {
     xz = vec2(HUT)
     scale = 0.13
     kind = 4
-    pose = vec4(6, COLD > 0.6 ? 1 : 0, T, LIT_SIDE)
+    pose = vec4(6, 0.9, 0.44, 0)
   } else if (i < 12.5) {
     const k = i - 10
     const u = max(CLIMBED - k * 0.012, 0)
@@ -1970,10 +1961,11 @@ const cast = (i: number) => {
   } else {
     const j = i < 28.5 ? i - 22 : i < 37.5 ? i - 29 : i - 42
     const church = i < 37.5 && j > (i < 28.5 ? 5.5 : 7.5)
+    const aim = church ? 0.2 : 0.7 * fract(i * 0.37) - 0.35 + (i - 3 * floor(i / 3) < 0.5 ? 1.57 : 0)
     xz = vec2(shore)
-    scale = church ? (i < 28.5 ? 0.42 : 0.34) : (i < 28.5 ? 0.23 : 0.2) + 0.02 * fract(j * 0.43)
+    scale = church ? (i < 28.5 ? 0.3 : 0.27) : (i < 28.5 ? 0.21 : 0.18) + 0.02 * fract(j * 0.43)
     kind = 4
-    pose = vec4(church ? (i < 28.5 ? 7 : 8) : i < 28.5 ? j : i > 41.5 && j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), COLD > 0.6 ? 1 : 0, T, LIT_SIDE)
+    pose = vec4(church ? (i < 28.5 ? 7 : 8) : i < 28.5 ? j : i > 41.5 && j - 2 * floor(j / 2) < 0.5 ? j - 6 * floor(j / 6) : 10 + j - 8 * floor(j / 8), cos(aim), sin(aim), 0)
   }
   const reach = vec2((dir / max(length(dir), 0.0001)) * (scale * 0.45 * beast))
   const fore = vec4(heightsAt(vec2(xz + reach))).x
@@ -1984,11 +1976,15 @@ const cast = (i: number) => {
   return { at, dir, scale: min(scale, 0.49), kind, pose: vec4(pose.xyz, tip), hide }
 }
 
+// ---- shader/sunlight.ts
+const AWAY = vec2(-SUN.x, -max(SUN.z, 0.12))
+const THROWN = vec2((AWAY / length(AWAY)) * clamp(length(vec2(SUN.xz)) / max(ELEV, 0.05), 0.9, 1.9))
+
 // ---- shader/sketch.ts
 const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
-const CLOSEST = 0.14 + 0.07 * PARKED
+const CLOSEST = 0.125 + 0.05 * PARKED
 const nearness = (kind: number) => (kind > 7.5 || (kind > 0.5 && kind < 3.5) ? 1.5 : 1)
-const sketch = (spot: Spot, behind: vec4) => {
+const sketch = (spot: Spot, behind: vec4, look: vec3) => {
   const depth = spot.a.z
   const kind = floor(spot.a.w + 0.0001)
   const scale = max(spot.a.w - kind, 0.01)
@@ -2001,6 +1997,7 @@ const sketch = (spot: Spot, behind: vec4) => {
   }
   const e = (depth * (0.75 + 1.5 * flat)) / (size.y * scale)
   let fig = vec4(0)
+  let ground = vec2(depth - 0.1 - 0.04 * depth, 0.05)
   if (kind < 1.5) {
     fig = vec4(eagle(p, e, b.x, b.y))
   } else if (beast > 0.5) {
@@ -2029,7 +2026,10 @@ const sketch = (spot: Spot, behind: vec4) => {
       fig = vec4(bearHead(fig, q, e, b.x))
     }
   } else if (kind < 4.5 || flat > 0.5) {
-    fig = vec4(building(p, e, b.x, b.y, b.z, b.w))
+    const side = vec2(vec2(THROWN.y, -THROWN.x) / length(THROWN) * p.x + THROWN * p.y)
+    const solid = building(vec3(flat > 0.5 ? vec3(side.x, 0, side.y) : RIGHT * p.x + vec3(0, p.y, 0)), vec3(flat > 0.5 ? vec3(-THROWN.x, 1, -THROWN.y) : look / dot(look, AHEAD)), e, b, flat)
+    fig = vec4(solid.fig)
+    ground = vec2(flat > 0.5 ? ground : vec2(depth + solid.far * scale - 0.005 - 0.005 * depth, 0.012))
   } else if (kind < 5.5) {
     fig = vec4(climber(p, e, b.x, b.y, b.z, oneOf(b.w, RED, BLUE, RUST)))
   } else if (kind < 6.5) {
@@ -2037,31 +2037,30 @@ const sketch = (spot: Spot, behind: vec4) => {
   } else {
     fig = vec4(fisher(p, e, b.x, oneOf(b.y, RED, BLUE, RUST)))
   }
-  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * nearness(kind)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.1 - 0.04 * depth - behind.x))
-  const shade = kind > 1.5 && flat < 0.5 ? shadow(spot.a.xy, 0.5) : 0
+  const clear = smoothstep(CLOSEST, CLOSEST - 0.01, (scale / depth) * nearness(kind)) * (1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-ground.y, ground.y, ground.x - behind.x))
+  const shade = kind > 1.5 && flat < 0.5 && (kind < 3.5 || kind > 4.5) ? shadow(spot.a.xy, 0.5) : 0
   return vec4((fig + vec4(0, 0, 0, shade * (1 - fig.w))) * clear)
 }
 
 // ---- shader/placed.ts
 const BUILDINGS = 29
 const PLACED = CAST + BUILDINGS
-const AWAY = vec2(-SUN.x, -max(SUN.z, 0.12))
-const THROWN = vec2((AWAY / length(AWAY)) * clamp(length(vec2(SUN.xz)) / max(ELEV, 0.05), 0.9, 1.9))
 const CAST_SHADE = smoothstep(0, 0.06, ELEV) * 0.45
 const placed = (vertex: number, instance: number) => {
   const flat = instance < BUILDINGS
   const who = cast(flat ? (instance < 15.5 ? instance + 22 : instance < 27.5 ? instance + 26 : 9) : instance - BUILDINGS)
-  const built = who.kind > 3.5 && who.kind < 4.5 ? 1 : 0
-  const house = abs(who.pose.x - 7.5) > 1 ? built : 0
-  const card = vec4(vec4(cardOf(who.kind)) * mix(vec4(1), vec4(0.88, 0.88, 1, flat ? 0.56 : 0.66), house))
+  const built = who.kind > 3.5 && who.kind < 4.5
+  const church = built && abs(who.pose.x - 7.5) < 1 ? 1 : 0
+  const across = vec2(flat ? vec2(THROWN.y, -THROWN.x) / length(THROWN) : RIGHT.xz)
+  const wide = min(0.6 * abs(dot(across, vec2(who.pose.yz))) + 0.52 * abs(dot(across, vec2(-who.pose.z, who.pose.y))), 0.67)
+  const card = vec4(built ? vec4(-wide, wide, flat ? -0.36 : -0.17, 0.64 + 0.96 * church) : vec4(cardOf(who.kind)))
   const side = dot(who.dir, vec2(RIGHT.xz)) / max(length(who.dir), 0.0001)
-  const spire = built - house
   const top = floor(vertex / 2)
-  const x = vertex % 2 < 0.5 ? card.x + 0.36 * top * spire : card.y + (0.09 - 0.59 * top) * spire
-  const y = top < 0.5 ? (flat ? 0 : card.z) : card.w
-  const across = (side < 0 ? -1 : 1) * x * who.scale * mix(narrowest(who.kind), 1, abs(side))
+  const x = (vertex % 2 < 0.5 ? card.x : card.y) * (1 - 0.45 * top * church)
+  const y = top < 0.5 ? card.z : card.w
+  const aside = x * who.scale * (built ? 1 : (side < 0 ? -1 : 1) * mix(narrowest(who.kind), 1, abs(side)))
   const lies = vec2(who.at.xz + (vec2(THROWN.y, -THROWN.x) / length(THROWN)) * (x * who.scale) + THROWN * (y * who.scale))
-  const at = vec3(flat ? vec3(lies.x, vec4(heightsAt(lies)).x, lies.y) : vec3(who.at + RIGHT * across + vec3(0, y * who.scale, 0)))
+  const at = vec3(flat ? vec3(lies.x, vec4(heightsAt(lies)).x, lies.y) : vec3(who.at + RIGHT * aside + vec3(0, y * who.scale, 0)))
   const from = vec3(at - EYE)
   const mid = vec3(who.at - EYE)
   const far = dot(mid, AHEAD)
@@ -2184,7 +2183,7 @@ const grade = (col: vec3, uv: vec2, rd: vec3, air: vec3) => {
 
 // ---- shader/crowd.ts
 const crowd = shapes(
-  { count: 4, instances: PLACED, cover: 0.2, draw: 'strip', blend: 'over' },
+  { count: 4, instances: PLACED, cover: 0.18, draw: 'strip', blend: 'over' },
   (vertex, instance) => {
     const who = placed(vertex, instance)
     return {
@@ -2197,7 +2196,7 @@ const crowd = shapes(
   spot => {
     const wood = vec4(pines.sample(spot.uv))
     const ray = vec3(lens(spot.point))
-    const fig = vec4(sketch(spot, vec4(land.sample(spot.uv, 0))) * (1 - min(wood.w, 1) * smoothstep(0, 0.1, spot.a.z - wood.x / max(wood.w, 0.001))) * FADE_IN)
+    const fig = vec4(sketch(spot, vec4(land.sample(spot.uv, 0)), ray) * (1 - min(wood.w, 1) * smoothstep(0, 0.1, spot.a.z - wood.x / max(wood.w, 0.001))) * FADE_IN)
     if (fig.w < 0.004) {
       return vec4(0)
     }

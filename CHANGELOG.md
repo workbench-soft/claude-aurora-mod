@@ -6,12 +6,14 @@
 - Parked keeps its houses, boats and beasts all day. Before, they vanished by day and came back, because their cards filled more than the app allows. A stave church and a house now take a smaller card, an eagle fades out sooner as it flies up close, and evening shadows are a little shorter. Sharpness in Parked and Flight is 0.50, from 0.51, and the aurora there is slightly softer.
 - The rams, the snow leopard, the bear, the wolves and the climbers' hut stand where 2D, Parked and Flight all see them. Before, slopes hid some of them from Parked, the bear was off the 2D picture and the wolves stood inside a cliff.
 - Wolves are grey, foxes rust red and the snow leopard is pale with spots. Before, their bodies could come out black.
-- The houses are painted like the fishing cabins of Lofoten: bright red, ochre and white walls, white trim, slate or turf roofs, and posts under the floor. They show across the lake through the haze.
-- The stave churches have darker roofs over lighter timber, so they stand out from the hill.
+- The houses, the climbers' hut and both stave churches are real solids in place of flat paintings. They turn as the camera moves, the sun lights each face by its angle, and the foot follows the slope. Houses stand at different angles, each with an annex, small windows and a stone footing.
+- The houses are painted like those of Lofoten: red, ochre and white boards, narrow white trim, slate or turf roofs. They show across the lake through the haze.
+- The stave churches are dark tarred timber with a gallery, a steep nave, a turret and a spire. They are smaller, about four times as tall as a house.
+- The chimneys no longer smoke.
 - In the 2D view a thin birch trunk throws a solid shadow. Before, it was a row of dark dots.
 - The houses, the climbers' hut and both stave churches are clean and sharp by day in 2D, Parked and Flight. Before, their colours broke up into red and yellow lines. The lake's houses are a little larger too.
-- Each building throws a shadow with its own outline on the ground, away from the sun. It is long in the morning and evening and short at noon.
-- People, beasts, boats and eagles are as sharp as the picture. The price is a slightly softer backdrop on a fast GPU: sharpness 0.70 in 2D, from 0.76, and 0.51 in Parked and Flight, from 0.54.
+- Each building throws a shadow of its own shape on the ground, away from the sun. It is long in the morning and evening and short at noon.
+- People, beasts, boats and eagles are as sharp as the picture. The price is a slightly softer backdrop on a fast GPU: sharpness 0.72 in 2D, from 0.76, and 0.50 in Parked and Flight, from 0.54.
 - The 2D view, Parked and Flight show the same things. The painted village and its four boats move from the valley behind home to the river east of the lake, where each view sees them.
 - A second fox hunts beside the first on the lake's far shore.
 - The 2D view's lake and river ripple, mirror the far shore, glitter under the sun and the moon and freeze in winter, as in the flight. Its waterfalls run on a storm day and the day after.

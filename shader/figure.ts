@@ -1,6 +1,6 @@
 // The small figures of the flight are drawn from these parts: an ellipse, a limb, a box, a roof and a four-sided patch,
 // each a signed distance, laid over each other with `over`. Each part is painted in one material, a color.
-import { abs, clamp, cos, dot, floor, fract, length, max, min, mix, sin, smoothstep, step, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, clamp, cos, dot, fract, length, max, min, mix, sin, smoothstep, step, vec2, vec3, vec4 } from 'claude-code/shader'
 import { NIGHT, TWILIGHT } from './daylight'
 
 /** The materials. They are as dark as fur, timber and cloth are beside the trees' needles: brighter ones stand out like stickers. */
@@ -17,9 +17,9 @@ export const BLUE = vec3(0.04, 0.09, 0.27)
 export const BRIGHT = vec3(0.5, 0.07, 0.035)
 export const SKYBLUE = vec3(0.06, 0.2, 0.52)
 /** The paints of the Lofoten cabins, brighter than the rest so they show across the lake, and their slate roofs. */
-export const LOFOTEN = vec3(0.95, 0.06, 0.03)
-export const OCHRE = vec3(1, 0.5, 0.05)
-export const LIME = vec3(1, 1, 0.94)
+export const LOFOTEN = vec3(0.75, 0.05, 0.03)
+export const OCHRE = vec3(0.9, 0.45, 0.06)
+export const LIME = vec3(0.9, 0.9, 0.84)
 export const SLATE = vec3(0.045, 0.05, 0.06)
 export const TURF = vec3(0.07, 0.1, 0.03)
 /** A window: a dark pane by day that glows from dusk to dawn, bright enough to show in the night's own light. */
@@ -55,13 +55,6 @@ export const box = (p: vec2, c: vec2, h: vec2) => {
   const q = vec2(abs(p - c) - h)
 
   return length(vec2(max(q, vec2(0)))) + min(max(q.x, q.y), 0)
-}
-/** Distance to a roof on the line `y0` from `x0` to `x1`, peaking at `top` over its middle. */
-export const roof = (p: vec2, x0: number, x1: number, y0: number, top: number) => {
-  const half = (x1 - x0) * 0.5
-  const rise = top - y0
-
-  return max((abs(p.x - x0 - half) * rise + (p.y - top) * half) / length(vec2(rise, half)), y0 - p.y)
 }
 /** Distance outside the edge from `a` to `b`: the inside is on its left. */
 const edge = (p: vec2, a: vec2, b: vec2) => {
