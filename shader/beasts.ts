@@ -3,7 +3,7 @@
 // The ram's `graze` lowers its head to the grass, 0 up and 1 down. Each answers its color times its cover, and its cover.
 // The legs of all four kinds, the wolves and the fox of `canids` too, are drawn by `beastLegs` in one place: the engine
 // writes out each call, and the shader is at its packed size. So each beast is a body under its near legs and a head over them.
-import { abs, dot, fract, length, min, mix, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, dot, fract, length, min, mix, sin, smoothstep, step, vec2, vec3, vec4 } from 'claude-code/shader'
 import { CREAM, DARK, ellipse, fill, ink, GREY, legs, limb, over, STONE, WHITE, WOOD } from './figure'
 
 /** The far pair of legs in shade, or with `near` 1 the near pair. `o` picks the kind: x a ram, y a snow leopard, z a wolf or
@@ -82,7 +82,7 @@ export const leopardBody = (drawn: vec4, p: vec2, e: number, g: number) => {
   const skull = min(min(limb(p, vec2(0.33, 0.47), head, 0.12, 0.09), ellipse(p, head, vec2(0.1, 0.09))), min(ellipse(p, vec2(head + vec2(0.085, -0.03)), vec2(0.055, 0.045)), ellipse(p, vec2(head + vec2(-0.035, 0.085)), vec2(0.03))))
   const coat = min(min(tail, trunk), skull)
   const under = smoothstep(0.42, 0.3, p.y) * smoothstep(-0.5, -0.4, p.x)
-  const out = vec4(ink(drawn, coat, e, under > 0.5 ? WHITE : STONE, under > 0.5 ? 0.6 : 0.62 + 0.3 * smoothstep(0.6, 0.35, p.y)))
+  const out = vec4(ink(drawn, coat, e, vec3(mix(STONE, WHITE, step(0.5, under))), under > 0.5 ? 0.6 : 0.62 + 0.3 * smoothstep(0.6, 0.35, p.y)))
   // Rosettes: soft dark rings on a grid, each a little off its place. They fade out where they are too small to draw.
   const q = vec2(p * 13)
   const cell = vec2(fract(q) - vec2(0.5))

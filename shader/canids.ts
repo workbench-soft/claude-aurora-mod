@@ -3,19 +3,18 @@
 // The fox is a wolf with `fox` 1: red, with a white chest, black socks, big ears and a long brush tipped white.
 // Its `p` comes squashed (`foxed`), since it stands lower and slimmer. The legs are drawn by `beastLegs` in `beasts`,
 // between the body and the head. Each answers its color times its cover, and its cover.
-import { min, sin, smoothstep, vec2, vec4 } from 'claude-code/shader'
+import { min, mix, sin, smoothstep, vec2, vec3, vec4 } from 'claude-code/shader'
 import { DARK, ellipse, ink, GREY, limb, oneOf, RUST, WHITE } from './figure'
 
 /** The fox stands lower and slimmer: the same body, squashed. */
 export const foxed = (at: vec2, fox: number) => vec2(fox > 0.5 ? vec2(at.x * 0.94, at.y / 0.76) : at)
-/** The coat's material, and the legs': only the fox's lower legs are black. */
-export const coatOf = (fox: number) => vec3(fox > 0.5 ? RUST : GREY)
+/** The legs' material: only the fox's lower legs are black. */
 export const legOf = (p: vec2, fox: number) => oneOf(p.y > 0.24 ? fox : 2 * fox, GREY, RUST, DARK)
 
 /** The tail and the body, under the near legs. */
 export const canidBody = (drawn: vec4, p: vec2, e: number, g: number, fox: number) => {
   const bob = 0.012 * sin(g * 12.566)
-  const coat = coatOf(fox)
+  const coat = vec3(mix(GREY, RUST, fox))
   // The tail: the wolf's hangs behind its hocks, the fox's brush streams out level. Both sway with the stride.
   const sway = 0.035 * sin(g * 6.2832)
   const root = vec2(-0.43, 0.57 + bob)
@@ -34,7 +33,7 @@ export const canidBody = (drawn: vec4, p: vec2, e: number, g: number, fox: numbe
 /** The neck, the head and the ears, over the near legs. */
 export const canidHead = (drawn: vec4, p: vec2, e: number, g: number, fox: number) => {
   const bob = 0.012 * sin(g * 12.566)
-  const coat = coatOf(fox)
+  const coat = vec3(mix(GREY, RUST, fox))
   // The neck runs forward, not up: the head is carried level with the back.
   const head = vec2(0.58, 0.63 + bob * 0.5)
   const neck = limb(p, vec2(0.3, 0.6 + bob), head, 0.115, 0.075)

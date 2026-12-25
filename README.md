@@ -17,9 +17,9 @@ living mountain scene behind the chat and adds a session dashboard.
   The three show the same lake, river, waterfalls, six kinds of trees, figures, seasons and weather,
   each placed and painted by one file in `shader/`. The list by thing is in `specs/content-parity.md`.
 - **Life in every view** boats sail round the lake. An eagle sometimes sweeps
-  past close to the camera. On the lake's far shore three rams graze and a snow
-  leopard prowls beside them, a wolf pack trots round a meadow and two foxes
-  hunt mice, drawn large enough to show from home. A bear walks the river bank, fishers cast from the shore, and a
+  past close to the camera. On the lake's far shore three rams graze, a snow
+  leopard prowls the rocks above them and a bear walks the water's edge. East of them a wolf pack trots round a meadow and two foxes
+  hunt mice. All are drawn large enough to show from home. Fishers cast from the shore, and a
   village stands on the lake's far shore between the two waterfalls. East of the lake a
   village of red, ochre and white houses, painted like the fishing cabins of Lofoten, with a stave church stands on both banks of the
   river, and four boats with red and blue hulls sail it. By day each building throws a shadow

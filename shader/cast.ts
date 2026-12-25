@@ -59,24 +59,24 @@ export const cast = (i: number) => {
     kind = 1
     pose = vec4(T * 7.5, smoothstep(0.75, 0.8, f) * (1 - smoothstep(0.9, 0.95, f)), 0, 0)
   } else if (i < 7.5) {
-    // Three rams on the meadow west of the lake's far shore: each walks eight seconds of every fourteen, then stops and grazes.
-    // The beasts stand on the far shore, the nearest dry land the camera at home sees, and are drawn large enough to show from there.
+    // Three rams on the slope west of the village: each walks eight seconds of every fourteen, then stops and grazes.
+    // The beasts stand on the far shore where home and the Parked view both see the ground, and are drawn large enough to show from there.
     const k = i - 5
     const c = (T + k * 5) / 14
     const f = fract(c) * 14
     const a = (floor(c) * 8 + min(f, 8)) * 0.075 + k * 2.1
-    xz = vec2(-5.2 + (k - 1) * 0.55 + 0.6 * sin(a), 0)
-    xz = vec2(xz.x, farBank(xz.x, 0.3 + 0.12 * k))
+    xz = vec2(-4 + (k - 1) * 0.3 + 0.35 * sin(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.12 * k - 0.6))
     dir = vec2(cos(a), 0)
     scale = 0.11
     kind = 2
     beast = 1
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 44, smoothstep(8, 9, f) * (1 - smoothstep(13, 14, f)), 0, 0)
   } else if (i < 8.5) {
-    // The snow leopard prowls the rocks west of the rams, back and forth, toward them and away.
+    // The snow leopard prowls the rocks above the rams, under the left summit, back and forth.
     const a = T * 0.078
-    xz = vec2(-6.9 + 0.7 * sin(a), 0)
-    xz = vec2(xz.x, farBank(xz.x, 0.75))
+    xz = vec2(-3.2 + 0.5 * sin(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.1))
     dir = vec2(cos(a), 0)
     scale = 0.14
     kind = 3
@@ -110,17 +110,17 @@ export const cast = (i: number) => {
     kind = 7
     pose = vec4(fract((T + 6 * (i - 14)) / 16), i < 14.5 ? 1 : 2, 0, 0)
   } else if (i < 19.5) {
-    // The wolf pack trots a long loop round the meadow east of the village, one behind the other.
+    // The wolf pack trots a loop round the flat meadow behind the painted village, one behind the other. West of it the right summit's cliff begins.
     const k = i - 16
-    const a = T * 0.037 - k * 0.1
+    const a = T * 0.06 - k * 0.17
     const wide = 1 + 0.12 * (k - 2 * floor(k / 2))
-    xz = vec2(1.4 + 1.5 * wide * cos(a), 0)
-    xz = vec2(xz.x, farBank(xz.x, 0.55 + 0.3 * wide * sin(a)))
-    dir = vec2(-1.5 * sin(a), 0.3 * cos(a))
+    xz = vec2(4.9 + 0.9 * wide * cos(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.5 + 0.25 * wide * sin(a)))
+    dir = vec2(-0.9 * sin(a), 0.25 * cos(a))
     scale = 0.125
     kind = 8
     beast = 1
-    pose = vec4(a * 60 + k * 0.37, 0, 0, 0)
+    pose = vec4(a * 36 + k * 0.37, 0, 0, 0)
   } else if (i < 20.5 || i > 53.5) {
     // Two foxes hunt mice in the meadow on the far shore past the wolves, apart on one loop: each trots, and both leap every 9 seconds.
     const f = fract(T / 9)
@@ -135,9 +135,9 @@ export const cast = (i: number) => {
     beast = 1
     pose = vec4(a * 41 + leap * 0.25, 0, 0, 0)
   } else if (i < 21.5) {
-    // The bear ambles along the bank of the east river. It sleeps through the winter.
+    // The bear ambles along the lake's shore west of the village. It sleeps through the winter.
     xz = vec2(shore)
-    dir = vec2(cos(T * 0.045), 0)
+    dir = vec2(cos(T * 0.06), 0)
     scale = 0.175
     kind = 10
     beast = 1

@@ -6,7 +6,7 @@ import { DAY, DAY_NO, PHASE, DAY_START } from './daylight'
 
 /** The left summit, where the flag goes, and the climbers' hut. */
 export const SUMMIT = vec2(-3.31, 13.69)
-export const HUT = vec2(-1, 12.3)
+export const HUT = vec2(-2, 12.4)
 /** The middle of the village. */
 export const VILLAGE = vec2(-1.8, 11.25)
 

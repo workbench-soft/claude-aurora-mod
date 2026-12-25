@@ -48,7 +48,7 @@ export const paintBoat = (spot: Spot, p: vec2, behind: vec4) => {
   const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.2 - 0.12 * depth * below - behind.x)
 
   // A river boat's hull and mast are red for 1 in its pose, blue for 2. The lake's run from a dark hull to pale sails.
-  const own = oneOf(boat.x < 0.5 ? spot.b.x : 0, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), boat.x * mix(1, 0.5, below)), BRIGHT * mix(0.8, 0.6, below), SKYBLUE * mix(0.8, 0.6, below))
+  const own = oneOf(boat.x < 0.5 ? spot.b.x : 0, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), boat.x * mix(1, 0.5, below)), vec3(BRIGHT * mix(0.8, 0.6, below)), vec3(SKYBLUE * mix(0.8, 0.6, below)))
 
   return vec4(vec4(own, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
 }

@@ -21,14 +21,14 @@ The table is the state after the work of 2026-12-25. "On a turn" means a sideway
 | Lake boats (0 to 2) | on the lake, x -4 to -1, z 9 to 10 | yes | yes | yes |
 | Eagle that sweeps past (3) | in front of the camera, every 75 seconds | yes | yes | yes |
 | Eagle over the left summit (4) | circles x -3.3, z 13.7, height 4.7 | yes | on a tilt up | yes |
-| Rams (5 to 7) | far shore west of the lake, x -6.3 to -4 | yes | yes | yes |
-| Snow leopard (8) | far shore west of the rams, x -7.6 to -6.2 | on a pan left | yes | yes |
-| Hut (9) | shelf under the saddle, x -1, z 12.3 | yes | yes | yes |
-| Climbers (10 to 12) and flag (13) | from the hut up to the left summit | yes | yes | yes |
+| Rams (5 to 7) | slope west of the lake village, x -4.7 to -3.3 | yes | yes | yes |
+| Snow leopard (8) | rocks above the rams, x -3.7 to -2.7 | yes | yes | yes |
+| Hut (9) | shelf under the left summit, x -2, z 12.4 | yes | yes | yes |
+| Climbers (10 to 12) and flag (13) | from the hut up to the left summit | yes | small, on the upper half of the climb | yes |
 | Fishers (14, 15) | far shore under the lake village | yes | yes | yes |
-| Wolves (16 to 19) | meadow on the far shore, x 0 to 3 | yes | on a turn | yes |
+| Wolves (16 to 19) | meadow behind the painted village, x 4 to 5.8 | yes | on a turn | yes |
 | Foxes (20, 54) | far shore, x 3.3 to 4.7 | yes | on a turn | yes |
-| Bear (21) | south bank of the river east of the lake, x 4.5 to 5.7 | yes | on a turn | yes |
+| Bear (21) | the lake's far shore west of the village, x -3.9 to -2.9 | yes | yes | yes |
 | Lake village (22 to 27) and stave church (28) | far shore of the lake, x -2.7 to -1.1 | yes | yes | yes |
 | Painted village and its stave church (29 to 37) | both banks of the river east of the lake, x 2.9 to 5.3 | yes, on the right | on a turn | yes, on the lake routes |
 | River boats (38 to 41) | the river east of the lake, x 3.5 to 6.2 | yes, the east ones on a pan right | on a turn | yes |
@@ -54,10 +54,10 @@ The table is the state after the work of 2026-12-25. "On a turn" means a sideway
 | Clouds, high cirrus, summit caps and lens clouds | yes | yes | yes |
 | Fog in the valleys and ground mist | yes | yes | yes |
 | Storm: the dark deck of mammatus, rain and lightning | yes | yes | yes |
-| Rainbow | yes | yes | yes |
+| Rainbow | yes | on a turn | yes |
 | Snowfall | yes | yes | yes |
 | Aurora | yes | yes | yes |
-| Real stars, Milky Way, moon, meteors | yes | yes | yes |
+| Real stars, Milky Way, moon, meteors | yes | yes, the moon on a turn north | yes |
 | Fireflies | yes, placed on the screen | yes, placed on the ground | yes |
 | Ball lightning and wandering lights | yes | yes, a nearer slope hides them | yes |
 
@@ -72,6 +72,8 @@ The table is the state after the work of 2026-12-25. "On a turn" means a sideway
 
 - **Quarter turn** the 2D land is drawn once from home facing north. A thing behind home can't show there.
 - **Flight's size** `hooks/sky.ts` sits at the engine's code cap and holds all 24 passes. A shared change must not add steps.
+- **Fireflies on a cliff** in Parked and Flight a firefly over a steep slope smears into a tall streak. Reading its own ground's height
+  fixes it, but drops Flight's sharpness to 0.44 and the validator refuses anything under 0.50.
 - **Sharpness** each pass added to the 2D view costs sharpness, since a frame has 10 ms.
 
 ## Changes
@@ -101,6 +103,15 @@ The table is the state after the work of 2026-12-25. "On a turn" means a sideway
   summit, and on a wet day both waterfalls and the rainbow.
 - **Faults seen in 2D** near houses are garbled, far houses and both churches are faint, and buildings throw no clear shadow.
   Thin birch trunks throw a dotted shadow. The buildings and shadows get their own work.
-- **Not checked** in 2D: the beasts, the climbers, the hut, the fishers and the storm. The prompt hid the
-  middle of the far shore. Parked and Flight: every row.
+- **Hidden figures moved** a render of each view showed figures no camera saw. The bear stood off the 2D picture. A slope hid the rams, the
+  snow leopard, the hut and the climbers from Parked. The wolves stood inside the right summit's cliff. Each now stands where the
+  cameras see the ground (`shader/cast.ts`, `shader/roster.ts`, `shader/places.ts`).
+- **Coats** the wolves' and the foxes' backs and the leopard's body came out black in that render. Their paint now comes from `mix`
+  in place of a choice between two colours, and shows grey, rust and spotted white.
+- **Seen in the render** a script runs both builds in a browser on this machine's GPU. Over 8 days or more it shows each row of the
+  tables in 2D, in Parked with its turns, and in Flight. Fireflies and the wandering light were switched on by hand for it. The ball
+  lightning showed in 2D only: it is rare, and all views share its code.
+- **Limits of the render** it dims no chat and drops no draw for its `cover`, so the app has the last word.
+- **Cost after the moves** 2D: 14,845 steps, 15,387 bits, 128.8 MB, sharpness 0.70. Flight: 16,025 steps, 15,066 bits, 153.3 MB, sharpness 0.51.
+- **Not checked in the app** the moved figures, and every row in Parked and Flight.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/river.md`.

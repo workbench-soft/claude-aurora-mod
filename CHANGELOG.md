@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The rams, the snow leopard, the bear, the wolves and the climbers' hut stand where 2D, Parked and Flight all see them. Before, slopes hid some of them from Parked, the bear was off the 2D picture and the wolves stood inside a cliff.
+- Wolves are grey, foxes rust red and the snow leopard is pale with spots. Before, their bodies could come out black.
 - The houses are painted like the fishing cabins of Lofoten: bright red, ochre and white walls, white trim, slate or turf roofs, and posts under the floor. They show across the lake through the haze.
 - The stave churches have darker roofs over lighter timber, so they stand out from the hill.
 - In the 2D view a thin birch trunk throws a solid shadow. Before, it was a row of dark dots.

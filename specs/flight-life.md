@@ -71,3 +71,7 @@
 
 - **Before** `crowd` drew into the trees' picture and packed a material and a tone into one number. Blending those numbers broke the colours up, worst on the houses.
 - **Now** `crowd` runs after `sky` and paints real colours onto the picture. `shader/figurelight.ts` lights each figure. Buildings also cast shadows. The plan and the costs are in `specs/buildings.md`.
+
+## 2026-12-25, the beasts where every camera sees them
+
+- **Moved** the rams, the snow leopard, the bear, the wolves and the hut. The places and the reasons are in `specs/content-parity.md`.

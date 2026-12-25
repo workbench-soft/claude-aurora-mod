@@ -1110,7 +1110,7 @@ const shadeLand = (uv: vec2, rd: vec3, sky: vec3, skyAbove: vec3) => {
 
 // ---- shader/places.ts
 const SUMMIT = vec2(-3.31, 13.69)
-const HUT = vec2(-1, 12.3)
+const HUT = vec2(-2, 12.4)
 const VILLAGE = vec2(-1.8, 11.25)
 const CLIMB_DAY = DAY_NO - 6 * floor(DAY_NO / 6)
 const WALK = smoothstep(0.28, 0.72, PHASE)
@@ -1409,11 +1409,10 @@ const legs = (drawn: vec4, p: vec2, e: number, g: number, lag: number, shoulder:
 
 // ---- shader/canids.ts
 const foxed = (at: vec2, fox: number) => vec2(fox > 0.5 ? vec2(at.x * 0.94, at.y / 0.76) : at)
-const coatOf = (fox: number) => vec3(fox > 0.5 ? RUST : GREY)
 const legOf = (p: vec2, fox: number) => oneOf(p.y > 0.24 ? fox : 2 * fox, GREY, RUST, DARK)
 const canidBody = (drawn: vec4, p: vec2, e: number, g: number, fox: number) => {
   const bob = 0.012 * sin(g * 12.566)
-  const coat = coatOf(fox)
+  const coat = vec3(mix(GREY, RUST, fox))
   const sway = 0.035 * sin(g * 6.2832)
   const root = vec2(-0.43, 0.57 + bob)
   const mid = vec2(fox > 0.5 ? vec2(-0.7, 0.5 + sway) : vec2(-0.57, 0.4 + sway))
@@ -1427,7 +1426,7 @@ const canidBody = (drawn: vec4, p: vec2, e: number, g: number, fox: number) => {
 }
 const canidHead = (drawn: vec4, p: vec2, e: number, g: number, fox: number) => {
   const bob = 0.012 * sin(g * 12.566)
-  const coat = coatOf(fox)
+  const coat = vec3(mix(GREY, RUST, fox))
   const head = vec2(0.58, 0.63 + bob * 0.5)
   const neck = limb(p, vec2(0.3, 0.6 + bob), head, 0.115, 0.075)
   let out = vec4(ink(drawn, neck, e, fox > 0.5 && p.y < head.y - 0.06 ? WHITE : coat, 0.42 + 0.3 * smoothstep(head.y, head.y - 0.12, p.y)))
@@ -1494,7 +1493,7 @@ const leopardBody = (drawn: vec4, p: vec2, e: number, g: number) => {
   const skull = min(min(limb(p, vec2(0.33, 0.47), head, 0.12, 0.09), ellipse(p, head, vec2(0.1, 0.09))), min(ellipse(p, vec2(head + vec2(0.085, -0.03)), vec2(0.055, 0.045)), ellipse(p, vec2(head + vec2(-0.035, 0.085)), vec2(0.03))))
   const coat = min(min(tail, trunk), skull)
   const under = smoothstep(0.42, 0.3, p.y) * smoothstep(-0.5, -0.4, p.x)
-  const out = vec4(ink(drawn, coat, e, under > 0.5 ? WHITE : STONE, under > 0.5 ? 0.6 : 0.62 + 0.3 * smoothstep(0.6, 0.35, p.y)))
+  const out = vec4(ink(drawn, coat, e, vec3(mix(STONE, WHITE, step(0.5, under))), under > 0.5 ? 0.6 : 0.62 + 0.3 * smoothstep(0.6, 0.35, p.y)))
   const q = vec2(p * 13)
   const cell = vec2(fract(q) - vec2(0.5))
   const r = length(vec2(cell + 0.2 * vec2(sin((q.y - fract(q.y)) * 1.7), sin((q.x - fract(q.x)) * 2.3))))
@@ -1690,7 +1689,7 @@ const paintBoat = (spot: Spot, p: vec2, behind: vec4) => {
   const at = vec2(p.y < 0 ? vec2(p.x + 0.004 * sin(p.y * 500 + T * 3), p.y * -1.5) : vec2(p))
   const boat = vec2(boatShape(at, ((depth * 1.2) / (0.9 * size.y)) * (1 + below)))
   const clear = 1 - smoothstep(0.3, 0.7, behind.y) * smoothstep(-0.05, 0.05, depth - 0.2 - 0.12 * depth * below - behind.x)
-  const own = oneOf(boat.x < 0.5 ? spot.b.x : 0, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), boat.x * mix(1, 0.5, below)), BRIGHT * mix(0.8, 0.6, below), SKYBLUE * mix(0.8, 0.6, below))
+  const own = oneOf(boat.x < 0.5 ? spot.b.x : 0, mix(vec3(0.11, 0.07, 0.045), vec3(0.93, 0.9, 0.83), boat.x * mix(1, 0.5, below)), vec3(BRIGHT * mix(0.8, 0.6, below)), vec3(SKYBLUE * mix(0.8, 0.6, below)))
   return vec4(vec4(own, 1) * (boat.y * (1 - COLD) * clear * mix(1, 0.5 * smoothstep(0.2, 0, at.y), below)))
 }
 
@@ -1725,13 +1724,13 @@ const farBank = (x: number, back: number) => {
   const q = (x + 2.5) / 2.2
   return riverZ(x) + 1.35 * (1 + 1.3 * exp(-q * q)) + back
 }
-const bearX = () => 5.1 + 0.6 * sin(T * 0.045)
+const bearX = () => -3.4 + 0.45 * sin(T * 0.06)
 const shoreOf = (i: number) => {
   const j = i - 22
   const row = j < 2.5 ? 0 : 1
   const k = i - 42
   const m = i - 29
-  return vec4(i < 15.5 ? vec4(-2.33 + 0.75 * (i - 14), 1, i > 13.5 ? 1 : 0, 0.012) : i < 21.5 ? vec4(bearX(), -1, i > 20.5 ? 1 : 0, 0.03)
+  return vec4(i < 15.5 ? vec4(-2.33 + 0.75 * (i - 14), 1, i > 13.5 ? 1 : 0, 0.012) : i < 21.5 ? vec4(bearX(), 1, i > 20.5 ? 1 : 0, 0.05)
     : j < 5.5 ? vec4(-2.45 + 0.5 * (j - 3 * row) - 0.25 * row, 1, 1, 0.4 - 0.26 * row) : i < 28.5 ? vec4(-1.12, 1, 1, 0.2) : i < 37.5 ? vec4(2.9 + 0.3 * m, 1 - 2 * (m - 2 * floor(m / 2)), 1, 0.14) : i < 41.5 ? vec4(0) : k < 5.5 ? vec4(-0.5 + 0.55 * k, 1, 1, 0.12 + 0.2 * fract(k * 0.37)) : vec4(-2.6 + 0.75 * (k - 6), -1, 1, 0.14))
 }
 
@@ -1782,8 +1781,8 @@ const cast = (i: number) => {
     const c = (T + k * 5) / 14
     const f = fract(c) * 14
     const a = (floor(c) * 8 + min(f, 8)) * 0.075 + k * 2.1
-    xz = vec2(-5.2 + (k - 1) * 0.55 + 0.6 * sin(a), 0)
-    xz = vec2(xz.x, farBank(xz.x, 0.3 + 0.12 * k))
+    xz = vec2(-4 + (k - 1) * 0.3 + 0.35 * sin(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.12 * k - 0.6))
     dir = vec2(cos(a), 0)
     scale = 0.11
     kind = 2
@@ -1791,8 +1790,8 @@ const cast = (i: number) => {
     pose = vec4((dir.x < 0 ? -1 : 1) * xz.x * 44, smoothstep(8, 9, f) * (1 - smoothstep(13, 14, f)), 0, 0)
   } else if (i < 8.5) {
     const a = T * 0.078
-    xz = vec2(-6.9 + 0.7 * sin(a), 0)
-    xz = vec2(xz.x, farBank(xz.x, 0.75))
+    xz = vec2(-3.2 + 0.5 * sin(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.1))
     dir = vec2(cos(a), 0)
     scale = 0.14
     kind = 3
@@ -1825,15 +1824,15 @@ const cast = (i: number) => {
     pose = vec4(fract((T + 6 * (i - 14)) / 16), i < 14.5 ? 1 : 2, 0, 0)
   } else if (i < 19.5) {
     const k = i - 16
-    const a = T * 0.037 - k * 0.1
+    const a = T * 0.06 - k * 0.17
     const wide = 1 + 0.12 * (k - 2 * floor(k / 2))
-    xz = vec2(1.4 + 1.5 * wide * cos(a), 0)
-    xz = vec2(xz.x, farBank(xz.x, 0.55 + 0.3 * wide * sin(a)))
-    dir = vec2(-1.5 * sin(a), 0.3 * cos(a))
+    xz = vec2(4.9 + 0.9 * wide * cos(a), 0)
+    xz = vec2(xz.x, farBank(xz.x, 0.5 + 0.25 * wide * sin(a)))
+    dir = vec2(-0.9 * sin(a), 0.25 * cos(a))
     scale = 0.125
     kind = 8
     beast = 1
-    pose = vec4(a * 60 + k * 0.37, 0, 0, 0)
+    pose = vec4(a * 36 + k * 0.37, 0, 0, 0)
   } else if (i < 20.5 || i > 53.5) {
     const f = fract(T / 9)
     const leap = f > 0.82 && f < 0.97 ? sin(((f - 0.82) / 0.15) * 3.1416) : 0
@@ -1848,7 +1847,7 @@ const cast = (i: number) => {
     pose = vec4(a * 41 + leap * 0.25, 0, 0, 0)
   } else if (i < 21.5) {
     xz = vec2(shore)
-    dir = vec2(cos(T * 0.045), 0)
+    dir = vec2(cos(T * 0.06), 0)
     scale = 0.175
     kind = 10
     beast = 1
