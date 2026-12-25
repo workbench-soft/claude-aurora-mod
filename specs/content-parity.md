@@ -113,5 +113,10 @@ The table is the state after the work of 2026-12-25. "On a turn" means a sideway
   lightning showed in 2D only: it is rare, and all views share its code.
 - **Limits of the render** it dims no chat and drops no draw for its `cover`, so the app has the last word.
 - **Cost after the moves** 2D: 14,845 steps, 15,387 bits, 128.8 MB, sharpness 0.70. Flight: 16,025 steps, 15,066 bits, 153.3 MB, sharpness 0.51.
-- **Not checked in the app** the moved figures, and every row in Parked and Flight.
+- **Seen in the app** window captures by day, after the figures' cards were made to fit (`specs/buildings.md`):
+  - **2D** the lake boats, the eagle, the rams, the snow leopard, the hut, the climbers, the bear, both villages, both stave churches, a river boat.
+  - **Parked** 13 captures from mid-morning to night, 10 seconds apart, each with the church, the houses and the boats. Also the snow leopard and the hut. Turned east: both foxes, a wolf, the painted village, its church and a river boat.
+  - **Flight** the first 70 seconds: both villages, both churches, the boats, the eagle, the snow leopard, the hut, a fisher.
+  - **Sky** clouds and contrails by day, stars and aurora by night.
+- **Seen in the render only** the storm with its mammatus, rain, snow, rainbow, fireflies, wandering lights and ball lightning. In Flight also the wolves, the foxes, the bear, the rams and the climbers. In 2D also the foxes and the fishers. In Parked also the fishers and the climbers.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/river.md`.

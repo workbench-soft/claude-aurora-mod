@@ -71,3 +71,4 @@ In app captures of 2D, Parked and Flight by day:
 - **Steps** this entry, then the code, then a check in the app through a whole day.
 - **Docs** `CHANGELOG.md`, `specs/content-parity.md`.
 - **Measured** the largest share of the window over a day: Parked 0.147, from 0.196. Parked in a square window 0.196, from 0.218. Flight 0.064 and 2D 0.061.
+- **Checked** in the app: Parked keeps its figures through a day, in 13 of 13 captures from mid-morning to night. Turned east and in Flight they stay too. The 4 checks pass.
