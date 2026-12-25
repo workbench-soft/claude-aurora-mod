@@ -97,9 +97,10 @@ The table is the state after the work of 2026-12-25. "On a turn" means a sideway
 - **Checked** build, `--check`, `claude plugin validate` and the 8 tests pass. In the app the new 2D build runs through
   night, dawn and day with its summits, clouds and trees.
 - **Seen in the 2D view by day** window captures show the lake, the river, a lake boat, a river boat, an eagle, both villages, both stave
-  churches, houses on the near shore, birch, spruce and broadleaf trees, and the clouds round the left summit.
+  churches, houses on the near shore, birch, spruce and broadleaf trees, the clouds round the left
+  summit, and on a wet day both waterfalls and the rainbow.
 - **Faults seen in 2D** near houses are garbled, far houses and both churches are faint, and buildings throw no clear shadow.
   Thin birch trunks throw a dotted shadow. The buildings and shadows get their own work.
-- **Not checked** in 2D: the beasts, the climbers, the hut, the fishers, the waterfalls and the storm. The prompt hid the
+- **Not checked** in 2D: the beasts, the climbers, the hut, the fishers and the storm. The prompt hid the
   middle of the far shore. Parked and Flight: every row.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/river.md`.
