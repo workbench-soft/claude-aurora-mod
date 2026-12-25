@@ -75,3 +75,14 @@
 ## 2026-12-25, the beasts where every camera sees them
 
 - **Moved** the rams, the snow leopard, the bear, the wolves and the hut. The places and the reasons are in `specs/content-parity.md`.
+
+## 2026-12-25, beasts, people and boats with real bodies
+
+- **Why** the owner said the objects are "like toys placed here and there", "especially the snow leopard - that's ridiculous".
+- **Seen** a crop of each figure: flat shapes in one tone, pale against the slope, as large as a house, with one hard edge and no shadow of their own.
+- **Plan** each beast, boat, person and eagle is modelled once in 3D from rounded limbs, with its coat, and drawn into a sheet of small pictures: 8 steps of its stride, or 8 ways a boat can lie. The sheet is drawn on the first frame only. `crowd` reads it and lights it by the sun, since the sheet also holds which way each spot faces.
+- **Size** the beasts shrink to about twice their true size beside a house, from about 5 times. The leopard's head is small, its legs short and thick, its tail as long as its body, its coat smoky grey with broken rings.
+- **Ground** each beast throws a shadow away from the sun, and has a dark contact under its feet.
+- **Room** the sheet sits in spare rows of a buffer the view draws once already, as the flight has no pass left.
+- **Files** new `shader/bodies.ts` and `shader/plates.ts` in place of `shader/beasts.ts`, `shader/canids.ts`, `shader/folk.ts`, `shader/eagle.ts` and the painting in `shader/boats.ts`.
+- **Docs** `README.md`, `CHANGELOG.md`.

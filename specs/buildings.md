@@ -98,3 +98,11 @@ In app captures of 2D, Parked and Flight by day:
 - **Measured** in the render, the largest share of the window as whole cards: Flight 0.126 over 6,600 seconds, from 0.227. Parked 0.146, and 0.16 zoomed in at 1100 by 945 points. `cover` is 0.17 there and 0.18 in 2D.
 - **Steps** this entry, then the code.
 - **Docs** `README.md`, `CHANGELOG.md`, `specs/real-stars.md`, the top of this spec.
+
+### 2026-12-25 Light, shade and paint of a real place
+
+- **Why** the owner said "the shades are also so poor" and that the objects look like toys.
+- **Seen** each wall had nearly the same light, sun and sky were one factor, shadows had one hard edge, and the houses stood in half the haze.
+- **Changes** the sun and the sky light a face apart, so sunlit walls are warm and shaded ones cool. A shadow is sharp at the wall and soft at its far end. The ground is dark close to each wall. Paint is weathered, trim and windows are smaller, the chimney is slim. Houses take the haze of their place.
+- **Files** `shader/houses.ts`, `shader/figurelight.ts`, `shader/sketch.ts`, both `crowd.ts`, `scripts/pack-parts.mts`.
+- **Place** the houses move to the roads of `specs/village.md`. The painted village and its second stave church go.
