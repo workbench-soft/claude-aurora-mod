@@ -1986,7 +1986,7 @@ const cast = (i: number) => {
 
 // ---- shader/sketch.ts
 const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
-const CLOSEST = 0.18 + 0.03 * PARKED
+const CLOSEST = 0.14 + 0.07 * PARKED
 const nearness = (kind: number) => (kind > 7.5 || (kind > 0.5 && kind < 3.5) ? 1.5 : 1)
 const sketch = (spot: Spot, behind: vec4) => {
   const depth = spot.a.z

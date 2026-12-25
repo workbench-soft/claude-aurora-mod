@@ -40,7 +40,7 @@ In app captures of 2D, Parked and Flight by day:
 
 - **Order** falling snow, rain and fireflies in the flight are drawn before the figures, so they pass behind them. The 2D view lays its veil of weather over the figures.
 - **Cover** the app drops a whole draw once its cards fill more than its `cover`. It counts the part of each card inside the window, as a share of the window: 0.15 allows about 0.15 of it. Measured in Parked over 130 seconds, each capture with figures is at 0.152 or less and each without at 0.153 or more. `cover` is 0.25 in 2D and 0.2 in Parked and Flight.
-- **Close by** a card that would fill the window fades out and is then left out. The fade is short: with a long one, two houses near the parked camera stayed half see-through. Cards off to the side are left out too. A sweep of the 21 minute flight peaks at 0.064 of the window. `CLOSEST` in `shader/sketch.ts` sets how near a card may come: nearer in Parked and 2D, where the camera stands still. Beasts have wide cards, so they go sooner.
+- **Close by** a card that would fill the window fades out and is then left out. The fade is short: with a long one, two houses near the parked camera stayed half see-through. Cards off to the side are left out too. A sweep of the 21 minute flight peaks at 0.159 of the window, at 965 seconds. `CLOSEST` in `shader/sketch.ts` sets how near a card may come: nearer in Parked and 2D, where the camera stands still. Beasts have wide cards, so they go sooner.
 - **Packed size** the flight sits just under 65,536 bytes. A new part needs an old one to go.
 - **Sharpness** 0.70 in 2D, from 0.76. 0.50 in Parked and Flight, from 0.54. The app refuses a shader under 0.50.
 - **Sun only** the moon throws no building shadow.
@@ -70,5 +70,6 @@ In app captures of 2D, Parked and Flight by day:
 - **Changes** `shader/crowd.ts` states a `cover` of 0.2. `shader/placed.ts` narrows a stave church's card toward its spire. An eagle close to the camera fades out sooner, through `nearness` in `shader/sketch.ts`. Chimney smoke rises less, so a house's card is lower. A building's shadow is 1.9 times its height at most, from 2.2. `shader/aurora.ts` is drawn at 0.17 of the picture, from 0.2, to pay for the `cover`.
 - **Steps** this entry, then the code, then a check in the app through a whole day.
 - **Docs** `CHANGELOG.md`, `specs/content-parity.md`.
-- **Measured** the largest share of the window over a day: Parked 0.147, from 0.196. Parked in a square window 0.196, from 0.218. Flight 0.064 and 2D 0.061.
+- **Measured** the largest share of the window over a day: Parked 0.147, from 0.196. Parked in a square window 0.196, from 0.218. 2D 0.061. Flight 0.159 at 965 seconds, from 0.252, as the drone passes low over the lake village.
 - **Checked** in the app: Parked keeps its figures through a day, in 13 of 13 captures from mid-morning to night. Turned east and in Flight they stay too. The 4 checks pass.
+- **Sooner in Flight** `CLOSEST` is 0.14 in Flight, from 0.18, and stays 0.21 in Parked and 2D. The first sweep of Flight held the camera still and missed that pass. A sweep must refresh `lean`, `pose` and `heading` too. This last change is measured in the render, not seen in the app.

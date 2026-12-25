@@ -17,7 +17,7 @@ import { building } from './houses'
 export const narrowest = (kind: number) => (kind < 0.5 ? 0.35 : kind > 0.5 && kind < 1.5 ? 1 : kind > 7.5 || (kind > 1.5 && kind < 3.5) ? 0.5 : kind > 3.5 && kind < 4.5 ? 0.6 : 0.85)
 
 /** The largest a card may be, its size over its depth, before it is left out: less in the flight, where many stand close at once. */
-export const CLOSEST = 0.18 + 0.03 * PARKED
+export const CLOSEST = 0.14 + 0.07 * PARKED
 
 /** How much larger a card counts for `CLOSEST` than it is: shadows, eagles and beasts have wide cards, so they go sooner. */
 export const nearness = (kind: number) => (kind > 7.5 || (kind > 0.5 && kind < 3.5) ? 1.5 : 1)
