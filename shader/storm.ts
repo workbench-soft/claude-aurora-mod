@@ -26,9 +26,10 @@ export const stormDeck = (rd: vec3, under: vec4, haze: vec3) => {
   for (let k = 0; k < 3; k += 1) {
     const cell = vec2(warped * (2.2 + 1.7 * k) + vec2(k * 7.3, k * 7.3))
     const id = vec2(floor(cell))
-    const jitter = vec2(hash2(id) - 0.5, hash2(vec2(id + vec2(31, 31))) - 0.5)
+    const luck = hash2(id)
+    const jitter = vec2(luck - 0.5, fract(luck * 91) - 0.5)
     const f = vec2(fract(cell) - vec2(0.5, 0.5) - jitter * 0.3)
-    const r = 0.22 + 0.12 * hash2(vec2(id + vec2(9, 9)))
+    const r = 0.22 + 0.12 * fract(luck * 57)
     const dome = smoothstep(0, 1, max(1 - dot(f, f) / (r * r), 0))
     if (dome > pouch) {
       pouch = dome

@@ -26,12 +26,14 @@ export const snowfall = (under: vec3, haze: vec3, X: number, Y: number) => {
     const across = T * (0.1 + 1.6 * blizzard) * speed + 0.35 * sin(Y * 5 + T * 0.4 + k * 2)
     const g = vec2(x * scale + across + FLOWN.x, y * scale + T * (0.9 + 0.8 * blizzard) * speed + EYE.y * CELLS)
     const id = vec2(floor(g) + vec2(k * 19, k * 19))
-    const big = hash2(vec2(id + vec2(11, 5)))
-    const jitter = vec2(hash2(id) - 0.5, hash2(vec2(id + vec2(7, 7))) - 0.5)
+    // One hash gives all of a flake's chances: its later digits are as random as its first.
+    const luck = hash2(id)
+    const big = fract(luck * 57)
+    const jitter = vec2(luck - 0.5, fract(luck * 91) - 0.5)
     // Each flake wanders a little on its own way down.
     const flutter = vec2(sin(T * (0.7 + big) + big * 40), 0) * 0.08
     const f = vec2(fract(g) - vec2(0.5, 0.5) - jitter * 0.7 - flutter)
-    const here = step01(hash2(vec2(id + vec2(3, 3))) - 0.75 + 0.55 * fall)
+    const here = step01(fract(luck * 370) - 0.75 + 0.55 * fall)
     const shows = (1.09 - 0.18 * depth) * smoothstep(0, 0.5, depth) * smoothstep(4, 3.5, depth)
     flakes += here * smoothstep(0.035 + 0.06 * big * big, 0.01, length(f)) * (0.45 + 0.55 * big) * shows
   }

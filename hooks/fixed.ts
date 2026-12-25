@@ -6,6 +6,15 @@ import type { Buffer, Spot } from 'claude-code/shader'
 const step01 = (v: number) => smoothstep(0, 0.001, v)
 const hash1 = (x: number) => fract(sin(x * 127.1) * 43758.5453)
 const hash2 = (v: vec2) => fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453)
+const corners = (x: vec2, y: vec2) => {
+  const a = vec2(x * 127.1)
+  const b = vec2(y * 311.7)
+  return vec4(fract(vec4(sin(vec4(a.xyxy + b.xxyy))) * 43758.5453))
+}
+const blended = (h: vec4, u: vec2) => {
+  const row = vec2(mix(h.xy, h.zw, u.y))
+  return mix(row.x, row.y, u.x)
+}
 const noise1 = (x: number) => {
   const i = floor(x)
   const f = fract(x)
@@ -15,11 +24,7 @@ const noise2 = (v: vec2) => {
   const i = vec2(floor(v))
   const f = vec2(fract(v))
   const u = vec2(f * f * (3 - 2 * f))
-  const a = hash2(i)
-  const b = hash2(vec2(i + vec2(1, 0)))
-  const c = hash2(vec2(i + vec2(0, 1)))
-  const d = hash2(vec2(i + vec2(1, 1)))
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y)
+  return blended(corners(vec2(i.x + vec2(0, 1)), vec2(i.y + vec2(0, 1))), u)
 }
 const fbm2 = (v: vec2) => {
   let s = 0
@@ -37,14 +42,10 @@ const noised = (x: vec2) => {
   const f = vec2(fract(x))
   const u = vec2(f * f * f * (f * (f * 6 - 15) + 10))
   const du = vec2(30 * f * f * (f * (f - 2) + 1))
-  const a = hash2(i)
-  const b = hash2(vec2(i + vec2(1, 0)))
-  const c = hash2(vec2(i + vec2(0, 1)))
-  const d = hash2(vec2(i + vec2(1, 1)))
-  const k1 = b - a
-  const k2 = c - a
-  const k4 = a - b - c + d
-  return vec3(2 * (a + k1 * u.x + k2 * u.y + k4 * u.x * u.y) - 1, 2 * du.x * (k1 + k4 * u.y), 2 * du.y * (k2 + k4 * u.x))
+  const h = vec4(corners(vec2(i.x + vec2(0, 1)), vec2(i.y + vec2(0, 1))))
+  const k = vec2(h.yz - h.x)
+  const k4 = h.w - h.y - k.y
+  return vec3(2 * (h.x + dot(k, u) + k4 * u.x * u.y) - 1, 2 * du * (k + k4 * u.yx))
 }
 const twist = (q: vec2) => vec2(1.6 * q.x - 1.2 * q.y, 1.2 * q.x + 1.6 * q.y)
 const eroded = (start: vec2, octaves: number) => {

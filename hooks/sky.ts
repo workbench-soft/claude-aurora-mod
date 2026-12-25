@@ -6,6 +6,15 @@ import type { Buffer, Spot } from 'claude-code/shader'
 const step01 = (v: number) => smoothstep(0, 0.001, v)
 const hash1 = (x: number) => fract(sin(x * 127.1) * 43758.5453)
 const hash2 = (v: vec2) => fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453)
+const corners = (x: vec2, y: vec2) => {
+  const a = vec2(x * 127.1)
+  const b = vec2(y * 311.7)
+  return vec4(fract(vec4(sin(vec4(a.xyxy + b.xxyy))) * 43758.5453))
+}
+const blended = (h: vec4, u: vec2) => {
+  const row = vec2(mix(h.xy, h.zw, u.y))
+  return mix(row.x, row.y, u.x)
+}
 const noise1 = (x: number) => {
   const i = floor(x)
   const f = fract(x)
@@ -15,11 +24,7 @@ const noise2 = (v: vec2) => {
   const i = vec2(floor(v))
   const f = vec2(fract(v))
   const u = vec2(f * f * (3 - 2 * f))
-  const a = hash2(i)
-  const b = hash2(vec2(i + vec2(1, 0)))
-  const c = hash2(vec2(i + vec2(0, 1)))
-  const d = hash2(vec2(i + vec2(1, 1)))
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y)
+  return blended(corners(vec2(i.x + vec2(0, 1)), vec2(i.y + vec2(0, 1))), u)
 }
 const fbm2 = (v: vec2) => {
   let s = 0
@@ -37,14 +42,10 @@ const noised = (x: vec2) => {
   const f = vec2(fract(x))
   const u = vec2(f * f * f * (f * (f * 6 - 15) + 10))
   const du = vec2(30 * f * f * (f * (f - 2) + 1))
-  const a = hash2(i)
-  const b = hash2(vec2(i + vec2(1, 0)))
-  const c = hash2(vec2(i + vec2(0, 1)))
-  const d = hash2(vec2(i + vec2(1, 1)))
-  const k1 = b - a
-  const k2 = c - a
-  const k4 = a - b - c + d
-  return vec3(2 * (a + k1 * u.x + k2 * u.y + k4 * u.x * u.y) - 1, 2 * du.x * (k1 + k4 * u.y), 2 * du.y * (k2 + k4 * u.x))
+  const h = vec4(corners(vec2(i.x + vec2(0, 1)), vec2(i.y + vec2(0, 1))))
+  const k = vec2(h.yz - h.x)
+  const k4 = h.w - h.y - k.y
+  return vec3(2 * (h.x + dot(k, u) + k4 * u.x * u.y) - 1, 2 * du * (k + k4 * u.yx))
 }
 const twist = (q: vec2) => vec2(1.6 * q.x - 1.2 * q.y, 1.2 * q.x + 1.6 * q.y)
 const eroded = (start: vec2, octaves: number) => {
@@ -533,9 +534,10 @@ const stormDeck = (rd: vec3, under: vec4, haze: vec3) => {
   for (let k = 0; k < 3; k += 1) {
     const cell = vec2(warped * (2.2 + 1.7 * k) + vec2(k * 7.3, k * 7.3))
     const id = vec2(floor(cell))
-    const jitter = vec2(hash2(id) - 0.5, hash2(vec2(id + vec2(31, 31))) - 0.5)
+    const luck = hash2(id)
+    const jitter = vec2(luck - 0.5, fract(luck * 91) - 0.5)
     const f = vec2(fract(cell) - vec2(0.5, 0.5) - jitter * 0.3)
-    const r = 0.22 + 0.12 * hash2(vec2(id + vec2(9, 9)))
+    const r = 0.22 + 0.12 * fract(luck * 57)
     const dome = smoothstep(0, 1, max(1 - dot(f, f) / (r * r), 0))
     if (dome > pouch) {
       pouch = dome
@@ -595,11 +597,12 @@ const snowfall = (under: vec3, haze: vec3, X: number, Y: number) => {
     const across = T * (0.1 + 1.6 * blizzard) * speed + 0.35 * sin(Y * 5 + T * 0.4 + k * 2)
     const g = vec2(x * scale + across + FLOWN.x, y * scale + T * (0.9 + 0.8 * blizzard) * speed + EYE.y * CELLS)
     const id = vec2(floor(g) + vec2(k * 19, k * 19))
-    const big = hash2(vec2(id + vec2(11, 5)))
-    const jitter = vec2(hash2(id) - 0.5, hash2(vec2(id + vec2(7, 7))) - 0.5)
+    const luck = hash2(id)
+    const big = fract(luck * 57)
+    const jitter = vec2(luck - 0.5, fract(luck * 91) - 0.5)
     const flutter = vec2(sin(T * (0.7 + big) + big * 40), 0) * 0.08
     const f = vec2(fract(g) - vec2(0.5, 0.5) - jitter * 0.7 - flutter)
-    const here = step01(hash2(vec2(id + vec2(3, 3))) - 0.75 + 0.55 * fall)
+    const here = step01(fract(luck * 370) - 0.75 + 0.55 * fall)
     const shows = (1.09 - 0.18 * depth) * smoothstep(0, 0.5, depth) * smoothstep(4, 3.5, depth)
     flakes += here * smoothstep(0.035 + 0.06 * big * big, 0.01, length(f)) * (0.45 + 0.55 * big) * shows
   }
@@ -998,11 +1001,18 @@ const wrapped = (v: vec2, period: number) => {
   const i = vec2(floor(v))
   const f = vec2(fract(v))
   const u = vec2(f * f * (3 - 2 * f))
-  const at = (o: vec2) => hash2(vec2(mod(vec2(i + o), vec2(period)) + period))
-  return mix(mix(at(vec2(0, 0)), at(vec2(1, 0)), u.x), mix(at(vec2(0, 1)), at(vec2(1, 1)), u.x), u.y)
+  return blended(corners(vec2(mod(vec2(i.x + vec2(0, 1)), vec2(period)) + period), vec2(mod(vec2(i.y + vec2(0, 1)), vec2(period)) + period)), u)
 }
-const softTile = (uv: vec2) =>
-  0.5 * wrapped(vec2(uv * 4), 4) + 0.25 * wrapped(vec2(uv * 8), 8) + 0.125 * wrapped(vec2(uv * 16), 16) + 0.125 * wrapped(vec2(uv * 32), 32)
+const softTiles = (uv: vec2) => {
+  let sum = vec2(0)
+  for (let k = 0; k < 8; k += 1) {
+    const octave = k % 4
+    const half = k > 3 ? 1 : 0
+    const cells = pow(2, octave + 2)
+    sum = vec2(sum + vec2(1 - half, half) * wrapped(vec2((uv + 0.5 * half) * cells), cells) * max(2 / cells, 0.125))
+  }
+  return sum
+}
 const blocks = (v: vec2, period: number) => {
   const i = vec2(floor(v))
   const f = vec2(fract(v))
@@ -1024,16 +1034,28 @@ const blocks = (v: vec2, period: number) => {
   }
   return clamp((d2 - d1) * 2.5, 0, 1) * top
 }
-const rockHeight = (uv: vec2) => {
-  const w = vec2(uv + 0.03 * (vec2(softTile(uv), softTile(vec2(uv + 0.5))) - 0.5))
-  const fine = 0.06 * abs(2 * wrapped(vec2(w * 48), 48) - 1) + 0.04 * abs(2 * wrapped(vec2(w * 96), 96) - 1)
-  return 0.5 * blocks(vec2(w * 5), 5) + 0.27 * blocks(vec2(w * 11 + 0.5), 11) + 0.13 * blocks(vec2(w * 24), 24) + fine
-}
 const TILE = 512
 const rockTile: Buffer = buffer({ once: true, size: [TILE, TILE], filter: 'mipmap', wrap: 'repeat', float: 16 }, p => {
-  const e = 1 / TILE
-  const h = rockHeight(p.uv)
-  return vec4((rockHeight(vec2(p.uv + vec2(e, 0))) - h) / e, (rockHeight(vec2(p.uv + vec2(0, e))) - h) / e, h, softTile(vec2(p.uv + 0.25)))
+  let high = vec3(0)
+  let soft = 0
+  for (let n = 0; n < 3; n += 1) {
+    const lane = vec3(n < 1 ? 1 : 0, n % 2, n > 1 ? 1 : 0)
+    const uv = vec2(p.uv + lane.yz / TILE)
+    const tiles = vec2(softTiles(uv))
+    const w = vec2(uv + 0.03 * (tiles - 0.5))
+    let h = 0
+    for (let k = 0; k < 5; k += 1) {
+      if (k < 3) {
+        const cells = k < 1 ? 5 : k < 2 ? 11 : 24
+        h += blocks(vec2(w * cells + 0.5 * (k % 2)), cells) * (k < 1 ? 0.5 : k < 2 ? 0.27 : 0.13)
+      } else {
+        h += abs(2 * wrapped(vec2(w * (k * 48 - 96)), k * 48 - 96) - 1) * (0.12 - 0.02 * k)
+      }
+    }
+    high = vec3(high + h * lane)
+    soft = n < 1 ? tiles.x : soft
+  }
+  return vec4((high.yz - high.x) * TILE, high.x, soft)
 })
 
 // ---- shader/rock.ts
