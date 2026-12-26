@@ -1,8 +1,6 @@
 {
   "roots": ["hooks"],
-  "baseline": {
-    "hooks/terminal-cards.tsx": 1
-  },
+  "baseline": {},
   "domain": {
     "hooks/look.ts": "The product palette: the anchors Claude Code builds the Aurora theme from.",
     "hooks/terminal-palette.ts": "Generated scene colors, written by scripts/terminal-palette.mts.",
