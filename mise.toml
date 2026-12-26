@@ -1,0 +1,17 @@
+[tools]
+node = "24.22.2"
+
+[tasks.design-check]
+description = "Verify the pinned design snapshot and the raw-color baseline"
+run = [
+  "node design/vendor/wbs/verify.mjs",
+  "node design/vendor/wbs/raw-values.mjs",
+]
+
+[tasks.design-sync]
+description = "Sync the design snapshot from the approved canonical source"
+usage = '''
+arg "<source>" help="Path to the canonical repository checkout"
+arg "<sha>" help="Approved full source commit SHA"
+'''
+run = 'node "{{usage.source}}/design/sync.mjs" . web "{{usage.sha}}"'
